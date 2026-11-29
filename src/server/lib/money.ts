@@ -27,6 +27,11 @@ export const calculateTax = (amount: number, taxPercentage: number): number => {
   return calculatePercentage(amount, taxPercentage);
 };
 
+export type CartItem = {
+  price: number;
+  quantity: number;
+};
+
 export const calculateTotalWithTax = (
   amount: number,
   taxPercentage: number,
