@@ -71,3 +71,48 @@ export const incrementFailedLoginAttempts = async (id: string) => {
 
   return user ?? null;
 };
+
+// export const findUserStoreByPinLookupHash = async (
+//   storeId: string,
+//   pinLookupHash: string,
+// ) => {
+//   return db.orm.public.UserStore
+//     .whereUnique({
+//       storeId_pinLookupHash: {
+//         storeId,
+//         pinLookupHash,
+//       },
+//     })
+//     .first();
+// };
+
+
+// export const incrementFailedPinAttempts = async (userStoreId: string) => {
+//   const query = db.sql.public.UserStore.update((f, fns) => ({
+//     failedPinAttempts: fns.raw`
+//       ${f.failedPinAttempts} + 1
+//     `.returns("pg/int4@1"),
+
+//     pinLockedUntil: fns.raw`
+//       CASE
+//         WHEN ${f.failedPinAttempts} + 1 >= 5
+//         THEN CURRENT_TIMESTAMP + make_interval(mins => 15)
+//         ELSE ${f.pinLockedUntil}
+//       END
+//     `.returns("pg/timestamptz@1"),
+//   }))
+//     .where((f, fns) => fns.eq(f.id, userStoreId))
+//     .returning("id", "failedPinAttempts", "pinLockedUntil")
+//     .build();
+
+//   const [userStore] = await db.query(query);
+
+//   return userStore ?? null;
+// };
+
+// export const resetFailedPinAttempts = async (userStoreId: string) => {
+//   return db.orm.public.UserStore.whereUnique({ id: userStoreId }).update({
+//     failedPinAttempts: 0,
+//     pinLockedUntil: null,
+//   });
+// };
