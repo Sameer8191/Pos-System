@@ -26,6 +26,7 @@ model User {
   verificationTokens  VerificationToken[]
 }
 
+
 model UserStore {
   id        String   @id @onCreate(cuid(2))
   createdAt DateTime @default(now())
@@ -36,8 +37,15 @@ model UserStore {
   storeId String
   store   Store @relation(fields: [storeId], references: [id])
 
+  pinHash           String?
+  pinLookupHash     String?
+  failedPinAttempts Int      @default(0)
+  pinLockedUntil    DateTime?
+
   @@unique([userId, storeId])
+  @@unique([storeId, pinLookupHash])
 }
+
 
 model VerificationToken {
   id        String   @id @onCreate(cuid(2))

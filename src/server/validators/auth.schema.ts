@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+const MAX_PASSWORD_BYTES = 72;
+
+const passwordBytes = z
+  .string()
+  .refine(
+    (password) => Buffer.byteLength(password, "utf8") <= MAX_PASSWORD_BYTES,
+    "Password cannot exceed 72 bytes",
+  );
+
 export const registrationSchema = z.object({
   name: z
     .string()
@@ -12,14 +21,17 @@ export const registrationSchema = z.object({
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")
-    .max(128, "Password cannot exceed 128 characters"),
+    .pipe(passwordBytes),
 });
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;
 
 export const loginSchema = z.object({
   email: z.email("Please enter a valid email address").trim().toLowerCase(),
-  password: z.string().min(1, "Password is required"),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .pipe(passwordBytes),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -37,7 +49,7 @@ export const resetPasswordSchema = z
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")
-      .max(128, "Password cannot exceed 128 characters"),
+      .pipe(passwordBytes),
 
     confirmPassword: z.string().min(1, "Please confirm your password"),
   })
@@ -55,7 +67,7 @@ export const changePasswordSchema = z
     newPassword: z
       .string()
       .min(8, "Password must be at least 8 characters")
-      .max(128, "Password cannot exceed 128 characters"),
+      .pipe(passwordBytes),
 
     confirmPassword: z.string().min(1, "Please confirm your password"),
   })

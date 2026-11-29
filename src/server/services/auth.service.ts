@@ -2,7 +2,12 @@ import "server-only";
 
 import { verifyPassword } from "../auth/password";
 import AppError from "../utils/error";
-import { createSession, deleteSession, getSession } from "../auth/session";
+import {
+  createSession,
+  deleteSession,
+  getSession,
+  refreshSession,
+} from "../auth/session";
 import {
   findUserByEmail,
   findUserById,
@@ -44,7 +49,7 @@ export const loginUser = async (data: LoginInput) => {
 
   await updateLastLogin(user.id);
 
-  const payload: JWTPayload = {
+  const payload: Omit<JWTPayload, "sessionId"> = {
     userId: user.id,
     organizationId: user.tenantId,
     role: user.role,
@@ -58,6 +63,20 @@ export const loginUser = async (data: LoginInput) => {
     email: user.email,
     role: user.role,
     tenantId: user.tenantId,
+  };
+};
+
+export const refreshUserSession = async () => {
+  const session = await refreshSession();
+
+  if (!session) {
+    throw new AppError("Invalid or expired refresh token", 401);
+  }
+
+  return {
+    userId: session.userId,
+    organizationId: session.organizationId,
+    role: session.role,
   };
 };
 
