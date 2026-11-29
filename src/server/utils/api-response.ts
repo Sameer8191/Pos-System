@@ -1,5 +1,5 @@
 class ApiResponse<T> {
-  public readonly success: true = true;
+  public readonly success = true as const;
   public readonly message: string;
   public readonly data: T;
   public readonly statusCode: number;
