@@ -4,9 +4,13 @@ import { loginUser } from "@/src/server/services/auth.service";
 
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { loginSchema } from "@/src/server/validators/auth.schema";
+import { assertSafeOrigin } from "@/src/server/middleware/csrf";
+import { loginRateLimiting } from "@/src/server/middleware/rate-limit";
 
 export const POST = async (request: NextRequest) => {
   try {
+    assertSafeOrigin(request);
+
     let body: unknown;
 
     try {
@@ -32,6 +36,14 @@ export const POST = async (request: NextRequest) => {
         },
         { status: 400 },
       );
+    }
+
+    const rateLimitResponse = await loginRateLimiting(
+      request,
+      validation.data.email,
+    );
+    if (rateLimitResponse) {
+      return rateLimitResponse;
     }
 
     const user = await loginUser(validation.data);
