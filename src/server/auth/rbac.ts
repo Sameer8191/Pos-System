@@ -1,6 +1,12 @@
 import type { Models } from "../prisma/contract.d"; // Adjust path to your contract.d.ts
 
-export type Role = NonNullable<Models.public_User["role"]>;
+export type TenantRole = NonNullable<
+  Models.public_User["tenantRole"]
+>;
+
+export type StoreRole = NonNullable<
+  Models.public_UserStore["role"]
+>;
 
 export const PERMISSIONS = [
   "users:manage",
@@ -14,8 +20,13 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number];
 
-export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
+export const TENANT_ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
+  OWNER: PERMISSIONS,
   ADMIN: PERMISSIONS,
+  MEMBER: [],
+};
+
+export const STORE_ROLE_PERMISSIONS: Record<StoreRole, readonly Permission[]> = {
   MANAGER: [
     "products:manage",
     "inventory:manage",
@@ -26,15 +37,27 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   CASHIER: ["sales:create", "sales:read"],
 };
 
-export const VALID_ROLES = Object.keys(ROLE_PERMISSIONS) as readonly Role[];
+export const VALID_TENANT_ROLES = Object.keys(TENANT_ROLE_PERMISSIONS) as readonly TenantRole[];
+export const VALID_STORE_ROLES = Object.keys(STORE_ROLE_PERMISSIONS) as readonly StoreRole[];
 
-export const hasPermission = (role: Role, permission: Permission): boolean => {
-  return ROLE_PERMISSIONS[role].includes(permission);
+export const hasTenantPermission = (role: TenantRole, permission: Permission): boolean => {
+  return TENANT_ROLE_PERMISSIONS[role].includes(permission);
 };
 
-export const hasAnyPermission = (
-  role: Role,
+export const hasStorePermission = (role: StoreRole, permission: Permission): boolean => {
+  return STORE_ROLE_PERMISSIONS[role].includes(permission);
+};
+
+export const hasAnyTenantPermission = (
+  role: TenantRole,
   permissions: readonly Permission[],
 ): boolean => {
-  return permissions.some((permission) => hasPermission(role, permission));
+  return permissions.some((permission) => hasTenantPermission(role, permission));
+};
+
+export const hasAnyStorePermission = (
+  role: StoreRole,
+  permissions: readonly Permission[],
+): boolean => {
+  return permissions.some((permission) => hasStorePermission(role, permission));
 };

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "../prisma/db";
+import type { TenantRole } from "../auth/rbac";
 
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const LOCK_DURATION_MINUTES = 15;
@@ -18,7 +19,7 @@ export const createUser = async (data: {
   email: string;
   passwordHash: string;
   tenantId: string;
-  role?: "ADMIN" | "MANAGER" | "CASHIER";
+  tenantRole?: TenantRole;
 }) => {
   return db.orm.public.User.create({
     ...data,
@@ -35,7 +36,7 @@ export const updateUser = async (
     isActive?: boolean;
     emailVerifiedAt?: Date | null;
     passwordHash?: string;
-    role?: "ADMIN" | "MANAGER" | "CASHIER";
+    tenantRole?: TenantRole;
   },
 ) => {
   return db.orm.public.User.whereUnique({ id }).update(data);

@@ -95,7 +95,7 @@ export const getSession = async (): Promise<JWTPayload | null> => {
     }
     return {
       ...payload,
-      role: user.role,
+      tenantRole: user.tenantRole,
       organizationId: user.tenantId,
     };
   } catch {
@@ -195,7 +195,7 @@ export const refreshSession = async (): Promise<JWTPayload | null> => {
   const payload: JWTPayload = {
     userId: user.id,
     organizationId: user.tenantId,
-    role: user.role,
+    tenantRole: user.tenantRole,
     sessionId: session.id,
   };
 

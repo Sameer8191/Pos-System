@@ -1,8 +1,8 @@
 import "server-only";
 
 import { SignJWT, jwtVerify } from "jose";
-import { VALID_ROLES } from "./rbac";
-import type { Role } from "./rbac";
+import { VALID_TENANT_ROLES } from "./rbac";
+import type { TenantRole } from "./rbac";
 import { createHash, randomBytes } from "node:crypto";
 
 let cachedSecretKey: Uint8Array | null = null;
@@ -29,7 +29,7 @@ const getSecretKey = (): Uint8Array => {
 export type JWTPayload = {
   userId: string;
   organizationId: string;
-  role: Role;
+  tenantRole: TenantRole;
   sessionId: string;
 };
 
@@ -66,10 +66,10 @@ export const generateAccessToken = async (
     .sign(getSecretKey());
 };
 
-const isValidRole = (value: unknown): value is Role => {
+const isValidTenantRole = (value: unknown): value is TenantRole => {
   return (
     typeof value === "string" &&
-    (VALID_ROLES as readonly string[]).includes(value)
+    (VALID_TENANT_ROLES as readonly string[]).includes(value)
   );
 };
 
@@ -86,7 +86,7 @@ export const verifyAccessToken = async (token: string): Promise<JWTPayload> => {
     payload.organizationId.trim().length === 0 ||
     typeof payload.sessionId !== "string" ||
     payload.sessionId.trim().length === 0 ||
-    !isValidRole(payload.role)
+    !isValidTenantRole(payload.tenantRole)
   ) {
     throw new Error("Invalid access token");
   }
@@ -94,7 +94,7 @@ export const verifyAccessToken = async (token: string): Promise<JWTPayload> => {
   return {
     userId: payload.userId,
     organizationId: payload.organizationId,
-    role: payload.role,
+    tenantRole: payload.tenantRole,
     sessionId: payload.sessionId,
   };
 };

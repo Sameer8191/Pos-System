@@ -1,8 +1,8 @@
 import "server-only";
 
 import { getSession } from "./session";
-import { hasPermission, hasAnyPermission } from "./rbac";
-import type { Permission, Role } from "./rbac";
+import { hasTenantPermission, hasAnyTenantPermission } from "./rbac";
+import type { Permission, TenantRole } from "./rbac";
 import AppError from "../utils/error";
 import type { JWTPayload } from "./jwt";
 
@@ -15,11 +15,11 @@ export const requireAuth = async (): Promise<JWTPayload> => {
 };
 
 export const requireRole = async (
-  allowedRoles: readonly Role[],
+  allowedRoles: readonly TenantRole[],
 ): Promise<JWTPayload> => {
   const session = await requireAuth();
 
-  if (!allowedRoles.includes(session.role)) {
+  if (!allowedRoles.includes(session.tenantRole)) {
     throw new AppError("Insufficient permissions", 403);
   }
 
@@ -31,7 +31,7 @@ export const requirePermission = async (
 ): Promise<JWTPayload> => {
   const session = await requireAuth();
 
-  if (!hasPermission(session.role, permission)) {
+  if (!hasTenantPermission(session.tenantRole, permission)) {
     throw new AppError("Insufficient permissions", 403);
   }
 
@@ -43,7 +43,7 @@ export const requireAnyPermission = async (
 ): Promise<JWTPayload> => {
   const session = await requireAuth();
 
-  if (!hasAnyPermission(session.role, permissions)) {
+  if (!hasAnyTenantPermission(session.tenantRole, permissions)) {
     throw new AppError("Insufficient permissions", 403);
   }
 
