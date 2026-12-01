@@ -1,0 +1,40 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/src/server/prisma/db", () => ({
+  db: {
+    raw: { sql: vi.fn(() => ({ returnsRow: vi.fn(() => ({ build: vi.fn() })) })) },
+    query: vi.fn(),
+  },
+}));
+
+import { db } from "@/src/server/prisma/db";
+import { GET } from "@/src/app/api/health/route";
+
+describe("GET /api/health", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("reports healthy API and database when the health query succeeds", async () => {
+    vi.mocked(db.query).mockResolvedValue([]);
+    const response = await GET();
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      success: true,
+      data: { api: "healthy", database: "connected" },
+    });
+  });
+
+  it("reports an unavailable database when the query fails", async () => {
+    vi.mocked(db.query).mockRejectedValue(new Error("database down"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await GET();
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      data: { api: "healthy", database: "disconnected" },
+    });
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+  });
+});
