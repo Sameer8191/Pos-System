@@ -37,6 +37,9 @@ export const loginUser = async (data: LoginInput) => {
   let isPasswordValid = false;
 
   try {
+    if (!user.passwordHash) {
+      throw new Error("User has no password credential");
+    }
     isPasswordValid = await verifyPassword(data.password, user.passwordHash);
   } catch {
     throw new AppError("Invalid email or password", 401);
@@ -52,7 +55,7 @@ export const loginUser = async (data: LoginInput) => {
   const payload: Omit<JWTPayload, "sessionId"> = {
     userId: user.id,
     organizationId: user.tenantId,
-    role: user.role,
+    tenantRole: user.tenantRole,
   };
 
   await createSession(payload);
@@ -61,7 +64,7 @@ export const loginUser = async (data: LoginInput) => {
     id: user.id,
     name: user.name,
     email: user.email,
-    role: user.role,
+    tenantRole: user.tenantRole,
     tenantId: user.tenantId,
   };
 };
@@ -76,7 +79,7 @@ export const refreshUserSession = async () => {
   return {
     userId: session.userId,
     organizationId: session.organizationId,
-    role: session.role,
+    tenantRole: session.tenantRole,
   };
 };
 
@@ -102,7 +105,7 @@ export const getCurrentUser = async () => {
     id: user.id,
     name: user.name,
     email: user.email,
-    role: user.role,
+    tenantRole: user.tenantRole,
     tenantId: user.tenantId,
   };
 };
