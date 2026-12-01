@@ -1,101 +1,180 @@
 // use prisma-8
 
 model User {
-  id                  String   @id @onCreate(cuid(2))
+  id                  String     @id @onCreate(cuid(2))
   name                String
-  email               String   @unique
-  passwordHash        String
-  role                Role     @default(CASHIER)
 
-  isActive            Boolean  @default(true)
+  // Always lowercase + trim in the app before writing (or switch to citext).
+  // Globally unique on purpose: one account belongs to exactly one tenant.
+  email               String     @unique
+
+  // Null for OAuth-only users (Google/Microsoft later).
+  passwordHash        String?
+
+  // Tenant-wide role. Per-store role lives on UserStore.role.
+  tenantRole          TenantRole @default(MEMBER)
+
+  isActive            Boolean    @default(true)
   emailVerifiedAt     DateTime?
   lastLoginAt         DateTime?
-  failedLoginAttempts Int      @default(0)
+  failedLoginAttempts Int        @default(0)
   lockedUntil         DateTime?
   passwordChangedAt   DateTime?
 
-  createdAt           DateTime @default(now())
+  createdAt           DateTime   @default(now())
   updatedAt           temporal.UpdatedAt
+  deletedAt           DateTime?  // soft delete: sales history keeps its cashier
 
   tenantId            String
-  tenant              Tenant   @relation(fields: [tenantId], references: [id])
-  sentInvitations     UserInvitation[] @relation("UserInvitations")
+  tenant              Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
 
   stores              UserStore[]
   sessions            Session[]
   verificationTokens  VerificationToken[]
+  accounts            Account[]
+  sentInvitations     UserInvitation[] @relation("UserInvitations")
+  auditLogs           AuditLog[]
+
+  // Target for composite FKs so child rows can't point at another tenant's user.
+  @@unique([id, tenantId])
+  @@index([tenantId])
 }
 
 
-model UserStore {
-  id        String   @id @onCreate(cuid(2))
-  createdAt DateTime @default(now())
+// OAuth / social login providers (Google, Microsoft, ...). Empty until you build it.
+model Account {
+  id                String   @id @onCreate(cuid(2))
+  provider          String   // "google" | "microsoft" | ...
+  providerAccountId String
+  createdAt         DateTime @default(now())
 
   userId String
-  user   User @relation(fields: [userId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  storeId String
-  store   Store @relation(fields: [storeId], references: [id])
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
 
-  pinHash           String?
-  pinLookupHash     String?
-  failedPinAttempts Int      @default(0)
+
+// A user's access to one store, with that store's role and PIN.
+// PIN login flow: cashier picks their name on the terminal, then enters PIN.
+// There is deliberately NO pin lookup hash and NO unique PIN per store -
+// that would let PINs be guessed without knowing who you attack and leaks
+// which PINs are taken. Also rate-limit PIN attempts per device in the app layer.
+model UserStore {
+  id        String    @id @onCreate(cuid(2))
+  createdAt DateTime  @default(now())
+
+  role      StoreRole @default(CASHIER)
+
+  pinHash           String?   // argon2/bcrypt, never a plain/fast hash
+  pinChangedAt      DateTime?
+  failedPinAttempts Int       @default(0)
   pinLockedUntil    DateTime?
 
+  tenantId String
+
+  userId String
+  user   User   @relation(fields: [userId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  storeId String
+  store   Store  @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
   @@unique([userId, storeId])
-  @@unique([storeId, pinLookupHash])
+  @@index([storeId])
+  @@index([tenantId])
 }
 
 
 model VerificationToken {
-  id        String   @id @onCreate(cuid(2))
-  tokenHash String   @unique
+  id        String              @id @onCreate(cuid(2))
+  tokenHash String              @unique
   purpose   VerificationPurpose
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime            @default(now())
 
   userId String
-  user   User @relation(fields: [userId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, purpose])
-  @@index([expiresAt])
+  @@index([expiresAt])   // for the cleanup job
 }
+
 
 model Session {
-  id        String   @id @onCreate(cuid(2))
-  tokenHash String   @unique
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  updatedAt temporal.UpdatedAt
-
-  userId String
-  user   User @relation(fields: [userId], references: [id])
-
-  deviceId String?
-  device   Device? @relation(fields: [deviceId], references: [id])
-
-  @@index([userId])
-  @@index([expiresAt])
-}
-
-model UserInvitation {
-  id        String   @id @onCreate(cuid(2))
-  email     String
-  tokenHash String   @unique
-  role      Role     @default(CASHIER)
-  expiresAt DateTime
-  acceptedAt DateTime?
-  createdAt DateTime @default(now())
+  id         String      @id @onCreate(cuid(2))
+  tokenHash  String      @unique
+  type       SessionType @default(PASSWORD)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime    @default(now())
+  updatedAt  temporal.UpdatedAt
 
   tenantId String
-  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  userId String
+  user   User   @relation(fields: [userId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  // Devices are revoked (Device.status), never hard-deleted, hence Restrict.
+  // Nullable deviceId + required tenantId: Postgres skips the FK check when
+  // deviceId is null, which is what we want for web sessions.
+  deviceId String?
+  device   Device? @relation(fields: [deviceId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([deviceId])
+  @@index([tenantId])
+  @@index([expiresAt])   // for the cleanup job
+}
+
+
+model UserInvitation {
+  id         String     @id @onCreate(cuid(2))
+  email      String     // lowercase + trim in the app
+  tokenHash  String     @unique
+  tenantRole TenantRole @default(MEMBER)
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime   @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   invitedById String
-  invitedBy   User @relation("UserInvitations", fields: [invitedById], references: [id])
+  invitedBy   User   @relation("UserInvitations", fields: [invitedById, tenantId], references: [id, tenantId], onDelete: Restrict)
 
+  // Which stores (and role in each) the invitee gets on acceptance.
+  stores InvitationStore[]
+
+  // Prisma can't express a partial unique index. Enforce "one pending invite
+  // per (tenantId, email)" in the service layer (revoke the old one on resend),
+  // or add this in a raw SQL migration:
+  //   CREATE UNIQUE INDEX uniq_pending_invitation
+  //   ON "UserInvitation" ("tenantId", "email")
+  //   WHERE "acceptedAt" IS NULL AND "revokedAt" IS NULL;
+  @@unique([id, tenantId])
   @@index([tenantId, email])
   @@index([expiresAt])
 }
 
-//later implementt account for google login , microsoft and other
+
+model InvitationStore {
+  id   String    @id @onCreate(cuid(2))
+  role StoreRole @default(CASHIER)
+
+  tenantId String
+
+  invitationId String
+  invitation   UserInvitation @relation(fields: [invitationId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  storeId String
+  store   Store  @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@unique([invitationId, storeId])
+  @@index([storeId])
+}

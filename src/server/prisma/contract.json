@@ -4,8 +4,24 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
+    "Account": {
+      "model": "Account",
+      "namespace": "public"
+    },
+    "AuditLog": {
+      "model": "AuditLog",
+      "namespace": "public"
+    },
     "Device": {
       "model": "Device",
+      "namespace": "public"
+    },
+    "InvitationStore": {
+      "model": "InvitationStore",
+      "namespace": "public"
+    },
+    "InvoiceSequence": {
+      "model": "InvoiceSequence",
       "namespace": "public"
     },
     "Session": {
@@ -45,12 +61,62 @@
     "namespaces": {
       "public": {
         "enum": {
+          "DevicePlatform": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ANDROID",
+                "value": "ANDROID"
+              },
+              {
+                "name": "IOS",
+                "value": "IOS"
+              },
+              {
+                "name": "WINDOWS",
+                "value": "WINDOWS"
+              },
+              {
+                "name": "MACOS",
+                "value": "MACOS"
+              },
+              {
+                "name": "LINUX",
+                "value": "LINUX"
+              },
+              {
+                "name": "WEB",
+                "value": "WEB"
+              }
+            ]
+          },
+          "DeviceStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PENDING",
+                "value": "PENDING"
+              },
+              {
+                "name": "ACTIVE",
+                "value": "ACTIVE"
+              },
+              {
+                "name": "REVOKED",
+                "value": "REVOKED"
+              }
+            ]
+          },
           "LedgerReason": {
             "codecId": "pg/text@1",
             "members": [
               {
                 "name": "PURCHASE",
                 "value": "PURCHASE"
+              },
+              {
+                "name": "PURCHASE_RETURN",
+                "value": "PURCHASE_RETURN"
               },
               {
                 "name": "SALE",
@@ -65,8 +131,24 @@
                 "value": "MANUAL_ADJUSTMENT"
               },
               {
+                "name": "STOCK_COUNT_ADJUSTMENT",
+                "value": "STOCK_COUNT_ADJUSTMENT"
+              },
+              {
                 "name": "DAMAGE",
                 "value": "DAMAGE"
+              },
+              {
+                "name": "EXPIRY",
+                "value": "EXPIRY"
+              },
+              {
+                "name": "TRANSFER_IN",
+                "value": "TRANSFER_IN"
+              },
+              {
+                "name": "TRANSFER_OUT",
+                "value": "TRANSFER_OUT"
               },
               {
                 "name": "OPENING_STOCK",
@@ -88,16 +170,66 @@
               {
                 "name": "UPI",
                 "value": "UPI"
+              },
+              {
+                "name": "CREDIT",
+                "value": "CREDIT"
+              },
+              {
+                "name": "WALLET",
+                "value": "WALLET"
+              },
+              {
+                "name": "OTHER",
+                "value": "OTHER"
               }
             ]
           },
-          "Role": {
+          "SaleStatus": {
             "codecId": "pg/text@1",
             "members": [
               {
-                "name": "ADMIN",
-                "value": "ADMIN"
+                "name": "HELD",
+                "value": "HELD"
               },
+              {
+                "name": "COMPLETED",
+                "value": "COMPLETED"
+              },
+              {
+                "name": "CANCELLED",
+                "value": "CANCELLED"
+              },
+              {
+                "name": "VOID",
+                "value": "VOID"
+              },
+              {
+                "name": "PARTIALLY_REFUNDED",
+                "value": "PARTIALLY_REFUNDED"
+              },
+              {
+                "name": "REFUNDED",
+                "value": "REFUNDED"
+              }
+            ]
+          },
+          "SessionType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PASSWORD",
+                "value": "PASSWORD"
+              },
+              {
+                "name": "PIN",
+                "value": "PIN"
+              }
+            ]
+          },
+          "StoreRole": {
+            "codecId": "pg/text@1",
+            "members": [
               {
                 "name": "MANAGER",
                 "value": "MANAGER"
@@ -108,20 +240,20 @@
               }
             ]
           },
-          "SaleStatus": {
+          "TenantRole": {
             "codecId": "pg/text@1",
             "members": [
               {
-                "name": "COMPLETED",
-                "value": "COMPLETED"
+                "name": "OWNER",
+                "value": "OWNER"
               },
               {
-                "name": "CANCELLED",
-                "value": "CANCELLED"
+                "name": "ADMIN",
+                "value": "ADMIN"
               },
               {
-                "name": "REFUNDED",
-                "value": "REFUNDED"
+                "name": "MEMBER",
+                "value": "MEMBER"
               }
             ]
           },
@@ -140,8 +272,288 @@
           }
         },
         "models": {
+          "Account": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "provider": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "providerAccountId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "provider": {
+                  "column": "provider"
+                },
+                "providerAccountId": {
+                  "column": "providerAccountId"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Account"
+            }
+          },
+          "AuditLog": {
+            "fields": {
+              "action": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "deviceId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "entityId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "entityType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "ipAddress": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "metadata": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "storeId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "device": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "deviceId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Device",
+                  "namespace": "public"
+                }
+              },
+              "store": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "storeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "tenant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tenant",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "action": {
+                  "column": "action"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "deviceId": {
+                  "column": "deviceId"
+                },
+                "entityId": {
+                  "column": "entityId"
+                },
+                "entityType": {
+                  "column": "entityType"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "ipAddress": {
+                  "column": "ipAddress"
+                },
+                "metadata": {
+                  "column": "metadata"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "AuditLog"
+            }
+          },
           "Device": {
             "fields": {
+              "approvedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -166,11 +578,24 @@
                   "kind": "scalar"
                 }
               },
-              "isActive": {
-                "nullable": false,
+              "lastSeenAt": {
+                "nullable": true,
                 "type": {
-                  "codecId": "pg/bool@1",
-                  "kind": "scalar"
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "lastSyncAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "name": {
@@ -185,9 +610,45 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "DevicePlatform",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "revokedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "DeviceStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
@@ -213,7 +674,7 @@
               }
             },
             "relations": {
-              "sessions": {
+              "auditLogs": {
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
@@ -221,6 +682,23 @@
                   ],
                   "targetFields": [
                     "deviceId"
+                  ]
+                },
+                "to": {
+                  "model": "AuditLog",
+                  "namespace": "public"
+                }
+              },
+              "sessions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "deviceId",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -233,10 +711,12 @@
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "storeId"
+                    "storeId",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -247,6 +727,220 @@
               "terminal": {
                 "cardinality": "N:1",
                 "nullable": true,
+                "on": {
+                  "localFields": [
+                    "terminalId",
+                    "storeId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "storeId"
+                  ]
+                },
+                "to": {
+                  "model": "Terminal",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "approvedAt": {
+                  "column": "approvedAt"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "deviceId": {
+                  "column": "deviceId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "lastSeenAt": {
+                  "column": "lastSeenAt"
+                },
+                "lastSyncAt": {
+                  "column": "lastSyncAt"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "platform": {
+                  "column": "platform"
+                },
+                "revokedAt": {
+                  "column": "revokedAt"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
+                "terminalId": {
+                  "column": "terminalId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Device"
+            }
+          },
+          "InvitationStore": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "invitationId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "role": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "StoreRole",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "invitation": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "invitationId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "UserInvitation",
+                  "namespace": "public"
+                }
+              },
+              "store": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "invitationId": {
+                  "column": "invitationId"
+                },
+                "role": {
+                  "column": "role"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "InvitationStore"
+            }
+          },
+          "InvoiceSequence": {
+            "fields": {
+              "financialYear": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "terminalId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "terminal": {
+                "cardinality": "N:1",
+                "nullable": false,
                 "on": {
                   "localFields": [
                     "terminalId"
@@ -263,26 +957,14 @@
             },
             "storage": {
               "fields": {
-                "createdAt": {
-                  "column": "createdAt"
-                },
-                "deviceId": {
-                  "column": "deviceId"
+                "financialYear": {
+                  "column": "financialYear"
                 },
                 "id": {
                   "column": "id"
                 },
-                "isActive": {
-                  "column": "isActive"
-                },
-                "name": {
-                  "column": "name"
-                },
-                "platform": {
-                  "column": "platform"
-                },
-                "storeId": {
-                  "column": "storeId"
+                "lastNumber": {
+                  "column": "lastNumber"
                 },
                 "terminalId": {
                   "column": "terminalId"
@@ -292,7 +974,7 @@
                 }
               },
               "namespaceId": "public",
-              "table": "Device"
+              "table": "InvoiceSequence"
             }
           },
           "Session": {
@@ -331,11 +1013,58 @@
                   "kind": "scalar"
                 }
               },
+              "ipAddress": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastUsedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "revokedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "tokenHash": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "type": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "SessionType",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "updatedAt": {
@@ -346,6 +1075,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "userAgent": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "userId": {
@@ -362,10 +1098,12 @@
                 "nullable": true,
                 "on": {
                   "localFields": [
-                    "deviceId"
+                    "deviceId",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -378,10 +1116,12 @@
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "userId"
+                    "userId",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -404,11 +1144,29 @@
                 "id": {
                   "column": "id"
                 },
+                "ipAddress": {
+                  "column": "ipAddress"
+                },
+                "lastUsedAt": {
+                  "column": "lastUsedAt"
+                },
+                "revokedAt": {
+                  "column": "revokedAt"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
                 "tokenHash": {
                   "column": "tokenHash"
                 },
+                "type": {
+                  "column": "type"
+                },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "userAgent": {
+                  "column": "userAgent"
                 },
                 "userId": {
                   "column": "userId"
@@ -420,6 +1178,27 @@
           },
           "Store": {
             "fields": {
+              "addressLine1": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "addressLine2": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "city": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "code": {
                 "nullable": false,
                 "type": {
@@ -435,6 +1214,30 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "currency": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "deletedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "gstin": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "id": {
@@ -458,7 +1261,42 @@
                   "kind": "scalar"
                 }
               },
+              "phone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "pincode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "state": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "stateCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "timezone": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
@@ -477,7 +1315,7 @@
               }
             },
             "relations": {
-              "devices": {
+              "auditLogs": {
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
@@ -488,7 +1326,41 @@
                   ]
                 },
                 "to": {
+                  "model": "AuditLog",
+                  "namespace": "public"
+                }
+              },
+              "devices": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
                   "model": "Device",
+                  "namespace": "public"
+                }
+              },
+              "invitations": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "InvitationStore",
                   "namespace": "public"
                 }
               },
@@ -527,10 +1399,12 @@
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "storeId"
+                    "storeId",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -541,11 +1415,29 @@
             },
             "storage": {
               "fields": {
+                "addressLine1": {
+                  "column": "addressLine1"
+                },
+                "addressLine2": {
+                  "column": "addressLine2"
+                },
+                "city": {
+                  "column": "city"
+                },
                 "code": {
                   "column": "code"
                 },
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "currency": {
+                  "column": "currency"
+                },
+                "deletedAt": {
+                  "column": "deletedAt"
+                },
+                "gstin": {
+                  "column": "gstin"
                 },
                 "id": {
                   "column": "id"
@@ -556,8 +1448,23 @@
                 "name": {
                   "column": "name"
                 },
+                "phone": {
+                  "column": "phone"
+                },
+                "pincode": {
+                  "column": "pincode"
+                },
+                "state": {
+                  "column": "state"
+                },
+                "stateCode": {
+                  "column": "stateCode"
+                },
                 "tenantId": {
                   "column": "tenantId"
+                },
+                "timezone": {
+                  "column": "timezone"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -579,10 +1486,27 @@
                   }
                 }
               },
+              "deletedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
                   "kind": "scalar"
                 }
               },
@@ -612,6 +1536,21 @@
               }
             },
             "relations": {
+              "auditLogs": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "AuditLog",
+                  "namespace": "public"
+                }
+              },
               "invitations": {
                 "cardinality": "1:N",
                 "on": {
@@ -663,8 +1602,14 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "deletedAt": {
+                  "column": "deletedAt"
+                },
                 "id": {
                   "column": "id"
+                },
+                "isActive": {
+                  "column": "isActive"
                 },
                 "name": {
                   "column": "name"
@@ -691,6 +1636,16 @@
               },
               "createdAt": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "deletedAt": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/timestamptz-date@1",
                   "kind": "scalar",
@@ -743,6 +1698,23 @@
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
+                    "id",
+                    "storeId"
+                  ],
+                  "targetFields": [
+                    "terminalId",
+                    "storeId"
+                  ]
+                },
+                "to": {
+                  "model": "Device",
+                  "namespace": "public"
+                }
+              },
+              "invoiceSequences": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
                     "id"
                   ],
                   "targetFields": [
@@ -750,7 +1722,7 @@
                   ]
                 },
                 "to": {
-                  "model": "Device",
+                  "model": "InvoiceSequence",
                   "namespace": "public"
                 }
               },
@@ -779,6 +1751,9 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "deletedAt": {
+                  "column": "deletedAt"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -803,6 +1778,16 @@
             "fields": {
               "createdAt": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "deletedAt": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/timestamptz-date@1",
                   "kind": "scalar",
@@ -887,23 +1872,10 @@
                 }
               },
               "passwordHash": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
-                }
-              },
-              "role": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                },
-                "valueSet": {
-                  "entityKind": "enum",
-                  "entityName": "Role",
-                  "namespaceId": "public",
-                  "plane": "domain"
                 }
               },
               "tenantId": {
@@ -911,6 +1883,19 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "tenantRole": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "TenantRole",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "updatedAt": {
@@ -925,14 +1910,46 @@
               }
             },
             "relations": {
-              "sentInvitations": {
+              "accounts": {
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
                     "id"
                   ],
                   "targetFields": [
-                    "invitedById"
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "Account",
+                  "namespace": "public"
+                }
+              },
+              "auditLogs": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "AuditLog",
+                  "namespace": "public"
+                }
+              },
+              "sentInvitations": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "invitedById",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -944,10 +1961,12 @@
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "userId"
+                    "userId",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -959,10 +1978,12 @@
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "userId"
+                    "userId",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -1007,6 +2028,9 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "deletedAt": {
+                  "column": "deletedAt"
+                },
                 "email": {
                   "column": "email"
                 },
@@ -1037,11 +2061,11 @@
                 "passwordHash": {
                   "column": "passwordHash"
                 },
-                "role": {
-                  "column": "role"
-                },
                 "tenantId": {
                   "column": "tenantId"
+                },
+                "tenantRole": {
+                  "column": "tenantRole"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -1104,17 +2128,14 @@
                   "kind": "scalar"
                 }
               },
-              "role": {
-                "nullable": false,
+              "revokedAt": {
+                "nullable": true,
                 "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                },
-                "valueSet": {
-                  "entityKind": "enum",
-                  "entityName": "Role",
-                  "namespaceId": "public",
-                  "plane": "domain"
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "tenantId": {
@@ -1122,6 +2143,19 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "tenantRole": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "TenantRole",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "tokenHash": {
@@ -1138,14 +2172,33 @@
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "invitedById"
+                    "invitedById",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ]
                 },
                 "to": {
                   "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "stores": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "invitationId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "InvitationStore",
                   "namespace": "public"
                 }
               },
@@ -1186,11 +2239,14 @@
                 "invitedById": {
                   "column": "invitedById"
                 },
-                "role": {
-                  "column": "role"
+                "revokedAt": {
+                  "column": "revokedAt"
                 },
                 "tenantId": {
                   "column": "tenantId"
+                },
+                "tenantRole": {
+                  "column": "tenantRole"
                 },
                 "tokenHash": {
                   "column": "tokenHash"
@@ -1212,6 +2268,13 @@
                   }
                 }
               },
+              "failedPinAttempts": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1219,7 +2282,54 @@
                   "kind": "scalar"
                 }
               },
+              "pinChangedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "pinHash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "pinLockedUntil": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "role": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "StoreRole",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
@@ -1240,10 +2350,12 @@
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "storeId"
+                    "storeId",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -1256,10 +2368,12 @@
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "userId"
+                    "userId",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -1273,11 +2387,29 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "failedPinAttempts": {
+                  "column": "failedPinAttempts"
+                },
                 "id": {
                   "column": "id"
                 },
+                "pinChangedAt": {
+                  "column": "pinChangedAt"
+                },
+                "pinHash": {
+                  "column": "pinHash"
+                },
+                "pinLockedUntil": {
+                  "column": "pinLockedUntil"
+                },
+                "role": {
+                  "column": "role"
+                },
                 "storeId": {
                   "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
                 },
                 "userId": {
                   "column": "userId"
@@ -1409,8 +2541,316 @@
       "public": {
         "entries": {
           "table": {
-            "Device": {
+            "Account": {
               "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "provider": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "providerAccountId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Account_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Account"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "Account_userId_idx_a489d58a",
+                  "prefix": "Account_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "provider",
+                    "providerAccountId"
+                  ]
+                }
+              ]
+            },
+            "AuditLog": {
+              "columns": {
+                "action": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "deviceId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "entityId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "entityType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "ipAddress": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "metadata": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": true
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "AuditLog_tenantId_idx_c93ed4f1"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AuditLog"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tenant"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "AuditLog_storeId_idx_c545737d"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "storeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AuditLog"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "AuditLog_userId_idx_a489d58a"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AuditLog"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "AuditLog_deviceId_idx_a7d461e8"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "deviceId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AuditLog"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Device"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "deviceId"
+                  ],
+                  "name": "AuditLog_deviceId_idx_a7d461e8",
+                  "prefix": "AuditLog_deviceId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId"
+                  ],
+                  "name": "AuditLog_storeId_idx_c545737d",
+                  "prefix": "AuditLog_storeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "createdAt"
+                  ],
+                  "name": "AuditLog_tenantId_createdAt_idx_88162366",
+                  "prefix": "AuditLog_tenantId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "entityType",
+                    "entityId"
+                  ],
+                  "name": "AuditLog_tenantId_entityType_entityId_idx_ce601b74",
+                  "prefix": "AuditLog_tenantId_entityType_entityId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "AuditLog_tenantId_idx_c93ed4f1",
+                  "prefix": "AuditLog_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "AuditLog_userId_idx_a489d58a",
+                  "prefix": "AuditLog_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "Device": {
+              "checks": [
+                {
+                  "expression": "\"platform\" IN ('ANDROID', 'IOS', 'WINDOWS', 'MACOS', 'LINUX', 'WEB')",
+                  "name": "Device_platform_check_933cb45a",
+                  "prefix": "Device_platform_check"
+                },
+                {
+                  "expression": "\"status\" IN ('PENDING', 'ACTIVE', 'REVOKED')",
+                  "name": "Device_status_check_7998db70",
+                  "prefix": "Device_status_check"
+                }
+              ],
+              "columns": {
+                "approvedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -1433,14 +2873,21 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "isActive": {
-                  "codecId": "pg/bool@1",
-                  "dataType": "pg/bool",
-                  "default": {
-                    "kind": "literal",
-                    "value": true
-                  },
-                  "nullable": false
+                "lastSeenAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "lastSyncAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
                 },
                 "name": {
                   "codecId": "pg/text@1",
@@ -1450,9 +2897,43 @@
                 "platform": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "DevicePlatform",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "revokedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "DeviceStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
@@ -1474,18 +2955,21 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "Device_storeId_idx_c545737d"
+                    "name": "Device_storeId_tenantId_idx_faf6d451"
                   },
+                  "onDelete": "restrict",
                   "source": {
                     "columns": [
-                      "storeId"
+                      "storeId",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Device"
                   },
                   "target": {
                     "columns": [
-                      "id"
+                      "id",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Store"
@@ -1493,18 +2977,21 @@
                 },
                 {
                   "index": {
-                    "name": "Device_terminalId_idx_82a6cf7c"
+                    "name": "Device_terminalId_storeId_idx_62b6cfc1"
                   },
+                  "onDelete": "restrict",
                   "source": {
                     "columns": [
-                      "terminalId"
+                      "terminalId",
+                      "storeId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Device"
                   },
                   "target": {
                     "columns": [
-                      "id"
+                      "id",
+                      "storeId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Terminal"
@@ -1522,10 +3009,36 @@
                 },
                 {
                   "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "Device_storeId_tenantId_idx_faf6d451",
+                  "prefix": "Device_storeId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "Device_tenantId_idx_c93ed4f1",
+                  "prefix": "Device_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "terminalId"
                   ],
                   "name": "Device_terminalId_idx_82a6cf7c",
                   "prefix": "Device_terminalId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "terminalId",
+                    "storeId"
+                  ],
+                  "name": "Device_terminalId_storeId_idx_62b6cfc1",
+                  "prefix": "Device_terminalId_storeId_idx",
                   "unique": false
                 }
               ],
@@ -1539,10 +3052,237 @@
                   "columns": [
                     "deviceId"
                   ]
+                },
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                }
+              ]
+            },
+            "InvitationStore": {
+              "checks": [
+                {
+                  "expression": "\"role\" IN ('MANAGER', 'CASHIER')",
+                  "name": "InvitationStore_role_check_fdd6a585",
+                  "prefix": "InvitationStore_role_check"
+                }
+              ],
+              "columns": {
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "invitationId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "role": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "CASHIER"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "StoreRole",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "InvitationStore_invitationId_tenantId_idx_ac44c210"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "invitationId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "InvitationStore"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserInvitation"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "InvitationStore_storeId_tenantId_idx_faf6d451"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "storeId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "InvitationStore"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "invitationId",
+                    "tenantId"
+                  ],
+                  "name": "InvitationStore_invitationId_tenantId_idx_ac44c210",
+                  "prefix": "InvitationStore_invitationId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId"
+                  ],
+                  "name": "InvitationStore_storeId_idx_c545737d",
+                  "prefix": "InvitationStore_storeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "InvitationStore_storeId_tenantId_idx_faf6d451",
+                  "prefix": "InvitationStore_storeId_tenantId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "invitationId",
+                    "storeId"
+                  ]
+                }
+              ]
+            },
+            "InvoiceSequence": {
+              "columns": {
+                "financialYear": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lastNumber": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "terminalId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "InvoiceSequence_terminalId_idx_82a6cf7c"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "terminalId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "InvoiceSequence"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Terminal"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "terminalId"
+                  ],
+                  "name": "InvoiceSequence_terminalId_idx_82a6cf7c",
+                  "prefix": "InvoiceSequence_terminalId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "terminalId",
+                    "financialYear"
+                  ]
                 }
               ]
             },
             "Session": {
+              "checks": [
+                {
+                  "expression": "\"type\" IN ('PASSWORD', 'PIN')",
+                  "name": "Session_type_check_fb490d85",
+                  "prefix": "Session_type_check"
+                }
+              ],
               "columns": {
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -1574,10 +3314,51 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "ipAddress": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "lastUsedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "revokedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
                 "tokenHash": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PASSWORD"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "SessionType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -1586,6 +3367,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "userAgent": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "userId": {
                   "codecId": "pg/text@1",
@@ -1596,18 +3382,21 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "Session_userId_idx_a489d58a"
+                    "name": "Session_userId_tenantId_idx_92689a78"
                   },
+                  "onDelete": "cascade",
                   "source": {
                     "columns": [
-                      "userId"
+                      "userId",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Session"
                   },
                   "target": {
                     "columns": [
-                      "id"
+                      "id",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "User"
@@ -1615,18 +3404,21 @@
                 },
                 {
                   "index": {
-                    "name": "Session_deviceId_idx_a7d461e8"
+                    "name": "Session_deviceId_tenantId_idx_8795b573"
                   },
+                  "onDelete": "restrict",
                   "source": {
                     "columns": [
-                      "deviceId"
+                      "deviceId",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Session"
                   },
                   "target": {
                     "columns": [
-                      "id"
+                      "id",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Device"
@@ -1644,6 +3436,15 @@
                 },
                 {
                   "columns": [
+                    "deviceId",
+                    "tenantId"
+                  ],
+                  "name": "Session_deviceId_tenantId_idx_8795b573",
+                  "prefix": "Session_deviceId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "expiresAt"
                   ],
                   "name": "Session_expiresAt_idx_6b6b8c10",
@@ -1652,10 +3453,27 @@
                 },
                 {
                   "columns": [
+                    "tenantId"
+                  ],
+                  "name": "Session_tenantId_idx_c93ed4f1",
+                  "prefix": "Session_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "userId"
                   ],
                   "name": "Session_userId_idx_a489d58a",
                   "prefix": "Session_userId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId",
+                    "tenantId"
+                  ],
+                  "name": "Session_userId_tenantId_idx_92689a78",
+                  "prefix": "Session_userId_tenantId_idx",
                   "unique": false
                 }
               ],
@@ -1674,6 +3492,21 @@
             },
             "Store": {
               "columns": {
+                "addressLine1": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "addressLine2": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "city": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "code": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1690,6 +3523,28 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "currency": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "INR"
+                  },
+                  "nullable": false
+                },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "gstin": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "id": {
                   "codecId": "pg/text@1",
@@ -1710,9 +3565,38 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "phone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "pincode": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "state": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "stateCode": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "tenantId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "timezone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "Asia/Kolkata"
+                  },
                   "nullable": false
                 },
                 "updatedAt": {
@@ -1729,6 +3613,7 @@
                   "index": {
                     "name": "Store_tenantId_idx_c93ed4f1"
                   },
+                  "onDelete": "restrict",
                   "source": {
                     "columns": [
                       "tenantId"
@@ -1766,6 +3651,12 @@
                     "tenantId",
                     "code"
                   ]
+                },
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
                 }
               ]
             },
@@ -1783,9 +3674,26 @@
                     "precision": 3
                   }
                 },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "isActive": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
                   "nullable": false
                 },
                 "name": {
@@ -1841,6 +3749,14 @@
                     "precision": 3
                   }
                 },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1879,6 +3795,7 @@
                   "index": {
                     "name": "Terminal_storeId_idx_c545737d"
                   },
+                  "onDelete": "restrict",
                   "source": {
                     "columns": [
                       "storeId"
@@ -1916,15 +3833,21 @@
                     "storeId",
                     "code"
                   ]
+                },
+                {
+                  "columns": [
+                    "id",
+                    "storeId"
+                  ]
                 }
               ]
             },
             "User": {
               "checks": [
                 {
-                  "expression": "\"role\" IN ('ADMIN', 'MANAGER', 'CASHIER')",
-                  "name": "User_role_check_afd86cf4",
-                  "prefix": "User_role_check"
+                  "expression": "\"tenantRole\" IN ('OWNER', 'ADMIN', 'MEMBER')",
+                  "name": "User_tenantRole_check_51dc40b3",
+                  "prefix": "User_tenantRole_check"
                 }
               ],
               "columns": {
@@ -1936,6 +3859,14 @@
                     "kind": "function"
                   },
                   "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
                   "typeParams": {
                     "precision": 3
                   }
@@ -2008,27 +3939,27 @@
                 "passwordHash": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
-                },
-                "role": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "default": {
-                    "kind": "literal",
-                    "value": "CASHIER"
-                  },
-                  "nullable": false,
-                  "valueSet": {
-                    "entityKind": "valueSet",
-                    "entityName": "Role",
-                    "namespaceId": "public",
-                    "plane": "storage"
-                  }
+                  "nullable": true
                 },
                 "tenantId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "tenantRole": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "MEMBER"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "TenantRole",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -2044,6 +3975,7 @@
                   "index": {
                     "name": "User_tenantId_idx_c93ed4f1"
                   },
+                  "onDelete": "restrict",
                   "source": {
                     "columns": [
                       "tenantId"
@@ -2080,15 +4012,21 @@
                   "columns": [
                     "email"
                   ]
+                },
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
                 }
               ]
             },
             "UserInvitation": {
               "checks": [
                 {
-                  "expression": "\"role\" IN ('ADMIN', 'MANAGER', 'CASHIER')",
-                  "name": "UserInvitation_role_check_afd86cf4",
-                  "prefix": "UserInvitation_role_check"
+                  "expression": "\"tenantRole\" IN ('OWNER', 'ADMIN', 'MEMBER')",
+                  "name": "UserInvitation_tenantRole_check_51dc40b3",
+                  "prefix": "UserInvitation_tenantRole_check"
                 }
               ],
               "columns": {
@@ -2135,25 +4073,33 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "role": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "default": {
-                    "kind": "literal",
-                    "value": "CASHIER"
-                  },
-                  "nullable": false,
-                  "valueSet": {
-                    "entityKind": "valueSet",
-                    "entityName": "Role",
-                    "namespaceId": "public",
-                    "plane": "storage"
+                "revokedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
                   }
                 },
                 "tenantId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "tenantRole": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "MEMBER"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "TenantRole",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "tokenHash": {
                   "codecId": "pg/text@1",
@@ -2166,6 +4112,7 @@
                   "index": {
                     "name": "UserInvitation_tenantId_idx_c93ed4f1"
                   },
+                  "onDelete": "cascade",
                   "source": {
                     "columns": [
                       "tenantId"
@@ -2183,18 +4130,21 @@
                 },
                 {
                   "index": {
-                    "name": "UserInvitation_invitedById_idx_61689f37"
+                    "name": "UserInvitation_invitedById_tenantId_idx_99771909"
                   },
+                  "onDelete": "restrict",
                   "source": {
                     "columns": [
-                      "invitedById"
+                      "invitedById",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "UserInvitation"
                   },
                   "target": {
                     "columns": [
-                      "id"
+                      "id",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "User"
@@ -2212,10 +4162,11 @@
                 },
                 {
                   "columns": [
-                    "invitedById"
+                    "invitedById",
+                    "tenantId"
                   ],
-                  "name": "UserInvitation_invitedById_idx_61689f37",
-                  "prefix": "UserInvitation_invitedById_idx",
+                  "name": "UserInvitation_invitedById_tenantId_idx_99771909",
+                  "prefix": "UserInvitation_invitedById_tenantId_idx",
                   "unique": false
                 },
                 {
@@ -2246,10 +4197,23 @@
                   "columns": [
                     "tokenHash"
                   ]
+                },
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
                 }
               ]
             },
             "UserStore": {
+              "checks": [
+                {
+                  "expression": "\"role\" IN ('MANAGER', 'CASHIER')",
+                  "name": "UserStore_role_check_fdd6a585",
+                  "prefix": "UserStore_role_check"
+                }
+              ],
               "columns": {
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -2263,12 +4227,62 @@
                     "precision": 3
                   }
                 },
+                "failedPinAttempts": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "pinChangedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "pinHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "pinLockedUntil": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "role": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "CASHIER"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "StoreRole",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
@@ -2282,18 +4296,21 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "UserStore_userId_idx_a489d58a"
+                    "name": "UserStore_userId_tenantId_idx_92689a78"
                   },
+                  "onDelete": "cascade",
                   "source": {
                     "columns": [
-                      "userId"
+                      "userId",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "UserStore"
                   },
                   "target": {
                     "columns": [
-                      "id"
+                      "id",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "User"
@@ -2301,18 +4318,21 @@
                 },
                 {
                   "index": {
-                    "name": "UserStore_storeId_idx_c545737d"
+                    "name": "UserStore_storeId_tenantId_idx_faf6d451"
                   },
+                  "onDelete": "cascade",
                   "source": {
                     "columns": [
-                      "storeId"
+                      "storeId",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "UserStore"
                   },
                   "target": {
                     "columns": [
-                      "id"
+                      "id",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Store"
@@ -2330,10 +4350,28 @@
                 },
                 {
                   "columns": [
-                    "userId"
+                    "storeId",
+                    "tenantId"
                   ],
-                  "name": "UserStore_userId_idx_a489d58a",
-                  "prefix": "UserStore_userId_idx",
+                  "name": "UserStore_storeId_tenantId_idx_faf6d451",
+                  "prefix": "UserStore_storeId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "UserStore_tenantId_idx_c93ed4f1",
+                  "prefix": "UserStore_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId",
+                    "tenantId"
+                  ],
+                  "name": "UserStore_userId_tenantId_idx_92689a78",
+                  "prefix": "UserStore_userId_tenantId_idx",
                   "unique": false
                 }
               ],
@@ -2420,6 +4458,7 @@
                   "index": {
                     "name": "VerificationToken_userId_idx_a489d58a"
                   },
+                  "onDelete": "cascade",
                   "source": {
                     "columns": [
                       "userId"
@@ -2478,14 +4517,38 @@
             }
           },
           "valueSet": {
+            "DevicePlatform": {
+              "kind": "valueSet",
+              "values": [
+                "ANDROID",
+                "IOS",
+                "WINDOWS",
+                "MACOS",
+                "LINUX",
+                "WEB"
+              ]
+            },
+            "DeviceStatus": {
+              "kind": "valueSet",
+              "values": [
+                "PENDING",
+                "ACTIVE",
+                "REVOKED"
+              ]
+            },
             "LedgerReason": {
               "kind": "valueSet",
               "values": [
                 "PURCHASE",
+                "PURCHASE_RETURN",
                 "SALE",
                 "SALE_RETURN",
                 "MANUAL_ADJUSTMENT",
+                "STOCK_COUNT_ADJUSTMENT",
                 "DAMAGE",
+                "EXPIRY",
+                "TRANSFER_IN",
+                "TRANSFER_OUT",
                 "OPENING_STOCK"
               ]
             },
@@ -2494,23 +4557,43 @@
               "values": [
                 "CASH",
                 "CARD",
-                "UPI"
-              ]
-            },
-            "Role": {
-              "kind": "valueSet",
-              "values": [
-                "ADMIN",
-                "MANAGER",
-                "CASHIER"
+                "UPI",
+                "CREDIT",
+                "WALLET",
+                "OTHER"
               ]
             },
             "SaleStatus": {
               "kind": "valueSet",
               "values": [
+                "HELD",
                 "COMPLETED",
                 "CANCELLED",
+                "VOID",
+                "PARTIALLY_REFUNDED",
                 "REFUNDED"
+              ]
+            },
+            "SessionType": {
+              "kind": "valueSet",
+              "values": [
+                "PASSWORD",
+                "PIN"
+              ]
+            },
+            "StoreRole": {
+              "kind": "valueSet",
+              "values": [
+                "MANAGER",
+                "CASHIER"
+              ]
+            },
+            "TenantRole": {
+              "kind": "valueSet",
+              "values": [
+                "OWNER",
+                "ADMIN",
+                "MEMBER"
               ]
             },
             "VerificationPurpose": {
@@ -2526,12 +4609,34 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d05c56404bc143a55161381488d1dfd0ab3d337b28cdf3672d6700a8ecb3c4d9"
+    "storageHash": "6ef97b8c7675751ce4df1840a43f6beecad00176e8015de5d364aa21bb4f4ec6"
   },
   "execution": {
-    "executionHash": "a17d011e19ea3a65b57fb40a5e30c097017fe323884cb64fb8a6bea2732824ab",
+    "executionHash": "a87b829865a155c7af6db1e5b4ad0d0df9bbe40a8b86288730bfa5e2ea0eefee",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Account",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "AuditLog",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
         {
           "onCreate": {
             "id": "cuid2",
@@ -2560,6 +4665,49 @@
           },
           "ref": {
             "entry": "Device",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "InvitationStore",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "InvoiceSequence",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "InvoiceSequence",
             "field": "updatedAt",
             "namespace": "public"
           }

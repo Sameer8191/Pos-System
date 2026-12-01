@@ -1,7 +1,16 @@
 // use prisma-8
 
-enum Role {
+// Tenant-wide access level (lives on User).
+// OWNER/ADMIN can manage every store in the tenant; MEMBER only sees stores
+// they are linked to through UserStore.
+enum TenantRole {
+  OWNER
   ADMIN
+  MEMBER
+}
+
+// Per-store access level (lives on UserStore and InvitationStore).
+enum StoreRole {
   MANAGER
   CASHIER
 }
@@ -10,24 +19,55 @@ enum PaymentMode {
   CASH
   CARD
   UPI
-} 
-  
+  CREDIT   // udhaar / khata - customer pays later
+  WALLET
+  OTHER
+}
+
 enum SaleStatus {
+  HELD                // parked bill, not finalised yet
   COMPLETED
   CANCELLED
+  VOID
+  PARTIALLY_REFUNDED
   REFUNDED
 }
 
 enum LedgerReason {
   PURCHASE
+  PURCHASE_RETURN
   SALE
   SALE_RETURN
   MANUAL_ADJUSTMENT
+  STOCK_COUNT_ADJUSTMENT
   DAMAGE
+  EXPIRY
+  TRANSFER_IN
+  TRANSFER_OUT
   OPENING_STOCK
 }
 
 enum VerificationPurpose {
   EMAIL_VERIFICATION
   PASSWORD_RESET
+}
+
+enum SessionType {
+  PASSWORD
+  PIN
+}
+
+enum DevicePlatform {
+  ANDROID
+  IOS
+  WINDOWS
+  MACOS
+  LINUX
+  WEB
+}
+
+enum DeviceStatus {
+  PENDING   // registered, waiting for manager approval
+  ACTIVE
+  REVOKED   // lost / stolen / retired - sessions must be rejected
 }

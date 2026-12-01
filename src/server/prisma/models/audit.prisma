@@ -1,0 +1,32 @@
+// use prisma-8
+
+// Append-only record of sensitive actions: voids, discounts, refunds, price
+// changes, stock adjustments, role changes, device approvals, failed logins.
+// Never update or delete rows. Actor/store/device are SetNull so the log
+// survives even if those rows are ever removed.
+model AuditLog {
+  id         String   @id @onCreate(cuid(2))
+  action     String   // e.g. "sale.void", "stock.adjust", "user.role_changed"
+  entityType String   // e.g. "Sale", "Product", "User"
+  entityId   String?
+  metadata   Json?    // before/after values, reason, etc.
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  tenantId String
+  tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  storeId  String?
+  store    Store?  @relation(fields: [storeId], references: [id], onDelete: SetNull)
+
+  userId   String?
+  user     User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  deviceId String?
+  device   Device? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, entityType, entityId])
+  @@index([userId])
+  @@index([storeId])
+}

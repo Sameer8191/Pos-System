@@ -1,66 +1,124 @@
 // use prisma-8
 
 model Tenant {
-  id        String   @id @onCreate(cuid(2))
+  id        String    @id @onCreate(cuid(2))
   name      String
-  slug      String   @unique
-  createdAt DateTime @default(now())
+  slug      String    @unique   // lowercase; reject reserved words (admin, api, www...) in the app
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
   updatedAt temporal.UpdatedAt
+  deletedAt DateTime?
 
-  stores    Store[]
-  users     User[]
+  stores      Store[]
+  users       User[]
   invitations UserInvitation[]
+  auditLogs   AuditLog[]
 }
 
 model Store {
-  id        String   @id @onCreate(cuid(2))
+  id        String    @id @onCreate(cuid(2))
   name      String
   code      String
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
   updatedAt temporal.UpdatedAt
+  deletedAt DateTime?
+
+  // India / GST. GST registration is per state, so these live on Store.
+  gstin        String?   // 15 chars, validate format in the app
+  stateCode    String?   // 2-digit GST state code, decides CGST+SGST vs IGST
+  addressLine1 String?
+  addressLine2 String?
+  city         String?
+  state        String?
+  pincode      String?
+  phone        String?
+  timezone     String    @default("Asia/Kolkata")
+  currency     String    @default("INR")
 
   tenantId  String
-  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
 
-  terminals Terminal[]
-  devices Device[]
-  users UserStore[]
+  terminals   Terminal[]
+  devices     Device[]
+  users       UserStore[]
+  invitations InvitationStore[]
+  auditLogs   AuditLog[]
 
   @@unique([tenantId, code])
+  // Target for composite FKs so children can't point at another tenant's store.
+  @@unique([id, tenantId])
 }
 
 model Terminal {
-  id        String   @id @onCreate(cuid(2))
+  id        String    @id @onCreate(cuid(2))
   name      String
-  code      String
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
+  code      String    // also used as the invoice-number series for this terminal
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
   updatedAt temporal.UpdatedAt
+  deletedAt DateTime?
 
   storeId   String
-  store     Store    @relation(fields: [storeId], references: [id])
+  store     Store     @relation(fields: [storeId], references: [id], onDelete: Restrict)
 
-  devices   Device[]
+  devices           Device[]
+  invoiceSequences  InvoiceSequence[]
 
   @@unique([storeId, code])
+  // Target for Device -> Terminal composite FK (device and terminal must share a store).
+  @@unique([id, storeId])
+}
+
+// Invoice numbers must be sequential per store per financial year. Offline
+// terminals can't share one counter, so each terminal owns its own series
+// (e.g. STORE-TERM-2026-27-0001). This table holds the last number the
+// server has seen for each terminal + financial year.
+model InvoiceSequence {
+  id            String   @id @onCreate(cuid(2))
+  financialYear String   // "2026-27" (April to March)
+  lastNumber    Int      @default(0)
+  updatedAt     temporal.UpdatedAt
+
+  terminalId String
+  terminal   Terminal @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+
+  @@unique([terminalId, financialYear])
 }
 
 model Device {
-  id        String   @id @onCreate(cuid(2))
-  name      String
-  deviceId  String   @unique
-  platform  String
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt temporal.UpdatedAt
+  id          String         @id @onCreate(cuid(2))
+  name        String
+  deviceId    String         @unique
+  platform    DevicePlatform
+  status      DeviceStatus   @default(PENDING)
 
-  sessions Session[]
+  approvedAt  DateTime?
+  revokedAt   DateTime?
+  lastSeenAt  DateTime?
+  lastSyncAt  DateTime?      // offline-first: when this device last synced successfully
+
+  createdAt   DateTime       @default(now())
+  updatedAt   temporal.UpdatedAt
+
+  tenantId   String
 
   storeId    String
-  store      Store     @relation(fields: [storeId], references: [id])
+  store      Store     @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
 
+  // Device and terminal must belong to the same store. terminalId is optional;
+  // Postgres skips the FK check when it is null.
+  // Only one ACTIVE device per terminal: enforce in the service layer or with
+  //   CREATE UNIQUE INDEX uniq_active_device_per_terminal
+  //   ON "Device" ("terminalId") WHERE "status" = 'ACTIVE';
   terminalId String?
-  terminal   Terminal? @relation(fields: [terminalId], references: [id])
-}
+  terminal   Terminal? @relation(fields: [terminalId, storeId], references: [id, storeId], onDelete: Restrict)
 
+  sessions  Session[]
+  auditLogs AuditLog[]
+
+  @@unique([id, tenantId])
+  @@index([storeId])
+  @@index([terminalId])
+  @@index([tenantId])
+}
