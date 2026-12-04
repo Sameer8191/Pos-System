@@ -8,6 +8,7 @@ const sessionMocks = vi.hoisted(() => ({
   },
   cookies: vi.fn(),
   whereUnique: vi.fn(),
+  create: vi.fn(),
   first: vi.fn(),
   deleteSession: vi.fn(),
   update: vi.fn(),
@@ -25,6 +26,7 @@ vi.mock("../../../../server/prisma/db", () => ({
       public: {
         Session: {
           whereUnique: sessionMocks.whereUnique,
+          create: sessionMocks.create,
         },
       },
     },
@@ -41,7 +43,11 @@ vi.mock("../../../../server/repositories/user.repo", () => ({
   findUserById: sessionMocks.findUserById,
 }));
 
-import { getSession } from "../../../../server/auth/session";
+import {
+  createSession,
+  getSession,
+  refreshSession,
+} from "../../../../server/auth/session";
 
 describe("session lookup", () => {
   beforeEach(() => {
@@ -89,6 +95,72 @@ describe("session lookup", () => {
       tenantRole: "ADMIN",
       organizationId: "tenant-1",
     });
+  });
+
+  it("creates a session with the tenant required by the database schema", async () => {
+    sessionMocks.create.mockResolvedValue({ id: "session-1" });
+    sessionMocks.cookieStore.get.mockReturnValue(undefined);
+    const {
+      generateAccessToken,
+      generateRefreshToken,
+      hashRefreshToken,
+      getAccessTokenMaxAge,
+    } = await import("../../../../server/auth/jwt");
+    vi.mocked(generateRefreshToken).mockReturnValue("refresh-token");
+    vi.mocked(hashRefreshToken).mockReturnValue("hashed-refresh-token");
+    vi.mocked(generateAccessToken).mockResolvedValue("access-token");
+    vi.mocked(getAccessTokenMaxAge).mockReturnValue(900);
+
+    await createSession({
+      userId: "user-1",
+      organizationId: "tenant-1",
+      tenantRole: "ADMIN",
+    });
+
+    expect(sessionMocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: "tenant-1",
+        userId: "user-1",
+        tokenHash: "hashed-refresh-token",
+      }),
+    );
+  });
+
+  it("rejects revoked access sessions", async () => {
+    sessionMocks.cookieStore.get.mockReturnValue({ value: "signed-token" });
+    sessionMocks.verifyAccessToken.mockResolvedValue({
+      userId: "user-1",
+      organizationId: "tenant-1",
+      tenantRole: "ADMIN",
+      sessionId: "session-1",
+    });
+    sessionMocks.first.mockResolvedValue({
+      id: "session-1",
+      userId: "user-1",
+      revokedAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+      createdAt: new Date(),
+    });
+
+    await expect(getSession()).resolves.toBeNull();
+    expect(sessionMocks.findUserById).not.toHaveBeenCalled();
+    expect(sessionMocks.deleteSession).not.toHaveBeenCalled();
+  });
+
+  it("rejects revoked refresh sessions and clears the cookies", async () => {
+    sessionMocks.cookieStore.get.mockReturnValue({ value: "refresh-token" });
+    sessionMocks.first.mockResolvedValue({
+      id: "session-1",
+      userId: "user-1",
+      revokedAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+      createdAt: new Date(),
+    });
+
+    await expect(refreshSession()).resolves.toBeNull();
+    expect(sessionMocks.update).not.toHaveBeenCalled();
+    expect(sessionMocks.cookieStore.delete).toHaveBeenCalledWith("access_token");
+    expect(sessionMocks.cookieStore.delete).toHaveBeenCalledWith("refresh_token");
   });
 
   it("deletes a session whose user does not match the token", async () => {
