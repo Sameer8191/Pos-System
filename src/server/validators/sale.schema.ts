@@ -25,7 +25,7 @@ export const createSaleSchema = z.object({
     .default(0),
 
   paymentMethod: z.enum(
-    ["CASH", "CARD", "UPI", "OTHER"],
+    ["CASH", "CARD", "UPI", "CREDIT", "WALLET", "OTHER"],
     "Please select a valid payment method",
   ),
 
