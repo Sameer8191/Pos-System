@@ -1,28 +1,24 @@
-export const calculateGst = (amount: number, gstRate: number) => {
-  const gst = (amount * gstRate) / 100;
+import { calculatePercentage, roundMoney } from "./money";
 
-  return gst;
+export const calculateGst = (amount: number, gstRate: number) => {
+  return calculatePercentage(amount, gstRate);
 };
 
 export const addGst = (amount: number, gst: number) => {
   const gstAmount = calculateGst(amount, gst);
 
-  const totalAmount = gstAmount + amount;
-
-  return totalAmount;
+  return roundMoney(gstAmount + amount);
 };
 
 export const removeGst = (amount: number, gstRate: number) => {
-  const originalAmount = amount / (1 + gstRate / 100);
-
-  return originalAmount;
+  return roundMoney(amount / (1 + gstRate / 100));
 };
 
 export const splitGst = (amount: number, gstRate: number) => {
   const totalGst = calculateGst(amount, gstRate);
 
-  const cgst = totalGst / 2;
-  const sgst = totalGst / 2;
+  const cgst = roundMoney(totalGst / 2);
+  const sgst = roundMoney(totalGst - cgst);
 
   return { cgst, sgst };
 };

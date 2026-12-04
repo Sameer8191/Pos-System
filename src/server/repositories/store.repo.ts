@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db } from "../prisma/db";
+import { db, type DbClient } from "../prisma/db";
 import type { StoreInput, UpdateStoreInput } from "../validators/store.schema";
 
 export const findStoreById = async (id: string) => {
@@ -11,12 +11,15 @@ export const findStoreByCode = async (tenantId: string, code: string) => {
   return db.orm.public.Store.whereUnique({ tenantId, code }).first();
 };
 
-export const findStoresByTenantId = async (tenantId: string) => {
-  return db.orm.public.Store.where({
+export const findStoresByTenantId = async (
+  tenantId: string,
+  client: DbClient = db,
+) => {
+  return client.orm.public.Store.where({
     tenantId,
     isActive: true,
     deletedAt: null,
-  });
+  }).all()
 };
 
 export const createStore = async (data: StoreInput) => {
