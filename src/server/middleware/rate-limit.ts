@@ -1,6 +1,12 @@
 import { RateLimiterRedis, RateLimiterRes } from "rate-limiter-flexible";
+import { isIP } from "node:net";
 import { redis } from "../lib/redis";
 import { NextRequest, NextResponse } from "next/server";
+
+// Set this to the number of trusted proxies that append to X-Forwarded-For.
+// Without it, client-supplied forwarding headers are not treated as an IP.
+const getTrustedProxyHops = () =>
+  Number(process.env.TRUSTED_PROXY_HOPS ?? 0);
 
 const generalLimiter = new RateLimiterRedis({
   storeClient: redis,
@@ -17,15 +23,38 @@ const loginLimiter = new RateLimiterRedis({
   blockDuration: 15 * 60,
 });
 
-const getRequestIp = (req: NextRequest): string =>
-  req.headers
-    .get("x-forwarded-for")
-    ?.split(",")[0]
-    ?.trim() || req.headers.get("x-real-ip")?.trim() || "unknown";
+const getRequestIp = (req: NextRequest): string | null => {
+  const trustedProxyHops = getTrustedProxyHops();
+  if (!Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 1) {
+    return null;
+  }
+
+  const forwardedFor = req.headers.get("x-forwarded-for");
+  if (!forwardedFor) return null;
+
+  const addresses = forwardedFor
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean);
+  const clientAddressIndex = addresses.length - trustedProxyHops;
+
+  if (clientAddressIndex < 0) return null;
+
+  const clientAddress = addresses[clientAddressIndex];
+  return isIP(clientAddress) ? clientAddress : null;
+};
 
 export const rateLimiting = async (req: NextRequest):Promise<NextResponse | null> => {
+  const ip = getRequestIp(req);
+  if (!ip) {
+    return NextResponse.json(
+      { success: false, message: "Rate limiting client IP is not configured" },
+      { status: 503 },
+    );
+  }
+
   try {
-    await generalLimiter.consume(getRequestIp(req));
+    await generalLimiter.consume(ip);
     return null;
   } catch (error: unknown) {
     if (error instanceof RateLimiterRes) {
@@ -53,7 +82,9 @@ export const loginRateLimiting = async (
   req: NextRequest,
   email: string,
 ): Promise<NextResponse | null> => {
-  const key = `${getRequestIp(req)}:${email.trim().toLowerCase()}`;
+  const ip = getRequestIp(req);
+  const normalizedEmail = email.trim().toLowerCase();
+  const key = ip ? `${ip}:${normalizedEmail}` : normalizedEmail;
   try {
     await loginLimiter.consume(key);
     return null;

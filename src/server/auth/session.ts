@@ -29,6 +29,7 @@ export const createSession = async (
   const session = await db.orm.public.Session.create({
     tokenHash,
     expiresAt,
+    tenantId: payload.organizationId,
     userId: payload.userId,
   });
 
@@ -72,8 +73,10 @@ export const getSession = async (): Promise<JWTPayload | null> => {
     const session = await db.orm.public.Session.whereUnique({
       id: payload.sessionId,
     }).first();
+    if (!session || session.revokedAt) {
+      return null;
+    }
     if (
-      !session ||
       session.userId !== payload.userId ||
       session.expiresAt <= new Date() ||
       session.createdAt.getTime() + SESSION_ABSOLUTE_MAX_AGE * 1000 <=
@@ -163,7 +166,7 @@ export const refreshSession = async (): Promise<JWTPayload | null> => {
     tokenHash: oldTokenHash,
   }).first();
 
-  if (!session || session.expiresAt <= new Date()) {
+  if (!session || session.revokedAt || session.expiresAt <= new Date()) {
     void cleanupExpiredSessions().catch(() => {});
     cookieStore.delete(ACCESS_COOKIE_NAME);
     cookieStore.delete(REFRESH_COOKIE_NAME);
