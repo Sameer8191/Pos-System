@@ -1,0 +1,170 @@
+// use prisma-8
+
+// MONEY: every price is an Int in paise (Rs 49.50 = 4950). Never use floats for
+// money, and integers also sync cleanly between offline terminals and the server.
+//
+// The catalog is per TENANT (one product list for the whole business).
+// Per-store differences (price, availability) live in StoreProduct.
+// Stock quantities are NOT here - they belong to the stock ledger phase.
+
+model Category {
+  id        String    @id @onCreate(cuid(2))
+  name      String
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt temporal.UpdatedAt
+  deletedAt DateTime?
+
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  products  Product[]
+
+  @@unique([tenantId, name])
+  @@unique([id, tenantId])
+}
+
+
+// Unit of measure. allowDecimal decides whether qty 1.5 is valid:
+// "kg" / "litre" = true, "pcs" / "box" = false. Seed defaults for every new tenant.
+model Unit {
+  id           String   @id @onCreate(cuid(2))
+  name         String   // "Kilogram"
+  code         String   // "kg"
+  allowDecimal Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  products Product[]
+
+  @@unique([tenantId, code])
+  @@unique([id, tenantId])
+}
+
+
+// GST slab. rateBps is basis points: 18% = 1800, 5% = 500, 0% = 0.
+// Seed 0, 5, 12, 18, 28 per tenant. Keep a 0% rate so Product.taxRateId can be required.
+model TaxRate {
+  id        String   @id @onCreate(cuid(2))
+  name      String   // "GST 18%"
+  rateBps   Int
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  products Product[]
+
+  @@unique([tenantId, name])
+  @@unique([id, tenantId])
+}
+
+
+model Product {
+  id          String    @id @onCreate(cuid(2))
+  name        String
+  sku         String    // your internal code, unique per tenant
+  description String?
+  imageUrl    String?
+
+  hsnCode        String?   // HSN/SAC code printed on GST invoices
+  mrp            Int       // paise, printed maximum retail price
+  sellingPrice   Int       // paise, default selling price for all stores
+  purchasePrice  Int?      // paise, optional cost price (for margin reports)
+  taxInclusive   Boolean   @default(true)  // true = prices already include GST (usual in Indian retail)
+
+  trackStock Boolean   @default(true)  // false for services / open items
+  isActive   Boolean   @default(true)
+
+  createdAt  DateTime  @default(now())
+  updatedAt  temporal.UpdatedAt
+  deletedAt  DateTime? // soft delete: old sales must still show the product name
+
+  tenantId   String
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  // Optional category. Nullable categoryId + required tenantId: Postgres skips
+  // the FK check when categoryId is null. Restrict because SetNull can't null tenantId.
+  categoryId String?
+  category   Category? @relation(fields: [categoryId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  unitId     String
+  unit       Unit      @relation(fields: [unitId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  taxRateId  String
+  taxRate    TaxRate   @relation(fields: [taxRateId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  barcodes      ProductBarcode[]
+  storeProducts StoreProduct[]
+  saleLines     SaleLine[]
+  inventoryBalances InventoryBalance[]
+  stockEntries  StockLedger[]
+
+  @@unique([tenantId, sku])
+  @@unique([id, tenantId])
+  @@index([tenantId, name])
+  @@index([tenantId, categoryId])
+}
+
+model Customer {
+  id        String    @id @onCreate(cuid(2))
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime  @default(now())
+  updatedAt temporal.UpdatedAt
+  deletedAt DateTime?
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  sales Sale[]
+
+  @@unique([id, tenantId])
+  @@index([tenantId, name])
+  @@index([tenantId, phone])
+}
+
+
+// A product can have several barcodes (pack sizes, old and new packaging).
+// A scanned code must resolve to exactly one product inside a tenant.
+model ProductBarcode {
+  id        String   @id @onCreate(cuid(2))
+  code      String
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  tenantId  String
+
+  productId String
+  product   Product  @relation(fields: [productId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@index([productId])
+}
+
+
+// Per-store settings for a tenant-level product.
+// No row = the store sells it at the default price and it is available.
+model StoreProduct {
+  id                   String   @id @onCreate(cuid(2))
+  sellingPriceOverride Int?     // paise; null = use Product.sellingPrice
+  isAvailable          Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            temporal.UpdatedAt
+
+  tenantId  String
+
+  storeId   String
+  store     Store    @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  productId String
+  product   Product  @relation(fields: [productId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@unique([storeId, productId])
+  @@index([productId])
+}

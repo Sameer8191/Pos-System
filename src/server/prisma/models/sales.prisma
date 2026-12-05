@@ -1,0 +1,97 @@
+// use prisma-8
+
+// Monetary columns are integer paise. SaleLine keeps product/tax snapshots so
+// historic receipts remain correct after catalog edits or soft deletion.
+model Sale {
+  id            String     @id @onCreate(cuid(2))
+  status        SaleStatus @default(COMPLETED)
+  paymentMethod PaymentMode
+  subtotal      Int
+  discount      Int        @default(0)
+  taxTotal      Int
+  total         Int
+  amountPaid    Int
+  notes         String?
+  createdAt     DateTime   @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId  String
+  store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  cashierId String
+  cashier   User @relation(fields: [cashierId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  customerId String?
+  customer   Customer? @relation(fields: [customerId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  items SaleLine[]
+  stockEntries StockLedger[]
+
+  @@unique([id, tenantId])
+  @@index([tenantId, storeId, createdAt])
+  @@index([tenantId, cashierId, createdAt])
+}
+
+model SaleLine {
+  id              String @id @onCreate(cuid(2))
+  productName     String
+  sku             String
+  quantity        Int
+  unitPrice       Int
+  taxRateBps      Int
+  taxInclusive    Boolean
+  discountAmount  Int @default(0)
+  taxAmount       Int
+  lineTotal       Int
+
+  tenantId String
+  saleId   String
+  sale     Sale @relation(fields: [saleId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  productId String
+  product   Product @relation(fields: [productId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@index([tenantId, saleId])
+  @@index([tenantId, productId])
+}
+
+// InventoryBalance is the current on-hand quantity used for atomic checkout
+// checks. StockLedger is the immutable audit trail behind each balance change.
+model InventoryBalance {
+  id        String @id @onCreate(cuid(2))
+  onHand    Int    @default(0)
+  updatedAt temporal.UpdatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId  String
+  store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  productId String
+  product   Product @relation(fields: [productId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([storeId, productId])
+  @@unique([id, tenantId])
+  @@index([tenantId, storeId])
+  @@check(expression: sql`onHand >= 0`, name: "inventory_balance_nonnegative")
+}
+
+model StockLedger {
+  id            String      @id @onCreate(cuid(2))
+  quantityDelta Int
+  reason        LedgerReason
+  note          String?
+  createdAt     DateTime    @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId  String
+  store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  productId String
+  product   Product @relation(fields: [productId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  actorId String
+  actor   User @relation(fields: [actorId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  saleId String?
+  sale   Sale? @relation(fields: [saleId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@index([tenantId, storeId, createdAt])
+  @@index([tenantId, productId, createdAt])
+  @@index([tenantId, saleId])
+}

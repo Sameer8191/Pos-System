@@ -13,6 +13,14 @@ model Tenant {
   users       User[]
   invitations UserInvitation[]
   auditLogs   AuditLog[]
+  categories  Category[]
+  units       Unit[]
+  taxRates    TaxRate[]
+  products    Product[]
+  customers   Customer[]
+  sales       Sale[]
+  inventoryBalances InventoryBalance[]
+  stockLedger StockLedger[]
 }
 
 model Store {
@@ -44,6 +52,10 @@ model Store {
   users       UserStore[]
   invitations InvitationStore[]
   auditLogs   AuditLog[]
+  storeProducts StoreProduct[]
+  sales         Sale[]
+  inventoryBalances InventoryBalance[]
+  stockLedger   StockLedger[]
 
   @@unique([tenantId, code])
   // Target for composite FKs so children can't point at another tenant's store.
