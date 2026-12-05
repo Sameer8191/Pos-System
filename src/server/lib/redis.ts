@@ -1,4 +1,5 @@
 import Redis from "ioredis";
+import { logger } from "../utils/logger";
 
 const globalForRedis = globalThis as unknown as {
   redis: Redis | undefined;
@@ -12,7 +13,7 @@ globalForRedis.redis ??= new Redis(redisUrl, {
 });
 
 globalForRedis.redis.on("error", (error) => {
-  console.error("Redis connection error", error.message);
+  logger.error({ err: error }, "Redis connection error");
 });
 
 export const redis = globalForRedis.redis;

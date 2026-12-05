@@ -3,47 +3,57 @@ const toMinorUnits = (amount: number): number => {
     throw new RangeError("Money amounts must be finite numbers");
   }
 
-  const minorUnits = Math.round((amount + Number.EPSILON) * 100);
-  if (!Number.isSafeInteger(minorUnits)) {
-    throw new RangeError("Money amount is outside the supported range");
+  if (!Number.isSafeInteger(amount)) {
+    throw new RangeError("Money amounts must be integer paise within the supported range");
   }
-  return minorUnits;
+  return amount;
 };
 
-const fromMinorUnits = (amount: number): number => amount / 100;
+const fromMinorUnits = (amount: number): number => {
+  if (!Number.isSafeInteger(amount)) {
+    throw new RangeError("Money calculation exceeds the supported paise range");
+  }
+  return amount;
+};
 
 export const formatCurrency = (amount: number): string => {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-  }).format(roundMoney(amount));
+  }).format(roundMoney(amount) / 100);
 };
 
 export const roundMoney = (amount: number): number => {
   return fromMinorUnits(toMinorUnits(amount));
 };
 
+/** Calculates a basis-point rate (e.g. 1800 = 18%) over integer paise. */
 export const calculatePercentage = (
   amount: number,
-  percentage: number,
+  rateBps: number,
 ): number => {
-  if (!Number.isFinite(percentage)) {
-    throw new RangeError("Percentages must be finite numbers");
+  if (!Number.isSafeInteger(rateBps) || rateBps < 0 || rateBps > 10_000) {
+    throw new RangeError("Rates must be integer basis points between 0 and 10000");
   }
-  return fromMinorUnits(Math.round((toMinorUnits(amount) * percentage) / 100));
+  const amountPaise = BigInt(toMinorUnits(amount));
+  const rate = BigInt(rateBps);
+  const roundedPaise = (amountPaise * rate + BigInt(5_000)) / BigInt(10_000);
+  const result = Number(roundedPaise);
+  return fromMinorUnits(result);
 };
 
 export const calculateDiscountedPrice = (
   amount: number,
-  discountPercentage: number,
+  discountRateBps: number,
 ): number => {
-  return fromMinorUnits(
-    toMinorUnits(amount) - toMinorUnits(calculatePercentage(amount, discountPercentage)),
-  );
+  if (!Number.isSafeInteger(discountRateBps) || discountRateBps < 0 || discountRateBps > 10_000) {
+    throw new RangeError("Discount rate must be between 0 and 10000 basis points");
+  }
+  return fromMinorUnits(toMinorUnits(amount) - calculatePercentage(amount, discountRateBps));
 };
 
-export const calculateTax = (amount: number, taxPercentage: number): number => {
-  return calculatePercentage(amount, taxPercentage);
+export const calculateTax = (amount: number, taxRateBps: number): number => {
+  return calculatePercentage(amount, taxRateBps);
 };
 
 export type CartItem = {
@@ -53,10 +63,10 @@ export type CartItem = {
 
 export const calculateTotalWithTax = (
   amount: number,
-  taxPercentage: number,
+  taxRateBps: number,
 ): number => {
   return fromMinorUnits(
-    toMinorUnits(amount) + toMinorUnits(calculateTax(amount, taxPercentage)),
+    toMinorUnits(amount) + toMinorUnits(calculateTax(amount, taxRateBps)),
   );
 };
 
@@ -70,9 +80,9 @@ export const calculateSubTotal = (items: CartItem[]): number => {
 
 export const calculateCartDiscount = (
   subtotal: number,
-  discountPercentage: number,
+  discountRateBps: number,
 ): number => {
-  return calculatePercentage(subtotal, discountPercentage);
+  return calculatePercentage(subtotal, discountRateBps);
 };
 
 // export const calculateCartTax = (
@@ -95,15 +105,16 @@ export const calculateCartTotal = (
 };
 
 export const calculateItemTotal = (price: number, quantity: number): number => {
-  if (!Number.isFinite(quantity)) {
-    throw new RangeError("Quantity must be a finite number");
+  if (!Number.isSafeInteger(quantity) || quantity < 0) {
+    throw new RangeError("Quantity must be a non-negative whole number");
   }
-  return fromMinorUnits(Math.round(toMinorUnits(price) * quantity));
+  const total = BigInt(toMinorUnits(price)) * BigInt(quantity);
+  return fromMinorUnits(Number(total));
 };
 
 export const formatPriceWithoutCurrency = (amount: number): string => {
   return new Intl.NumberFormat("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(roundMoney(amount));
+  }).format(roundMoney(amount) / 100);
 };
