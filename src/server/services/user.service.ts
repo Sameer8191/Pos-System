@@ -30,7 +30,8 @@ import { getTenantById } from "./tenant.service";
 
 // Remove password hash from responses
 const sanitizeUser = <T extends { passwordHash: string | null }>(user: T) => {
-  const { passwordHash: _, ...safeUser } = user;
+  const { passwordHash, ...safeUser } = user;
+  void passwordHash;
   return safeUser;
 };
 

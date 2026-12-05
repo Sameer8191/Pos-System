@@ -18,17 +18,13 @@ import type { StoreInput, UpdateStoreInput } from "../validators/store.schema";
 export const createStore = async (data: StoreInput, tenantId: string) => {
   await getTenantById(tenantId);
 
-  if (data.tenantId !== tenantId) {
-    throw new AppError("Tenant ID mismatch", 403);
-  }
-
   const existingStore = await findStoreByCode(tenantId, data.code);
 
   if (existingStore) {
     throw new AppError("A store with this code already exists", 409);
   }
 
-  return createStoreRecord(data);
+  return createStoreRecord(data, tenantId);
 };
 
 export const getStoreById = async (storeId: string) => {

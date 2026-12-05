@@ -1,0 +1,9 @@
+import "server-only";
+import { createCustomerRecord, findCustomersByTenant } from "../repositories/customer.repo";
+import type { CreateCustomerInput } from "../validators/customer.schema";
+
+export const listCustomers = (tenantId: string, search?: string) =>
+  findCustomersByTenant(tenantId, search?.trim() || undefined);
+
+export const createCustomer = (data: CreateCustomerInput, tenantId: string) =>
+  createCustomerRecord(data, tenantId);
