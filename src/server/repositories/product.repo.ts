@@ -1,0 +1,126 @@
+import "server-only";
+
+import { db } from "../prisma/db";
+import type { Tx } from "../prisma/db";
+import { or } from "@prisma/orm-postgres/orm-client";
+
+import type {
+  CreateProductInput,
+  UpdateProductInput,
+} from "../validators/product.schema";
+
+const clientFor = (tx?: Tx) => tx ?? db;
+
+export type ProductListOptions = {
+  skip: number;
+  take: number;
+  search?: string;
+};
+
+// Paginated search runs in PostgreSQL so response work stays bounded by the page size.
+export const findProductsByTenantId = async (
+  tenantId: string,
+  { skip, take, search }: ProductListOptions,
+) => {
+  const base = db.orm.public.Product.where({ tenantId, deletedAt: null });
+  const query = search
+    ? base.where((p) => {
+      const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+      return or(
+        p.name.ilike(pattern),
+        p.sku.ilike(pattern),
+        p.barcodes.some((barcode) => barcode.code.ilike(pattern)),
+      );
+    })
+    : base;
+
+  const [items, count] = await Promise.all([
+    query.orderBy([(p) => p.name.asc(), (p) => p.id.asc()])
+      .limit(take).offset(skip).all(),
+    query.aggregate((a) => ({ total: a.count() })),
+  ]);
+
+  return {
+    items,
+    total: count.total,
+  };
+};
+
+export const findProductById = async (id: string, tenantId: string) => {
+  const product = await db.orm.public.Product.whereUnique({
+    id,
+    tenantId,
+  }).first();
+
+  if (!product || product.deletedAt !== null) {
+    return null;
+  }
+
+  return product;
+};
+
+// Active product by SKU (soft-deleted products are ignored).
+export const findProductBySku = async (sku: string, tenantId: string) => {
+  const product = await db.orm.public.Product.whereUnique({
+    tenantId,
+    sku,
+  }).first();
+
+  if (!product || product.deletedAt !== null) {
+    return null;
+  }
+
+  return product;
+};
+
+// Batch SKU lookup for imports. This deliberately includes soft-deleted rows,
+// because they still occupy @@unique([tenantId, sku]). Products deleted before
+// the SKU-rename fix would otherwise pass validation and then fail on insert.
+export const findProductsBySkus = async (skus: string[], tenantId: string) => {
+  if (skus.length === 0) return [];
+  return db.orm.public.Product.where({ tenantId })
+    .where((p) => p.sku.in(skus)).all();
+};
+
+export const createProduct = async (
+  data: Omit<CreateProductInput, "barcodes">,
+  tenantId: string,
+  tx: Tx,
+) => {
+  return tx.orm.public.Product.create({
+    ...data,
+    tenantId,
+  });
+};
+
+export const updateProduct = async (
+  id: string,
+  tenantId: string,
+  data: UpdateProductInput,
+  tx?: Tx,
+) => {
+  return clientFor(tx).orm.public.Product
+    .whereUnique({ id, tenantId })
+    .update(data);
+};
+
+// Soft delete. Pass tx when called inside a transaction.
+export const deleteProduct = async (
+  id: string,
+  tenantId: string,
+  tx?: Tx,
+) => {
+  const client = clientFor(tx);
+
+  const product = await client.orm.public.Product
+    .whereUnique({ id, tenantId })
+    .first();
+
+  if (!product || product.deletedAt !== null) {
+    return null;
+  }
+
+  return client.orm.public.Product.whereUnique({ id, tenantId }).update({
+    deletedAt: new Date(),
+  });
+};

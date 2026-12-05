@@ -22,9 +22,10 @@ export const findStoresByTenantId = async (
   }).all()
 };
 
-export const createStore = async (data: StoreInput) => {
+export const createStore = async (data: StoreInput, tenantId: string) => {
   return db.orm.public.Store.create({
     ...data,
+    tenantId,
   });
 };
 
