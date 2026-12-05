@@ -23,6 +23,14 @@ const loginLimiter = new RateLimiterRedis({
   blockDuration: 15 * 60,
 });
 
+const loginIpLimiter = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: "login-ip-rate-limit",
+  points: 100,
+  duration: 15 * 60,
+  blockDuration: 15 * 60,
+});
+
 const getRequestIp = (req: NextRequest): string | null => {
   const trustedProxyHops = getTrustedProxyHops();
   if (!Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 1) {
@@ -36,7 +44,8 @@ const getRequestIp = (req: NextRequest): string | null => {
     .split(",")
     .map((address) => address.trim())
     .filter(Boolean);
-  const clientAddressIndex = addresses.length - trustedProxyHops;
+  // X-Forwarded-For is ordered client-first, followed by each proxy.
+  const clientAddressIndex = addresses.length - trustedProxyHops - 1;
 
   if (clientAddressIndex < 0) return null;
 
@@ -45,8 +54,8 @@ const getRequestIp = (req: NextRequest): string | null => {
 };
 
 export const rateLimiting = async (req: NextRequest):Promise<NextResponse | null> => {
-  const ip = getRequestIp(req);
-  if (!ip) {
+  const clientIp = getRequestIp(req);
+  if (!clientIp && process.env.NODE_ENV === "production") {
     return NextResponse.json(
       { success: false, message: "Rate limiting client IP is not configured" },
       { status: 503 },
@@ -54,7 +63,7 @@ export const rateLimiting = async (req: NextRequest):Promise<NextResponse | null
   }
 
   try {
-    await generalLimiter.consume(ip);
+    await generalLimiter.consume(clientIp ?? "development-local");
     return null;
   } catch (error: unknown) {
     if (error instanceof RateLimiterRes) {
@@ -83,9 +92,16 @@ export const loginRateLimiting = async (
   email: string,
 ): Promise<NextResponse | null> => {
   const ip = getRequestIp(req);
+  if (!ip && process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { success: false, message: "Rate limiting client IP is not configured" },
+      { status: 503 },
+    );
+  }
   const normalizedEmail = email.trim().toLowerCase();
-  const key = ip ? `${ip}:${normalizedEmail}` : normalizedEmail;
+  const key = `${ip ?? "local"}:${normalizedEmail}`;
   try {
+    if (ip) await loginIpLimiter.consume(ip);
     await loginLimiter.consume(key);
     return null;
   } catch (error: unknown) {
