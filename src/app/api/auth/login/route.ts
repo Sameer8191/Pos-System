@@ -6,47 +6,24 @@ import { errorHandler } from "@/src/server/middleware/error-handler";
 import { loginSchema } from "@/src/server/validators/auth.schema";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { loginRateLimiting } from "@/src/server/middleware/rate-limit";
+import { parseJsonBody } from "@/src/server/utils/request";
 
 export const POST = async (request: NextRequest) => {
   try {
     assertSafeOrigin(request);
 
-    let body: unknown;
-
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid JSON body",
-        },
-        { status: 400 },
-      );
-    }
-
-    const validation = loginSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Validation failed",
-          errors: validation.error.flatten(),
-        },
-        { status: 400 },
-      );
-    }
+    const parsed = await parseJsonBody(request, loginSchema);
+    if (!parsed.ok) return parsed.response;
 
     const rateLimitResponse = await loginRateLimiting(
       request,
-      validation.data.email,
+      parsed.data.email,
     );
     if (rateLimitResponse) {
       return rateLimitResponse;
     }
 
-    const user = await loginUser(validation.data);
+    const user = await loginUser(parsed.data);
 
     return NextResponse.json(
       {

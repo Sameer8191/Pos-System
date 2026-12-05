@@ -1,0 +1,55 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/src/server/auth/guard";
+import { assertSafeOrigin } from "@/src/server/middleware/csrf";
+import { errorHandler } from "@/src/server/middleware/error-handler";
+import {
+  createProduct,
+  getProductsByTenantId,
+} from "@/src/server/services/product.service";
+import {
+  createProductSchema,
+  productListQuerySchema,
+} from "@/src/server/validators/product.schema";
+import { parseJsonBody } from "@/src/server/utils/request";
+
+export const GET = async (request: NextRequest) => {
+  try {
+    const user = await requirePermission("products:manage");
+
+    const query = productListQuerySchema.safeParse(
+      Object.fromEntries(request.nextUrl.searchParams),
+    );
+
+    if (!query.success) {
+      return NextResponse.json(
+        { success: false, message: "Invalid query", errors: query.error.flatten() },
+        { status: 400 },
+      );
+    }
+
+    const data = await getProductsByTenantId(user.organizationId, query.data);
+
+    return NextResponse.json({ success: true, data }, { status: 200 });
+  } catch (error) {
+    return errorHandler(error);
+  }
+};
+
+export const POST = async (request: NextRequest) => {
+  try {
+    assertSafeOrigin(request);
+    const user = await requirePermission("products:manage");
+
+    const parsed = await parseJsonBody(request, createProductSchema);
+    if (!parsed.ok) return parsed.response;
+
+    const product = await createProduct(parsed.data, user.organizationId);
+
+    return NextResponse.json(
+      { success: true, message: "Product created successfully", data: product },
+      { status: 201 },
+    );
+  } catch (error) {
+    return errorHandler(error);
+  }
+};

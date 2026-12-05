@@ -9,6 +9,7 @@ import {
   updateUser,
 } from "@/src/server/services/user.service";
 import { updateUserSchema } from "@/src/server/validators/user.schema";
+import { parseJsonBody } from "@/src/server/utils/request";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -30,29 +31,10 @@ export const PATCH = async (request: NextRequest, { params }: RouteContext) => {
     const user = await requirePermission("users:manage");
     const { id } = await params;
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json(
-        { success: false, message: "Invalid JSON body" },
-        { status: 400 },
-      );
-    }
+    const parsed = await parseJsonBody(request, updateUserSchema);
+    if (!parsed.ok) return parsed.response;
 
-    const validation = updateUserSchema.safeParse(body);
-    if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Validation failed",
-          errors: validation.error.flatten(),
-        },
-        { status: 400 },
-      );
-    }
-
-    const result = await updateUser(id, user.organizationId, validation.data);
+    const result = await updateUser(id, user.organizationId, parsed.data);
     return NextResponse.json(
       { success: true, message: "User updated successfully", data: result },
       { status: 200 },

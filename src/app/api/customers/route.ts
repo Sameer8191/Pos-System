@@ -1,0 +1,45 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { requireStorePermission } from "@/src/server/auth/guard";
+import { assertSafeOrigin } from "@/src/server/middleware/csrf";
+import { errorHandler } from "@/src/server/middleware/error-handler";
+import { rateLimiting } from "@/src/server/middleware/rate-limit";
+import { createCustomer, listCustomers } from "@/src/server/services/customer.service";
+import { createCustomerSchema } from "@/src/server/validators/customer.schema";
+import { parseJsonBody } from "@/src/server/utils/request";
+
+const querySchema = z.strictObject({
+  storeId: z.cuid2(),
+  search: z.string().trim().max(100).optional(),
+});
+const createSchema = z.strictObject({
+  storeId: z.cuid2(),
+  customer: createCustomerSchema,
+});
+
+export const GET = async (request: NextRequest) => {
+  try {
+    const query = querySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
+    if (!query.success) return NextResponse.json({ success: false, message: "Invalid query", errors: query.error.flatten() }, { status: 400 });
+    const user = await requireStorePermission(query.data.storeId, "sales:read");
+    const customers = await listCustomers(user.organizationId, query.data.search);
+    return NextResponse.json({ success: true, data: customers }, { status: 200 });
+  } catch (error) {
+    return errorHandler(error);
+  }
+};
+
+export const POST = async (request: NextRequest) => {
+  try {
+    assertSafeOrigin(request);
+    const rateLimitResponse = await rateLimiting(request);
+    if (rateLimitResponse) return rateLimitResponse;
+    const parsed = await parseJsonBody(request, createSchema);
+    if (!parsed.ok) return parsed.response;
+    const user = await requireStorePermission(parsed.data.storeId, "sales:create");
+    const customer = await createCustomer(parsed.data.customer, user.organizationId);
+    return NextResponse.json({ success: true, message: "Customer created", data: customer }, { status: 201 });
+  } catch (error) {
+    return errorHandler(error);
+  }
+};

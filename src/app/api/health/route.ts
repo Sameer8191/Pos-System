@@ -1,5 +1,6 @@
 import { db } from "@/src/server/prisma/db";
 import { NextResponse } from "next/server";
+import { logger } from "@/src/server/utils/logger";
 
 export async function GET() {
   try {
@@ -20,7 +21,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error("Health check failed:", error);
+    logger.error({ err: error }, "Health check failed");
 
     return NextResponse.json(
       {

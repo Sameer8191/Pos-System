@@ -8,6 +8,7 @@ import {
   getUsersByTenantId,
 } from "@/src/server/services/user.service";
 import { createUserSchema } from "@/src/server/validators/user.schema";
+import { parseJsonBody } from "@/src/server/utils/request";
 
 export const GET = async () => {
   try {
@@ -25,29 +26,10 @@ export const POST = async (request: NextRequest) => {
     assertSafeOrigin(request);
     const user = await requirePermission("users:manage");
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json(
-        { success: false, message: "Invalid JSON body" },
-        { status: 400 },
-      );
-    }
+    const parsed = await parseJsonBody(request, createUserSchema);
+    if (!parsed.ok) return parsed.response;
 
-    const validation = createUserSchema.safeParse(body);
-    if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Validation failed",
-          errors: validation.error.flatten(),
-        },
-        { status: 400 },
-      );
-    }
-
-    const createdUser = await createUser(validation.data, user.organizationId);
+    const createdUser = await createUser(parsed.data, user.organizationId);
     return NextResponse.json(
       { success: true, message: "User created successfully", data: createdUser },
       { status: 201 },

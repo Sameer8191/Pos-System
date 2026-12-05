@@ -8,6 +8,7 @@ import {
   getStoresByTenantId,
 } from "@/src/server/services/store.service";
 import { createStoreSchema } from "@/src/server/validators/store.schema";
+import { parseJsonBody } from "@/src/server/utils/request";
 
 export const GET = async () => {
   try {
@@ -25,33 +26,9 @@ export const POST = async (request: NextRequest) => {
     assertSafeOrigin(request);
     const user = await requirePermission("settings:manage");
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json(
-        { success: false, message: "Invalid JSON body" },
-        { status: 400 },
-      );
-    }
-
-    const validation = createStoreSchema.safeParse(
-      body && typeof body === "object"
-        ? { ...body, tenantId: user.organizationId }
-        : body,
-    );
-    if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Validation failed",
-          errors: validation.error.flatten(),
-        },
-        { status: 400 },
-      );
-    }
-
-    const store = await createStore(validation.data, user.organizationId);
+    const parsed = await parseJsonBody(request, createStoreSchema);
+    if (!parsed.ok) return parsed.response;
+    const store = await createStore(parsed.data, user.organizationId);
     return NextResponse.json(
       { success: true, message: "Store created successfully", data: store },
       { status: 201 },
