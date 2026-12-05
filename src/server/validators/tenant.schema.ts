@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const createTenantSchema = z.object({
+export const createTenantSchema = z.strictObject({
   name: z
     .string()
     .trim()
@@ -20,7 +20,7 @@ export const createTenantSchema = z.object({
 
 export type TenantInput = z.infer<typeof createTenantSchema>;
 
-export const updateTenantSchema = z.object({
+export const updateTenantSchema = z.strictObject({
   name: z
     .string()
     .trim()

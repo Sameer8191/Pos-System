@@ -19,7 +19,7 @@ export const storeRoleSchema = z.enum(STORE_ROLES);
 
 const storeIdSchema = z.cuid2("Invalid store ID");
 
-export const createUserSchema = z.object({
+export const createUserSchema = z.strictObject({
   name: z
     .string()
     .trim()
@@ -40,7 +40,7 @@ export const createUserSchema = z.object({
 
   stores: z
     .array(
-      z.object({
+      z.strictObject({
         storeId: storeIdSchema,
         role: storeRoleSchema,
       }),
@@ -68,9 +68,9 @@ export const updateUserSchema = createUserSchema
 
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
-export const updateUserStoresSchema = z.object({
+export const updateUserStoresSchema = z.strictObject({
   stores: z.array(
-    z.object({
+    z.strictObject({
       storeId: storeIdSchema,
       role: storeRoleSchema,
     }),

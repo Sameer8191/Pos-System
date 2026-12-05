@@ -1,24 +1,28 @@
 import { z } from "zod";
 
-export const createCustomerSchema = z.object({
+export const createCustomerSchema = z.strictObject({
   name: z
     .string()
     .trim()
     .min(2, "Name must be at least 2 characters")
     .max(100, "Name cannot exceed 100 characters"),
 
-  email: z.email("Please enter a valid email address").trim().toLowerCase(),
+  email: z.email("Please enter a valid email address").trim().toLowerCase().optional(),
 
   phone: z
     .string()
     .trim()
-    .regex(/^[6-9]\d{9}$/, "Please enter a valid 10-digit mobile number"),
+    .regex(/^[6-9]\d{9}$/, "Please enter a valid 10-digit mobile number")
+    .optional(),
 
   address: z
     .string()
     .trim()
     .max(250, "Address cannot exceed 250 characters")
     .optional(),
+}).refine((customer) => customer.email || customer.phone, {
+  message: "Provide an email or phone number",
+  path: ["phone"],
 });
 
 export type CreateCustomerInput = z.infer<typeof createCustomerSchema>;

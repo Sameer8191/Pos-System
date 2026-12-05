@@ -9,7 +9,7 @@ const passwordBytes = z
     "Password cannot exceed 72 bytes",
   );
 
-export const registrationSchema = z.object({
+export const registrationSchema = z.strictObject({
   name: z
     .string()
     .trim()
@@ -26,7 +26,7 @@ export const registrationSchema = z.object({
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;
 
-export const loginSchema = z.object({
+export const loginSchema = z.strictObject({
   email: z.email("Please enter a valid email address").trim().toLowerCase(),
   password: z
     .string()
@@ -36,7 +36,7 @@ export const loginSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const forgotPasswordSchema = z.object({
+export const forgotPasswordSchema = z.strictObject({
   email: z.email("Please enter a valid email address").trim().toLowerCase(),
 });
 

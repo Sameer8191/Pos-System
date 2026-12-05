@@ -4,7 +4,7 @@ import { z } from "zod";
 const emptyToUndefined = (value: unknown) =>
   typeof value === "string" && value.trim() === "" ? undefined : value;
 
-export const createStoreSchema = z.object({
+export const createStoreSchema = z.strictObject({
   name: z
     .string()
     .trim()
@@ -20,8 +20,6 @@ export const createStoreSchema = z.object({
       /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/,
       "Code must contain only uppercase letters, numbers, and hyphens",
     ),
-
-  tenantId: z.string().trim().min(1, "Tenant ID is required"),
 
   gstin: z.preprocess(
     emptyToUndefined,
@@ -106,10 +104,7 @@ export const createStoreSchema = z.object({
 export type StoreInput = z.infer<typeof createStoreSchema>;
 
 export const updateStoreSchema = createStoreSchema
-  .omit({
-    code: true,
-    tenantId: true,
-  })
+  .omit({ code: true })
   .partial()
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field is required to update the store",

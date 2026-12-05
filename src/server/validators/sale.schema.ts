@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-export const saleItemSchema = z.object({
-  productId: z.string().trim().min(1, "Product is required"),
+export const saleItemSchema = z.strictObject({
+  productId: z.cuid2("Invalid product ID"),
 
   quantity: z
     .number()
@@ -11,17 +11,20 @@ export const saleItemSchema = z.object({
 
 export type SaleItemInput = z.infer<typeof saleItemSchema>;
 
-export const createSaleSchema = z.object({
+export const createSaleSchema = z.strictObject({
+  storeId: z.cuid2("Invalid store ID"),
   items: z
     .array(saleItemSchema)
-    .min(1, "A sale must contain at least one item"),
+    .min(1, "A sale must contain at least one item")
+    .max(100, "A sale cannot contain more than 100 items")
+    .refine((items) => new Set(items.map((item) => item.productId)).size === items.length, "A product can only appear once per sale"),
 
-  customerId: z.string().trim().min(1, "Invalid customer ID").optional(),
+  customerId: z.cuid2("Invalid customer ID").optional(),
 
   discount: z
     .number()
+    .int("Discount must be integer paise")
     .nonnegative("Discount cannot be negative")
-    .multipleOf(0.01, "Discount can have at most 2 decimal places")
     .default(0),
 
   paymentMethod: z.enum(
@@ -31,8 +34,8 @@ export const createSaleSchema = z.object({
 
   amountPaid: z
     .number()
-    .nonnegative("Amount paid cannot be negative")
-    .multipleOf(0.01, "Amount paid can have at most 2 decimal places"),
+    .int("Amount paid must be integer paise")
+    .nonnegative("Amount paid cannot be negative"),
 
   notes: z
     .string()
