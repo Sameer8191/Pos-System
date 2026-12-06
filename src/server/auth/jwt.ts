@@ -4,23 +4,14 @@ import { SignJWT, jwtVerify } from "jose";
 import { VALID_TENANT_ROLES } from "./rbac";
 import type { TenantRole } from "./rbac";
 import { createHash, randomBytes } from "node:crypto";
+import { env } from "../lib/env";
 
 let cachedSecretKey: Uint8Array | null = null;
 
 const getSecretKey = (): Uint8Array => {
   if (cachedSecretKey) return cachedSecretKey;
 
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret) {
-    throw new Error("JWT_SECRET is not defined");
-  }
-
-  const encoded = new TextEncoder().encode(secret);
-
-  if (encoded.length < 32) {
-    throw new Error("JWT_SECRET must be at least 32 bytes");
-  }
+  const encoded = new TextEncoder().encode(env.jwtSecret);
 
   cachedSecretKey = encoded;
   return cachedSecretKey;
@@ -33,7 +24,7 @@ export type JWTPayload = {
   sessionId: string;
 };
 
-const ACCESS_TOKEN_EXPIRES_IN = process.env.ACCESS_TOKEN_EXPIRES_IN || "15m";
+const ACCESS_TOKEN_EXPIRES_IN = env.accessTokenExpiresIn;
 
 const parseDurationSeconds = (value: string, fallbackSeconds: number): number => {
   const match = /^(\d+)([smhd])$/.exec(value.trim());

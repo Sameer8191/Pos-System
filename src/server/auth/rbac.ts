@@ -10,6 +10,7 @@ export type StoreRole = NonNullable<
 
 export const PERMISSIONS = [
   "users:manage",
+  "products:read",
   "products:manage",
   "inventory:manage",
   "sales:create",
@@ -28,13 +29,14 @@ export const TENANT_ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> 
 
 export const STORE_ROLE_PERMISSIONS: Record<StoreRole, readonly Permission[]> = {
   MANAGER: [
+    "products:read",
     "products:manage",
     "inventory:manage",
     "sales:create",
     "sales:read",
     "reports:read",
   ],
-  CASHIER: ["sales:create", "sales:read"],
+  CASHIER: ["products:read", "sales:create", "sales:read"],
 };
 
 export const VALID_TENANT_ROLES = Object.keys(TENANT_ROLE_PERMISSIONS) as readonly TenantRole[];

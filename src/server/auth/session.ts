@@ -68,42 +68,37 @@ export const getSession = async (): Promise<JWTPayload | null> => {
     return null;
   }
 
+  let payload: JWTPayload;
   try {
-    const payload = await verifyAccessToken(accessToken.value);
-    const session = await db.orm.public.Session.whereUnique({
-      id: payload.sessionId,
-    }).first();
-    if (!session || session.revokedAt) {
-      return null;
-    }
-    if (
-      session.userId !== payload.userId ||
-      session.expiresAt <= new Date() ||
-      session.createdAt.getTime() + SESSION_ABSOLUTE_MAX_AGE * 1000 <=
-        Date.now()
-    ) {
-      if (session) {
-        await db.orm.public.Session.whereUnique({ id: session.id }).delete();
-      }
-      return null;
-    }
-    const user = await findUserById(payload.userId);
-    if (
-      !user ||
-      !user.isActive ||
-      user.tenantId !== payload.organizationId
-    ) {
-      await db.orm.public.Session.whereUnique({ id: session.id }).delete();
-      return null;
-    }
-    return {
-      ...payload,
-      tenantRole: user.tenantRole,
-      organizationId: user.tenantId,
-    };
+    payload = await verifyAccessToken(accessToken.value);
   } catch {
     return null;
   }
+
+  const session = await db.orm.public.Session.whereUnique({
+    id: payload.sessionId,
+  }).first();
+  if (!session || session.revokedAt) return null;
+  if (
+    session.userId !== payload.userId ||
+    session.tenantId !== payload.organizationId ||
+    session.expiresAt <= new Date() ||
+    session.createdAt.getTime() + SESSION_ABSOLUTE_MAX_AGE * 1000 <= Date.now()
+  ) {
+    await db.orm.public.Session.whereUnique({ id: session.id }).delete();
+    return null;
+  }
+
+  const user = await findUserById(payload.userId);
+  if (!user || !user.isActive || user.tenantId !== payload.organizationId) {
+    await db.orm.public.Session.whereUnique({ id: session.id }).delete();
+    return null;
+  }
+  return {
+    ...payload,
+    tenantRole: user.tenantRole,
+    organizationId: user.tenantId,
+  };
 };
 
 export const deleteSession = async (): Promise<void> => {
