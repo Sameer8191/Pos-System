@@ -124,3 +124,21 @@ export const deleteProduct = async (
     deletedAt: new Date(),
   });
 };
+
+// Active products matching the given IDs.
+export const findProductsByIds = async (ids: string[], tenantId: string) => {
+  if (ids.length === 0) return [];
+
+  return db.orm.public.Product
+    .where({ tenantId, deletedAt: null })
+    .where((p) => p.id.in(ids))
+    .all();
+};
+
+// Active products that track stock (for the stock screen, including zero stock).
+export const findTrackedProducts = async (tenantId: string) => {
+  return db.orm.public.Product
+    .where({ tenantId, deletedAt: null, trackStock: true })
+    .orderBy([(p) => p.name.asc(), (p) => p.id.asc()])
+    .all();
+};

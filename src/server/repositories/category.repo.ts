@@ -16,12 +16,10 @@ export const findCategoriesByTenantId = async (tenantId: string) => {
 export const findCategoriesByIds = async (ids: string[], tenantId: string) => {
   if (ids.length === 0) return [];
 
-  const wanted = new Set(ids);
-  const all = await db.orm.public.Category
+  return db.orm.public.Category
     .where({ tenantId, deletedAt: null })
+    .where((c) => c.id.in(ids))
     .all();
-
-  return all.filter((c) => wanted.has(c.id));
 };
 
 export const findCategoryById = async (id: string, tenantId: string) => {

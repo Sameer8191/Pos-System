@@ -27,8 +27,11 @@ export const findBarcodeByCode = async (code: string, tenantId: string) => {
 // filter if your ORM supports one.
 export const findBarcodesByCodes = async (codes: string[], tenantId: string) => {
   if (codes.length === 0) return [];
-  return db.orm.public.ProductBarcode.where({ tenantId })
-    .where((barcode) => barcode.code.in(codes)).all();
+
+  return db.orm.public.ProductBarcode
+    .where({ tenantId })
+    .where((b) => b.code.in(codes))
+    .all();
 };
 
 export const findBarcodeByIdForProduct = async (
@@ -129,3 +132,4 @@ export const deleteBarcodesByProductId = async (
       .delete();
   }
 };
+

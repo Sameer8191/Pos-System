@@ -17,10 +17,10 @@ export const findTaxRateByName = async (name: string, tenantId: string) => {
 export const findTaxRatesByIds = async (ids: string[], tenantId: string) => {
   if (ids.length === 0) return [];
 
-  const wanted = new Set(ids);
-  const all = await db.orm.public.TaxRate.where({ tenantId }).all();
-
-  return all.filter((t) => wanted.has(t.id));
+  return db.orm.public.TaxRate
+    .where({ tenantId })
+    .where((t) => t.id.in(ids))
+    .all();
 };
 
 export const findTaxRateByRateBps = async (

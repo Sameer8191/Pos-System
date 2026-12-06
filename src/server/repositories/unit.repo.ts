@@ -9,10 +9,10 @@ export const findUnitById = async (id: string, tenantId: string) => {
 export const findUnitsByIds = async (ids: string[], tenantId: string) => {
   if (ids.length === 0) return [];
 
-  const wanted = new Set(ids);
-  const all = await db.orm.public.Unit.where({ tenantId }).all();
-
-  return all.filter((u) => wanted.has(u.id));
+  return db.orm.public.Unit
+    .where({ tenantId })
+    .where((u) => u.id.in(ids))
+    .all();
 };
 
 export const findUnitsByTenantId = async (tenantId: string) => {
