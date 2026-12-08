@@ -71,3 +71,8 @@ enum DeviceStatus {
   ACTIVE
   REVOKED   // lost / stolen / retired - sessions must be rejected
 }
+
+enum PaymentStatus {
+  COMPLETED
+  VOIDED
+}

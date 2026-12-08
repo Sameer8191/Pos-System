@@ -1,0 +1,25 @@
+// use prisma-8
+
+model Payment {
+  id         String        @id @onCreate(cuid(2))
+  clientId   String        @unique        // idempotency key from the terminal
+  tenantId   String
+  storeId    String
+  saleId     String
+  terminalId String?
+
+  method     PaymentMode
+  status     PaymentStatus @default(COMPLETED)
+  amount     Int                           // paise, amount applied to the sale
+  tendered   Int?                          // CASH only, if you want to show change
+  reference  Varchar(100)
+
+  createdAt  DateTime      @default(now())
+  voidedAt   DateTime?
+
+  sale       Sale          @relation(fields: [saleId], references: [id])
+  store      Store         @relation(fields: [storeId], references: [id])
+
+  @@index([saleId])
+  @@index([tenantId, storeId, createdAt])
+}

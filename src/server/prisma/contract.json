@@ -36,6 +36,10 @@
       "model": "InvoiceSequence",
       "namespace": "public"
     },
+    "Payment": {
+      "model": "Payment",
+      "namespace": "public"
+    },
     "Product": {
       "model": "Product",
       "namespace": "public"
@@ -226,6 +230,19 @@
               {
                 "name": "OTHER",
                 "value": "OTHER"
+              }
+            ]
+          },
+          "PaymentStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "COMPLETED",
+                "value": "COMPLETED"
+              },
+              {
+                "name": "VOIDED",
+                "value": "VOIDED"
               }
             ]
           },
@@ -1116,8 +1133,12 @@
               "onHand": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
                 }
               },
               "productId": {
@@ -1125,6 +1146,17 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "reorderLevel": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
                 }
               },
               "storeId": {
@@ -1216,6 +1248,9 @@
                 },
                 "productId": {
                   "column": "productId"
+                },
+                "reorderLevel": {
+                  "column": "reorderLevel"
                 },
                 "storeId": {
                   "column": "storeId"
@@ -1414,6 +1449,201 @@
               },
               "namespaceId": "public",
               "table": "InvoiceSequence"
+            }
+          },
+          "Payment": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "clientId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "method": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentMode",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "reference": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 100
+                  }
+                }
+              },
+              "saleId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tendered": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "terminalId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "voidedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "sale": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "saleId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Sale",
+                  "namespace": "public"
+                }
+              },
+              "store": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "storeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "clientId": {
+                  "column": "clientId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "method": {
+                  "column": "method"
+                },
+                "reference": {
+                  "column": "reference"
+                },
+                "saleId": {
+                  "column": "saleId"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
+                "tendered": {
+                  "column": "tendered"
+                },
+                "terminalId": {
+                  "column": "terminalId"
+                },
+                "voidedAt": {
+                  "column": "voidedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Payment"
             }
           },
           "Product": {
@@ -2186,8 +2416,12 @@
               "quantity": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
                 }
               },
               "saleId": {
@@ -2532,6 +2766,13 @@
                   "kind": "scalar"
                 }
               },
+              "clientRef": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -2556,6 +2797,16 @@
                   "kind": "scalar"
                 }
               },
+              "occurredAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "productId": {
                 "nullable": false,
                 "type": {
@@ -2566,8 +2817,12 @@
               "quantityDelta": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
                 }
               },
               "reason": {
@@ -2601,6 +2856,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "unitCost": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               }
@@ -2700,6 +2962,9 @@
                 "actorId": {
                   "column": "actorId"
                 },
+                "clientRef": {
+                  "column": "clientRef"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -2708,6 +2973,9 @@
                 },
                 "note": {
                   "column": "note"
+                },
+                "occurredAt": {
+                  "column": "occurredAt"
                 },
                 "productId": {
                   "column": "productId"
@@ -2726,6 +2994,9 @@
                 },
                 "tenantId": {
                   "column": "tenantId"
+                },
+                "unitCost": {
+                  "column": "unitCost"
                 }
               },
               "namespaceId": "public",
@@ -5422,13 +5693,6 @@
               ]
             },
             "InventoryBalance": {
-              "checks": [
-                {
-                  "expression": "onHand >= 0",
-                  "name": "inventory_balance_nonnegative_b8d29df9",
-                  "prefix": "inventory_balance_nonnegative"
-                }
-              ],
               "columns": {
                 "id": {
                   "codecId": "pg/text@1",
@@ -5436,18 +5700,31 @@
                   "nullable": false
                 },
                 "onHand": {
-                  "codecId": "pg/int4@1",
-                  "dataType": "pg/int4",
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
                   "default": {
                     "kind": "literal",
-                    "value": 0
+                    "value": "0.000"
                   },
-                  "nullable": false
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
                 },
                 "productId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "reorderLevel": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
                 },
                 "storeId": {
                   "codecId": "pg/text@1",
@@ -5801,6 +6078,196 @@
                   "columns": [
                     "terminalId",
                     "financialYear"
+                  ]
+                }
+              ]
+            },
+            "Payment": {
+              "checks": [
+                {
+                  "expression": "\"method\" IN ('CASH', 'CARD', 'UPI', 'CREDIT', 'WALLET', 'OTHER')",
+                  "name": "Payment_method_check_ede62451",
+                  "prefix": "Payment_method_check"
+                },
+                {
+                  "expression": "\"status\" IN ('COMPLETED', 'VOIDED')",
+                  "name": "Payment_status_check_f6809ca0",
+                  "prefix": "Payment_status_check"
+                }
+              ],
+              "columns": {
+                "amount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "clientId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentMode",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "reference": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 100
+                  }
+                },
+                "saleId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "COMPLETED"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tendered": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "terminalId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "voidedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Payment_saleId_idx_b4c0fb73"
+                  },
+                  "source": {
+                    "columns": [
+                      "saleId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Sale"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Payment_storeId_idx_c545737d"
+                  },
+                  "source": {
+                    "columns": [
+                      "storeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "saleId"
+                  ],
+                  "name": "Payment_saleId_idx_b4c0fb73",
+                  "prefix": "Payment_saleId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId"
+                  ],
+                  "name": "Payment_storeId_idx_c545737d",
+                  "prefix": "Payment_storeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "storeId",
+                    "createdAt"
+                  ],
+                  "name": "Payment_tenantId_storeId_createdAt_idx_720c885d",
+                  "prefix": "Payment_tenantId_storeId_createdAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "clientId"
                   ]
                 }
               ]
@@ -6495,9 +6962,13 @@
                   "nullable": false
                 },
                 "quantity": {
-                  "codecId": "pg/int4@1",
-                  "dataType": "pg/int4",
-                  "nullable": false
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
                 },
                 "saleId": {
                   "codecId": "pg/text@1",
@@ -6855,6 +7326,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "clientRef": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -6877,15 +7353,31 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "occurredAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "productId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
                 },
                 "quantityDelta": {
-                  "codecId": "pg/int4@1",
-                  "dataType": "pg/int4",
-                  "nullable": false
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
                 },
                 "reason": {
                   "codecId": "pg/text@1",
@@ -6912,6 +7404,11 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "unitCost": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -7104,7 +7601,14 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "tenantId",
+                    "clientRef"
+                  ]
+                }
+              ]
             },
             "Store": {
               "columns": {
@@ -8516,6 +9020,13 @@
                 "OTHER"
               ]
             },
+            "PaymentStatus": {
+              "kind": "valueSet",
+              "values": [
+                "COMPLETED",
+                "VOIDED"
+              ]
+            },
             "SaleStatus": {
               "kind": "valueSet",
               "values": [
@@ -8562,10 +9073,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7bbb4443939c6ffdf4ee960896c00c9b08bc1df54605929edb4cf9bcae9e468a"
+    "storageHash": "c3bff41c57767d2ead0bca6306980ca40447773d96c515816ef6706f751d7516"
   },
   "execution": {
-    "executionHash": "a12649d334d96f226b0c76372e1d492d48afa31f418aed0af50bb10e06f467df",
+    "executionHash": "6aa69d027aa2a2f0399d035f7d2cdcf788303775836eda131046bfcc39920578",
     "mutations": {
       "defaults": [
         {
@@ -8758,6 +9269,17 @@
           "ref": {
             "entry": "InvoiceSequence",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Payment",
+            "field": "id",
             "namespace": "public"
           }
         },

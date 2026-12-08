@@ -35,7 +35,7 @@ model SaleLine {
   id              String @id @onCreate(cuid(2))
   productName     String
   sku             String
-  quantity        Int
+  quantity        NumericString(14, 3) // in the product's unit of measure
   unitPrice       Int
   taxRateBps      Int
   taxInclusive    Boolean
@@ -56,9 +56,10 @@ model SaleLine {
 // InventoryBalance is the current on-hand quantity used for atomic checkout
 // checks. StockLedger is the immutable audit trail behind each balance change.
 model InventoryBalance {
-  id        String @id @onCreate(cuid(2))
-  onHand    Int    @default(0)
-  updatedAt temporal.UpdatedAt
+  id           String   @id @onCreate(cuid(2))
+  onHand       NumericString(14, 3) @default(0)
+  reorderLevel NumericString(14, 3)?
+  updatedAt    temporal.UpdatedAt
 
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
@@ -70,15 +71,17 @@ model InventoryBalance {
   @@unique([storeId, productId])
   @@unique([id, tenantId])
   @@index([tenantId, storeId])
-  @@check(expression: sql`onHand >= 0`, name: "inventory_balance_nonnegative")
 }
 
 model StockLedger {
-  id            String      @id @onCreate(cuid(2))
-  quantityDelta Int
+  id            String       @id @onCreate(cuid(2))
+  quantityDelta NumericString(14, 3)
   reason        LedgerReason
   note          String?
-  createdAt     DateTime    @default(now())
+  unitCost      Int?         // paise, for PURCHASE / OPENING
+  clientRef     String?      // idempotency key from offline terminals
+  occurredAt    DateTime     @default(now())
+  createdAt     DateTime     @default(now())
 
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
@@ -91,6 +94,7 @@ model StockLedger {
   saleId String?
   sale   Sale? @relation(fields: [saleId, tenantId], references: [id, tenantId], onDelete: Restrict)
 
+  @@unique([tenantId, clientRef])
   @@index([tenantId, storeId, createdAt])
   @@index([tenantId, productId, createdAt])
   @@index([tenantId, saleId])
