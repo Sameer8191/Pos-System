@@ -1,12 +1,9 @@
 import { z } from "zod";
+import { positiveQuantitySchema } from "./quantity.schema";
 
 export const saleItemSchema = z.strictObject({
   productId: z.cuid2("Invalid product ID"),
-
-  quantity: z
-    .number()
-    .int("Quantity must be a whole number")
-    .positive("Quantity must be greater than zero"),
+  quantity: positiveQuantitySchema,
 });
 
 export type SaleItemInput = z.infer<typeof saleItemSchema>;
