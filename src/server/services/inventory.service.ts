@@ -1,0 +1,478 @@
+import "server-only";
+
+import { db } from "../prisma/db";
+import type { Tx } from "../prisma/db";
+
+import {
+  findProductsByIds,
+  findTrackedProducts,
+} from "../repositories/product.repo";
+import { findUnitsByIds } from "../repositories/unit.repo";
+
+import {
+  applyBalanceDelta,
+  findBalance,
+  findBalancesByStore,
+  setOnHand,
+  setReorderLevel,
+} from "../repositories/inventory-balance.repo";
+import {
+  createLedgerEntry,
+  findLedgerByClientRefs,
+  findLedgerEntries,
+  findLedgerPage,
+} from "../repositories/stock-ledger.repo";
+
+import type {
+  AdjustStockInput,
+  InventoryBalanceQuery,
+  LedgerReason,
+  OpeningStockInput,
+  ReceiveStockInput,
+  StockCountInput,
+  StockLedgerQuery,
+  UpdateReorderLevelInput,
+} from "../validators/inventory.schema";
+
+import AppError from "../utils/error";
+import { withDbErrors } from "../utils/prisma-error";
+import { fromMilli, hasFraction, toMilli } from "../utils/decimal";
+
+// in the imports: replace findStoreById with the new one
+import { findStoreByIdForTenant } from "../repositories/store.repo";
+
+/* -------------------------------------------------------------------------- */
+/*  Helpers                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export type MovementInput = {
+  storeId: string;
+  productId: string;
+  quantityDelta: string;
+  reason: LedgerReason;
+  note?: string;
+  unitCost?: number;
+  clientRef?: string;
+  occurredAt?: Date;
+  saleId?: string;
+  allowNegative?: boolean; // only synced offline sales may set this
+  label?: string; // product name, used in error messages
+};
+
+const assertStore = async (storeId: string, tenantId: string) => {
+  const store = await findStoreByIdForTenant(storeId, tenantId);
+  if (!store) throw new AppError("Store not found", 400);
+};
+
+// Loads active, stock-tracked products and their units for validation.
+const loadStockable = async (productIds: string[], tenantId: string) => {
+  const products = await findProductsByIds(productIds, tenantId);
+  const units = await findUnitsByIds(
+    [...new Set(products.map((p) => p.unitId))],
+    tenantId,
+  );
+
+  const unitMap = new Map(units.map((u) => [u.id, u]));
+  const productMap = new Map(products.map((p) => [p.id, p]));
+
+  for (const id of productIds) {
+    const product = productMap.get(id);
+    if (!product) throw new AppError("Product not found", 400);
+    if (!product.trackStock) {
+      throw new AppError(`${product.name} does not track stock`, 400);
+    }
+  }
+
+  return { productMap, unitMap };
+};
+
+// Whole-number units (pcs, box) cannot take fractional quantities.
+const assertQuantityAllowed = (
+  product: { name: string; unitId: string },
+  unitMap: Map<string, { allowDecimal: boolean }>,
+  quantity: string,
+) => {
+  const unit = unitMap.get(product.unitId);
+  if (unit && !unit.allowDecimal && hasFraction(quantity)) {
+    throw new AppError(
+      `${product.name} cannot have fractional quantities`,
+      400,
+    );
+  }
+};
+
+// Returns ledger rows already stored for these idempotency keys, if any.
+// A batch is written in one transaction, so if one key exists they all do.
+const findDuplicate = async (clientRefs: string[], tenantId: string) => {
+  const existing = await findLedgerByClientRefs(clientRefs, tenantId);
+  return existing.length > 0 ? existing : null;
+};
+
+/* -------------------------------------------------------------------------- */
+/*  Core: one movement = one ledger row + one balance change                  */
+/* -------------------------------------------------------------------------- */
+
+// The ONLY place that changes stock. Checkout will call this too, with
+// allowNegative for synced offline sales. Always run it inside a transaction.
+export const recordMovements = async (
+  entries: MovementInput[],
+  tenantId: string,
+  actorId: string,
+  tx: Tx,
+) => {
+  const results = [];
+
+  for (const entry of entries) {
+    const balance = await applyBalanceDelta(
+      {
+        storeId: entry.storeId,
+        productId: entry.productId,
+        delta: entry.quantityDelta,
+        allowNegative: entry.allowNegative ?? false,
+      },
+      tenantId,
+      tx,
+    );
+
+    if (!balance.applied) {
+      throw new AppError(
+        `Insufficient stock for ${entry.label ?? "product"} (available: ${balance.onHand})`,
+        409,
+      );
+    }
+
+    results.push(
+      await createLedgerEntry(
+        {
+          storeId: entry.storeId,
+          productId: entry.productId,
+          quantityDelta: entry.quantityDelta,
+          reason: entry.reason,
+          note: entry.note,
+          unitCost: entry.unitCost,
+          clientRef: entry.clientRef,
+          occurredAt: entry.occurredAt,
+          saleId: entry.saleId,
+          actorId,
+        },
+        tenantId,
+        tx,
+      ),
+    );
+  }
+
+  return results;
+};
+
+/* -------------------------------------------------------------------------- */
+/*  Receive / opening stock                                                   */
+/* -------------------------------------------------------------------------- */
+
+const addStock = async (
+  data: ReceiveStockInput | OpeningStockInput,
+  reason: "PURCHASE" | "OPENING_STOCK",
+  tenantId: string,
+  actorId: string,
+) => {
+  await assertStore(data.storeId, tenantId);
+
+  // One idempotency key per line: `${clientRef}-${index}`.
+  const refFor = (index: number) =>
+    data.clientRef ? `${data.clientRef}-${index}` : undefined;
+
+  if (data.clientRef) {
+    const duplicate = await findDuplicate(
+      data.items.map((_, i) => refFor(i) as string),
+      tenantId,
+    );
+    if (duplicate) return { entries: duplicate, duplicate: true };
+  }
+
+  const { productMap, unitMap } = await loadStockable(
+    data.items.map((i) => i.productId),
+    tenantId,
+  );
+
+  const movements: MovementInput[] = data.items.map((item, index) => {
+    const product = productMap.get(item.productId)!;
+    assertQuantityAllowed(product, unitMap, item.quantity);
+
+    return {
+      storeId: data.storeId,
+      productId: item.productId,
+      quantityDelta: item.quantity,
+      reason,
+      note: data.note,
+      unitCost: item.unitCost,
+      clientRef: refFor(index),
+      occurredAt: "occurredAt" in data ? data.occurredAt : undefined,
+      label: product.name,
+    };
+  });
+
+  const entries = await withDbErrors(() =>
+    db.transaction((tx) => recordMovements(movements, tenantId, actorId, tx)),
+  );
+
+  return { entries, duplicate: false };
+};
+
+export const receiveStock = (
+  data: ReceiveStockInput,
+  tenantId: string,
+  actorId: string,
+) => addStock(data, "PURCHASE", tenantId, actorId);
+
+export const setOpeningStock = (
+  data: OpeningStockInput,
+  tenantId: string,
+  actorId: string,
+) => addStock(data, "OPENING_STOCK", tenantId, actorId);
+
+/* -------------------------------------------------------------------------- */
+/*  Manual adjustment and stock count                                         */
+/* -------------------------------------------------------------------------- */
+
+export const adjustStock = async (
+  data: AdjustStockInput,
+  tenantId: string,
+  actorId: string,
+) => {
+  await assertStore(data.storeId, tenantId);
+
+  if (data.clientRef) {
+    const duplicate = await findDuplicate([data.clientRef], tenantId);
+    if (duplicate) return { entries: duplicate, duplicate: true };
+  }
+
+  const { productMap, unitMap } = await loadStockable(
+    [data.productId],
+    tenantId,
+  );
+  const product = productMap.get(data.productId)!;
+  assertQuantityAllowed(product, unitMap, data.quantityDelta);
+
+  // Manual removals can't take stock below zero.
+  const entries = await withDbErrors(() =>
+    db.transaction((tx) =>
+      recordMovements(
+        [
+          {
+            storeId: data.storeId,
+            productId: data.productId,
+            quantityDelta: data.quantityDelta,
+            reason: data.reason,
+            note: data.note,
+            clientRef: data.clientRef,
+            occurredAt: data.occurredAt,
+            label: product.name,
+          },
+        ],
+        tenantId,
+        actorId,
+        tx,
+      ),
+    ),
+  );
+
+  return { entries, duplicate: false };
+};
+
+// The user enters the physically counted quantity. The ledger row records the
+// difference, so history shows what the count changed.
+export const countStock = async (
+  data: StockCountInput,
+  tenantId: string,
+  actorId: string,
+) => {
+  await assertStore(data.storeId, tenantId);
+
+  if (data.clientRef) {
+    const duplicate = await findDuplicate([data.clientRef], tenantId);
+    if (duplicate)
+      return { entries: duplicate, duplicate: true, unchanged: false };
+  }
+
+  const { productMap, unitMap } = await loadStockable(
+    [data.productId],
+    tenantId,
+  );
+  const product = productMap.get(data.productId)!;
+  assertQuantityAllowed(product, unitMap, data.countedQuantity);
+
+  return withDbErrors(() =>
+    db.transaction(async (tx) => {
+      const balance = await findBalance(
+        data.storeId,
+        data.productId,
+        tenantId,
+        tx,
+      );
+      const current = balance ? toMilli(balance.onHand) : 0n;
+      const difference = toMilli(data.countedQuantity) - current;
+
+      // Count matches the system: nothing to write.
+      if (difference === 0n) {
+        return { entries: [], duplicate: false, unchanged: true };
+      }
+
+      const entries = await recordMovements(
+        [
+          {
+            storeId: data.storeId,
+            productId: data.productId,
+            quantityDelta: fromMilli(difference),
+            reason: "STOCK_COUNT_ADJUSTMENT",
+            note: data.note,
+            clientRef: data.clientRef,
+            label: product.name,
+          },
+        ],
+        tenantId,
+        actorId,
+        tx,
+      );
+
+      return { entries, duplicate: false, unchanged: false };
+    }),
+  );
+};
+
+export const updateReorderLevel = async (
+  data: UpdateReorderLevelInput,
+  tenantId: string,
+) => {
+  await assertStore(data.storeId, tenantId);
+
+  const { productMap, unitMap } = await loadStockable(
+    [data.productId],
+    tenantId,
+  );
+  if (data.reorderLevel !== null) {
+    assertQuantityAllowed(
+      productMap.get(data.productId)!,
+      unitMap,
+      data.reorderLevel,
+    );
+  }
+
+  return withDbErrors(() =>
+    setReorderLevel(data.storeId, data.productId, tenantId, data.reorderLevel),
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/*  Reads                                                                     */
+/* -------------------------------------------------------------------------- */
+
+// Every stock-tracked product in the store, including those with no balance row
+// (zero stock). Filtering and paging happen in memory for now.
+export const getBalances = async (
+  query: InventoryBalanceQuery,
+  tenantId: string,
+) => {
+  await assertStore(query.storeId, tenantId);
+
+  const page = Math.max(1, query.page ?? 1);
+  const limit = Math.min(100, Math.max(1, query.limit ?? 20));
+
+  const [products, balances] = await Promise.all([
+    findTrackedProducts(tenantId),
+    findBalancesByStore(query.storeId, tenantId),
+  ]);
+
+  const balanceMap = new Map(balances.map((b) => [b.productId, b]));
+  const search = query.search?.toLowerCase();
+
+  const rows = products
+    .filter(
+      (p) =>
+        !search ||
+        p.name.toLowerCase().includes(search) ||
+        p.sku.toLowerCase().includes(search),
+    )
+    .map((p) => {
+      const balance = balanceMap.get(p.id);
+      const onHand = balance?.onHand ?? "0.000";
+      const reorderLevel = balance?.reorderLevel ?? null;
+      const isLow =
+        reorderLevel !== null && toMilli(onHand) <= toMilli(reorderLevel);
+
+      return {
+        productId: p.id,
+        name: p.name,
+        sku: p.sku,
+        onHand,
+        reorderLevel,
+        isLow,
+      };
+    })
+    .filter((row) => !query.lowStockOnly || row.isLow)
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  return {
+    items: rows.slice((page - 1) * limit, page * limit),
+    total: rows.length,
+    page,
+    limit,
+  };
+};
+
+// Movement history, newest first. `from` and `to` filter on occurredAt.
+export const getLedger = async (query: StockLedgerQuery, tenantId: string) => {
+  if (query.storeId) await assertStore(query.storeId, tenantId);
+
+  const page = Math.max(1, query.page ?? 1);
+  const limit = Math.min(100, Math.max(1, query.limit ?? 20));
+
+  const { items, total } = await findLedgerPage(
+    tenantId,
+    {
+      storeId: query.storeId,
+      productId: query.productId,
+      reason: query.reason,
+      from: query.from,
+      to: query.to,
+    },
+    { skip: (page - 1) * limit, take: limit },
+  );
+
+  return { items, total, page, limit };
+};
+
+/* -------------------------------------------------------------------------- */
+/*  Reconcile (admin safety net)                                              */
+/* -------------------------------------------------------------------------- */
+
+// The ledger is the source of truth. This recomputes a balance from it and fixes
+// the cached value if the two ever drift apart.
+export const reconcileBalance = async (
+  storeId: string,
+  productId: string,
+  tenantId: string,
+) => {
+  await assertStore(storeId, tenantId);
+
+  const entries = await findLedgerEntries(tenantId, { storeId, productId });
+  const expected = entries.reduce(
+    (sum, e) => sum + toMilli(e.quantityDelta),
+    0n,
+  );
+
+  return db.transaction(async (tx) => {
+    const balance = await findBalance(storeId, productId, tenantId, tx);
+    const current = balance ? toMilli(balance.onHand) : 0n;
+
+    if (current === expected) {
+      return { corrected: false, onHand: fromMilli(current) };
+    }
+
+    await setOnHand(storeId, productId, tenantId, fromMilli(expected), tx);
+
+    return {
+      corrected: true,
+      before: fromMilli(current),
+      onHand: fromMilli(expected),
+    };
+  });
+};

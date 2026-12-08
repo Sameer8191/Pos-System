@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "../prisma/db";
 import type { StockAdjustmentInput } from "../validators/stock.schema";
 import AppError from "../utils/error";
+import { fromMilli, toMilli } from "../utils/decimal";
 
 export const adjustStock = async (
   data: StockAdjustmentInput,
@@ -30,20 +31,24 @@ export const adjustStock = async (
     storeId: store.id,
     productId: product.id,
   }).first();
-  const delta = data.adjustmentType === "IN" ? data.quantity : -data.quantity;
-  const nextOnHand = (balance?.onHand ?? 0) + delta;
-  if (nextOnHand < 0) throw new AppError("Adjustment would make stock negative", 409);
+  const delta = BigInt(data.quantity) * 1000n * (data.adjustmentType === "IN" ? 1n : -1n);
+  const previousOnHand = balance ? toMilli(balance.onHand) : 0n;
+  const nextOnHand = previousOnHand + delta;
+  if (nextOnHand < 0n) throw new AppError("Adjustment would make stock negative", 409);
+  const deltaValue = fromMilli(delta);
+  const previousOnHandValue = fromMilli(previousOnHand);
+  const nextOnHandValue = fromMilli(nextOnHand);
 
   if (balance) {
     await tx.orm.public.InventoryBalance.whereUnique({ id: balance.id }).update({
-      onHand: nextOnHand,
+      onHand: nextOnHandValue,
     });
   } else {
     await tx.orm.public.InventoryBalance.create({
       tenantId,
       storeId: store.id,
       productId: product.id,
-      onHand: nextOnHand,
+      onHand: nextOnHandValue,
     });
   }
 
@@ -53,7 +58,7 @@ export const adjustStock = async (
     productId: product.id,
     actorId,
     saleId: null,
-    quantityDelta: delta,
+    quantityDelta: deltaValue,
     reason: data.reason,
     note: data.note ?? null,
   });
@@ -67,14 +72,14 @@ export const adjustStock = async (
     entityType: "Product",
     entityId: product.id,
     metadata: {
-      quantityDelta: delta,
-      previousOnHand: balance?.onHand ?? 0,
-      nextOnHand,
+      quantityDelta: deltaValue,
+      previousOnHand: previousOnHandValue,
+      nextOnHand: nextOnHandValue,
       reason: data.reason,
       note: data.note ?? null,
     },
     ipAddress: null,
   });
 
-  return { ledger, onHand: nextOnHand };
+  return { ledger, onHand: nextOnHandValue };
 }, { isolationLevel: "Serializable" });

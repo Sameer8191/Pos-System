@@ -4,7 +4,7 @@ import AppError from "../utils/error";
 
 import {
   createStore as createStoreRecord,
-  findStoreById,
+  // findStoreById,
   findStoreByCode,
   findStoresByTenantId,
   updateStore as updateStoreRecord,
