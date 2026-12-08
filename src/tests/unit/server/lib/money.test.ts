@@ -13,37 +13,37 @@ import {
 } from "../../../../server/lib/money";
 
 describe("money utilities", () => {
-  it("rounds to two decimal places and calculates percentages", () => {
-    expect(roundMoney(12.345)).toBe(12.35);
-    expect(calculateTax(200, 18)).toBe(36);
-    expect(calculateDiscountedPrice(200, 10)).toBe(180);
+  it("uses integer paise and basis-point rates", () => {
+    expect(roundMoney(1_235)).toBe(1_235);
+    expect(() => roundMoney(12.35)).toThrow(RangeError);
+    expect(calculateTax(20_000, 1_800)).toBe(3_600);
+    expect(calculateDiscountedPrice(20_000, 1_000)).toBe(18_000);
   });
 
-  it("calculates item, subtotal, discount, tax-inclusive and cart totals", () => {
+  it("calculates item, subtotal, discount, tax and cart totals", () => {
     const items = [
-      { price: 12.5, quantity: 2 },
-      { price: 8, quantity: 3 },
+      { price: 1_250, quantity: 2 },
+      { price: 800, quantity: 3 },
     ];
-
-    expect(calculateItemTotal(12.5, 2)).toBe(25);
-    expect(calculateSubTotal(items)).toBe(49);
-    expect(calculateCartDiscount(49, 10)).toBe(4.9);
-    expect(calculateTotalWithTax(100, 5)).toBe(105);
-    expect(calculateCartTotal(49, 4.9, 7.938)).toBe(52.04);
+    expect(calculateItemTotal(1_250, 2)).toBe(2_500);
+    expect(calculateSubTotal(items)).toBe(4_900);
+    expect(calculateCartDiscount(4_900, 1_000)).toBe(490);
+    expect(calculateTotalWithTax(10_000, 500)).toBe(10_500);
+    expect(calculateCartTotal(4_900, 490, 794)).toBe(5_204);
     expect(calculateSubTotal([])).toBe(0);
   });
 
-  it("keeps line and cart arithmetic in paise", () => {
+  it("keeps arithmetic in paise", () => {
     expect(calculateSubTotal([
-      { price: 0.1, quantity: 1 },
-      { price: 0.2, quantity: 1 },
-    ])).toBe(0.3);
-    expect(calculateItemTotal(1.005, 1)).toBe(1.01);
+      { price: 10, quantity: 1 },
+      { price: 20, quantity: 1 },
+    ])).toBe(30);
+    expect(calculateItemTotal(101, 1)).toBe(101);
   });
 
-  it("formats rupee currency and currency-free prices using Indian grouping", () => {
-    expect(formatCurrency(1234.5)).toContain("1,234.50");
-    expect(formatCurrency(1234.5)).toContain("₹");
-    expect(formatPriceWithoutCurrency(1234567.5)).toBe("12,34,567.50");
+  it("formats paise as rupees using Indian grouping", () => {
+    expect(formatCurrency(123_450)).toContain("1,234.50");
+    expect(formatCurrency(123_450)).toContain("₹");
+    expect(formatPriceWithoutCurrency(123_456_750)).toBe("12,34,567.50");
   });
 });

@@ -1,58 +1,38 @@
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { Logger } from "../../../../server/utils/logger";
+import { Logger, logger } from "../../../../server/utils/logger";
 
 describe("Logger", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("formats each log level with a timestamp and message", () => {
-    const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+  it("writes messages through structured log levels", () => {
+    const info = vi.spyOn(logger, "info").mockImplementation(() => logger);
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => logger);
+    const error = vi.spyOn(logger, "error").mockImplementation(() => logger);
+    const debug = vi.spyOn(logger, "debug").mockImplementation(() => logger);
 
     Logger.info("ready");
     Logger.warn("careful");
     Logger.error("failed");
     Logger.debug("details");
 
-    expect(info.mock.calls[0][0]).toMatch(
-      /^\[\d{4}-\d{2}-\d{2}T.+Z\] \[INFO\] ready$/
-    );
-
-    expect(warn.mock.calls[0][0]).toMatch(
-      /^\[\d{4}-\d{2}-\d{2}T.+Z\] \[WARN\] careful$/
-    );
-
-    expect(error.mock.calls[0][0]).toMatch(
-      /^\[\d{4}-\d{2}-\d{2}T.+Z\] \[ERROR\] failed$/
-    );
-
-    expect(debug.mock.calls[0][0]).toMatch(
-      /^\[\d{4}-\d{2}-\d{2}T.+Z\] \[DEBUG\] details$/
-    );
+    expect(info).toHaveBeenCalledWith("ready");
+    expect(warn).toHaveBeenCalledWith("careful");
+    expect(error).toHaveBeenCalledWith({ value: "failed" }, "Application error");
+    expect(debug).toHaveBeenCalledWith("details");
   });
 
   it("logs an Error stack and converts non-Error values to text", () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => logger);
 
     const error = new Error("broken");
 
     Logger.error(error);
     Logger.error(42);
 
-    expect(errorSpy).toHaveBeenCalledTimes(3);
-
-    expect(errorSpy.mock.calls[0][0]).toMatch(/Error: broken/);
-
-    expect(errorSpy.mock.calls[1][0]).toMatch(
-      /^\[\d{4}-\d{2}-\d{2}T.+Z\] \[ERROR\] broken$/
-    );
-
-    expect(errorSpy.mock.calls[2][0]).toMatch(
-      /^\[\d{4}-\d{2}-\d{2}T.+Z\] \[ERROR\] 42$/
-    );
+    expect(errorSpy).toHaveBeenNthCalledWith(1, { err: error }, "broken");
+    expect(errorSpy).toHaveBeenNthCalledWith(2, { value: 42 }, "Application error");
   });
 });

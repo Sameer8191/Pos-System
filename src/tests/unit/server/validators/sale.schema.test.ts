@@ -1,25 +1,70 @@
 import { describe, expect, it } from "vitest";
+import { createReturnSchema } from "../../../../server/validators/return.schema";
 import { createSaleSchema } from "../../../../server/validators/sale.schema";
 
 describe("sale schema", () => {
   const validSale = {
-    items: [{ productId: "product-1", quantity: 2 }],
+    storeId: "aaaaaaaaaaaaaaaaaaaaaaaa",
+    items: [{ productId: "bbbbbbbbbbbbbbbbbbbbbbbb", quantity: 2 }],
     paymentMethod: "UPI",
-    amountPaid: 25,
+    amountPaid: 2_500,
   };
 
   it("accepts a sale and defaults the discount to zero", () => {
     expect(createSaleSchema.parse(validSale)).toMatchObject({ discount: 0 });
   });
 
-  it("requires line items with positive integer quantities", () => {
+  it("accepts positive quantities up to three decimal places", () => {
+    expect(
+      createSaleSchema.parse({
+        ...validSale,
+        items: [{ productId: "bbbbbbbbbbbbbbbbbbbbbbbb", quantity: 1.25 }],
+      }).items[0].quantity,
+    ).toBe("1.25");
+    expect(
+      createSaleSchema.safeParse({
+        ...validSale,
+        items: [{ productId: "bbbbbbbbbbbbbbbbbbbbbbbb", quantity: "0.125" }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("accepts fractional return quantities and normalizes them to strings", () => {
+    const parsed = createReturnSchema.parse({
+      saleId: "aaaaaaaaaaaaaaaaaaaaaaaa",
+      clientId: "return-123",
+      reason: "Damaged item",
+      items: [
+        {
+          saleLineId: "bbbbbbbbbbbbbbbbbbbbbbbb",
+          quantity: 0.125,
+        },
+      ],
+    });
+
+    expect(parsed.items[0].quantity).toBe("0.125");
+  });
+
+  it("rejects empty lines and quantities outside the supported range", () => {
     expect(
       createSaleSchema.safeParse({ ...validSale, items: [] }).success,
     ).toBe(false);
     expect(
       createSaleSchema.safeParse({
         ...validSale,
-        items: [{ productId: "product-1", quantity: 1.5 }],
+        items: [{ productId: "bbbbbbbbbbbbbbbbbbbbbbbb", quantity: 0 }],
+      }).success,
+    ).toBe(false);
+    expect(
+      createSaleSchema.safeParse({
+        ...validSale,
+        items: [{ productId: "bbbbbbbbbbbbbbbbbbbbbbbb", quantity: "1.2345" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      createSaleSchema.safeParse({
+        ...validSale,
+        items: [{ productId: "bbbbbbbbbbbbbbbbbbbbbbbb", quantity: "100000000000" }],
       }).success,
     ).toBe(false);
   });

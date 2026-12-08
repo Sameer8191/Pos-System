@@ -75,7 +75,7 @@ describe("rate limiting middleware", () => {
     expect(unavailable?.status).toBe(503);
   });
 
-  it("uses the normalized email when no trusted client IP is configured", async () => {
+  it("uses the normalized email key when no trusted client IP is configured", async () => {
     const request = new NextRequest("https://pos.example/api", {
       headers: { "x-real-ip": "203.0.113.10" },
     });
@@ -83,9 +83,8 @@ describe("rate limiting middleware", () => {
 
     const blocked = await loginRateLimiting(request, "  USER@Example.com ");
 
-    expect(limiterMocks.consume).toHaveBeenCalledWith(
-      "user@example.com",
-    );
+    expect(limiterMocks.consume).toHaveBeenCalledTimes(1);
+    expect(limiterMocks.consume).toHaveBeenCalledWith("local:user@example.com");
     expect(blocked?.status).toBe(429);
     await expect(blocked?.json()).resolves.toMatchObject({
       message: "Too many login attempts",

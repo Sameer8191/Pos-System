@@ -8,22 +8,22 @@ import {
 } from "../../../../server/lib/gst";
 
 describe("GST utilities", () => {
-  it("calculates and adds GST to a taxable amount", () => {
-    expect(calculateGst(1000, 18)).toBe(180);
-    expect(addGst(1000, 18)).toBe(1180);
+  it("calculates GST from integer paise and basis-point rates", () => {
+    expect(calculateGst(100_000, 1_800)).toBe(18_000);
+    expect(addGst(100_000, 1_800)).toBe(118_000);
   });
 
-  it("recovers the taxable amount from a GST-inclusive amount", () => {
-    expect(removeGst(1180, 18)).toBeCloseTo(1000);
+  it("recovers a taxable amount from a GST-inclusive amount", () => {
+    expect(removeGst(118_000, 1_800)).toBe(100_000);
   });
 
-  it("splits GST evenly between CGST and SGST and calculates IGST", () => {
-    expect(splitGst(1000, 18)).toEqual({ cgst: 90, sgst: 90 });
-    expect(calculateIgst(1000, 18)).toBe(180);
+  it("splits GST between CGST and SGST and calculates IGST", () => {
+    expect(splitGst(100_000, 1_800)).toEqual({ cgst: 9_000, sgst: 9_000 });
+    expect(calculateIgst(100_000, 1_800)).toBe(18_000);
   });
 
   it("keeps the rounded GST split equal to the total tax", () => {
-    const split = splitGst(0.03, 18);
-    expect(split.cgst + split.sgst).toBe(calculateGst(0.03, 18));
+    const split = splitGst(3, 1_800);
+    expect(split.cgst + split.sgst).toBe(calculateGst(3, 1_800));
   });
 });

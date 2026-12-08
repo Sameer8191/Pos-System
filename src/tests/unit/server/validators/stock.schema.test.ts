@@ -5,17 +5,19 @@ describe("stock adjustment schema", () => {
   it("accepts supported adjustment types and reasons", () => {
     expect(
       stockAdjustmentSchema.parse({
-        productId: "product-1",
+        storeId: "aaaaaaaaaaaaaaaaaaaaaaaa",
+        productId: "bbbbbbbbbbbbbbbbbbbbbbbb",
         quantity: 3,
         adjustmentType: "IN",
         reason: "PURCHASE",
       }),
-    ).toMatchObject({ productId: "product-1", quantity: 3 });
+    ).toMatchObject({ productId: "bbbbbbbbbbbbbbbbbbbbbbbb", quantity: 3 });
   });
 
   it("rejects non-integer quantities and unsupported reasons", () => {
     const adjustment = {
-      productId: "product-1",
+      storeId: "aaaaaaaaaaaaaaaaaaaaaaaa",
+      productId: "bbbbbbbbbbbbbbbbbbbbbbbb",
       quantity: 2,
       adjustmentType: "OUT",
       reason: "DAMAGE",
@@ -24,7 +26,7 @@ describe("stock adjustment schema", () => {
       stockAdjustmentSchema.safeParse({ ...adjustment, quantity: 0 }).success,
     ).toBe(false);
     expect(
-      stockAdjustmentSchema.safeParse({ ...adjustment, reason: "THEFT" })
+        stockAdjustmentSchema.safeParse({ ...adjustment, reason: "THEFT" })
         .success,
     ).toBe(false);
   });

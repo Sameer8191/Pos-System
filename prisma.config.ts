@@ -8,7 +8,11 @@ export default definePrismaConfig({
     contract: resolve("src/server/prisma/**/*.prisma").replaceAll("\\", "/"),
 
     db: {
-      connection: process.env["DATABASE_URL"]!,
+      connection: (() => {
+        const connection = process.env["DATABASE_URL"]?.trim();
+        if (!connection) throw new Error("Missing required environment variable: DATABASE_URL");
+        return connection;
+      })(),
     },
   }),
 });
