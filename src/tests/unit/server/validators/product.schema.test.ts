@@ -8,25 +8,31 @@ describe("product schemas", () => {
   const validProduct = {
     name: "  Tea ",
     sku: "TEA-001",
-    price: 12.5,
-    costPrice: 8,
-    categoryId: "category-1",
+    mrp: 1_250,
+    sellingPrice: 1_000,
+    purchasePrice: 800,
+    categoryId: "cccccccccccccccccccccccc",
+    unitId: "aaaaaaaaaaaaaaaaaaaaaaaa",
+    taxRateId: "bbbbbbbbbbbbbbbbbbbbbbbb",
   };
 
-  it("trims product text and defaults products to active", () => {
+  it("trims product text and leaves model-defaulted fields out of parsed input", () => {
     expect(createProductSchema.parse(validProduct)).toMatchObject({
       name: "Tea",
       sku: "TEA-001",
-      isActive: true,
     });
+    expect(createProductSchema.parse(validProduct)).not.toHaveProperty("isActive");
   });
 
-  it("rejects invalid SKU casing and prices with more than two decimals", () => {
+  it("normalizes SKU casing and rejects money values outside Prisma Int paise", () => {
     expect(
-      createProductSchema.safeParse({ ...validProduct, sku: "tea-001" }).success,
+      createProductSchema.parse({ ...validProduct, sku: "tea-001" }).sku,
+    ).toBe("TEA-001");
+    expect(
+      createProductSchema.safeParse({ ...validProduct, mrp: 1.234 }).success,
     ).toBe(false);
     expect(
-      createProductSchema.safeParse({ ...validProduct, price: 1.234 }).success,
+      createProductSchema.safeParse({ ...validProduct, mrp: 2_147_483_648 }).success,
     ).toBe(false);
   });
 

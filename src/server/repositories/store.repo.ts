@@ -30,12 +30,16 @@ export const createStore = async (data: StoreInput, tenantId: string) => {
   });
 };
 
-export const updateStore = async (data: UpdateStoreInput, id: string) => {
-  return db.orm.public.Store.whereUnique({ id }).update(data);
+export const updateStore = async (
+  data: UpdateStoreInput,
+  id: string,
+  tenantId: string,
+) => {
+  return db.orm.public.Store.whereUnique({ id, tenantId }).update(data);
 };
 
-export const softDeleteStore = async (id: string) => {
-  return db.orm.public.Store.whereUnique({ id }).update({
+export const softDeleteStore = async (id: string, tenantId: string) => {
+  return db.orm.public.Store.whereUnique({ id, tenantId }).update({
     isActive: false,
     deletedAt: new Date(),
   });

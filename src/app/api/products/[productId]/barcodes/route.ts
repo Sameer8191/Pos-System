@@ -7,7 +7,7 @@ import {
   getProductBarcodes,
 } from "@/src/server/services/product.service";
 import { addBarcodeSchema } from "@/src/server/validators/product.schema";
-import { parseJsonBody } from "@/src/server/utils/request";
+import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 
 type Context = { params: Promise<{ productId: string }> };
 
@@ -15,8 +15,10 @@ export const GET = async (_request: NextRequest, { params }: Context) => {
   try {
     const user = await requirePermission("products:manage");
     const { productId } = await params;
+    const parsedId = parseCuid2Param(productId, "product ID");
+    if (!parsedId.ok) return parsedId.response;
 
-    const barcodes = await getProductBarcodes(productId, user.organizationId);
+    const barcodes = await getProductBarcodes(parsedId.data, user.organizationId);
 
     return NextResponse.json({ success: true, data: barcodes }, { status: 200 });
   } catch (error) {
@@ -29,12 +31,14 @@ export const POST = async (request: NextRequest, { params }: Context) => {
     assertSafeOrigin(request);
     const user = await requirePermission("products:manage");
     const { productId } = await params;
+    const parsedId = parseCuid2Param(productId, "product ID");
+    if (!parsedId.ok) return parsedId.response;
 
     const parsed = await parseJsonBody(request, addBarcodeSchema);
     if (!parsed.ok) return parsed.response;
 
     const barcode = await addProductBarcode(
-      productId,
+      parsedId.data,
       parsed.data,
       user.organizationId,
     );
