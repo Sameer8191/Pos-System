@@ -1,6 +1,5 @@
 import { z } from "zod";
-
-const paise = z.number().int("Amount must be in whole paise");
+import { paiseSchema, positivePaiseSchema } from "./money.schema";
 
 // Defaults (isActive, taxInclusive, trackStock) come from Prisma, so they stay
 // optional here. That also makes .partial() behave correctly for updates.
@@ -25,11 +24,9 @@ const productBaseSchema = z.strictObject({
     .regex(/^\d{4}(\d{2}(\d{2})?)?$/, "HSN must be 4, 6 or 8 digits")
     .optional(),
 
-  mrp: paise.positive("MRP must be greater than zero"),
-  sellingPrice: paise.positive("Selling price must be greater than zero"),
-  purchasePrice: paise
-    .nonnegative("Purchase price cannot be negative")
-    .optional(),
+  mrp: positivePaiseSchema,
+  sellingPrice: positivePaiseSchema,
+  purchasePrice: paiseSchema.optional(),
 
   taxInclusive: z.boolean().optional(),
   trackStock: z.boolean().optional(),

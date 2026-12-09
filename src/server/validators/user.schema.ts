@@ -78,18 +78,3 @@ export const updateUserStoresSchema = z.strictObject({
 });
 
 export type UpdateUserStoresInput = z.infer<typeof updateUserStoresSchema>;
-
-// // Reusable: also use this inside CreateUserInput's `stores` field
-// export const storeAssignmentSchema = z.object({
-//   storeId: z.uuid(),
-//   role: storeRoleSchema,
-// });
-
-// export const assignUserStoreSchema = storeAssignmentSchema;
-
-// export const updateUserStoreRoleSchema = z.object({
-//   role: storeRoleSchema,
-// });
-
-// export type AssignUserStoreInput = z.infer<typeof assignUserStoreSchema>;
-// export type UpdateUserStoreRoleInput = z.infer<typeof updateUserStoreRoleSchema>;

@@ -1,10 +1,5 @@
 import { z } from "zod";
-
-// All monetary values are integer paise.
-const paise = z
-  .number()
-  .int("Amount must be in whole paise")
-  .positive("Amount must be greater than zero");
+import { positivePaiseSchema } from "./money.schema";
 
 // Match your Prisma PaymentMode enum.
 export const paymentMethodSchema = z.enum([
@@ -23,13 +18,13 @@ export const createPaymentSchema = z
 
     storeId: z.cuid2("Invalid store ID"),
 
-    saleId: z.string().trim().min(1, "Sale ID is required"),
+    saleId: z.cuid2("Invalid sale ID"),
 
     method: paymentMethodSchema,
 
-    amount: paise,
+    amount: positivePaiseSchema,
 
-    tendered: paise.optional(),
+    tendered: positivePaiseSchema.optional(),
 
     reference: z
       .string()
@@ -63,7 +58,7 @@ export const createPaymentSchema = z
 
 // Payment ID params
 export const paymentIdSchema = z.strictObject({
-  id: z.string().trim().min(1, "Payment ID is required"),
+  id: z.cuid2("Invalid payment ID"),
 });
 
 // Inferred types

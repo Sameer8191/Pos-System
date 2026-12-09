@@ -31,7 +31,7 @@ export const updateTenantSchema = z.strictObject({
 export type UpdateTenantInput = z.infer<typeof updateTenantSchema>;
 
 export const tenantIdSchema = z.object({
-  tenantId: z.string().trim().min(1, "Tenant ID is required"),
+  tenantId: z.cuid2("Invalid tenant ID"),
 });
 
 export const tenantSlugSchema = z.object({

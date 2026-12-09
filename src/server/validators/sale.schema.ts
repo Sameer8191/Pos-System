@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { positiveQuantitySchema } from "./quantity.schema";
+import { paiseSchema } from "./money.schema";
+import { paymentMethodSchema } from "./payment.schema";
 
 export const saleItemSchema = z.strictObject({
   productId: z.cuid2("Invalid product ID"),
@@ -18,21 +20,11 @@ export const createSaleSchema = z.strictObject({
 
   customerId: z.cuid2("Invalid customer ID").optional(),
 
-  discount: z
-    .number()
-    .int("Discount must be integer paise")
-    .nonnegative("Discount cannot be negative")
-    .default(0),
+  discount: paiseSchema.default(0),
 
-  paymentMethod: z.enum(
-    ["CASH", "CARD", "UPI", "CREDIT", "WALLET", "OTHER"],
-    "Please select a valid payment method",
-  ),
+  paymentMethod: paymentMethodSchema,
 
-  amountPaid: z
-    .number()
-    .int("Amount paid must be integer paise")
-    .nonnegative("Amount paid cannot be negative"),
+  amountPaid: paiseSchema,
 
   notes: z
     .string()

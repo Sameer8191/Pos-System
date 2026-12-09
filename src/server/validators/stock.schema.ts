@@ -1,23 +1,25 @@
 import { z } from "zod";
+import { positiveQuantitySchema } from "./quantity.schema";
 
-export const stockAdjustmentSchema = z.strictObject({
-  storeId: z.cuid2("Invalid store ID"),
-  productId: z.cuid2("Invalid product ID"),
-
-  quantity: z
-    .number()
-    .int("Quantity must be a whole number")
-    .positive("Quantity must be greater than zero"),
-
-  adjustmentType: z.enum(["IN", "OUT"]),
-
-  reason: z.enum(["PURCHASE", "PURCHASE_RETURN", "SALE_RETURN", "MANUAL_ADJUSTMENT", "STOCK_COUNT_ADJUSTMENT", "DAMAGE", "EXPIRY", "OPENING_STOCK"]),
-
-  note: z
-    .string()
-    .trim()
-    .max(500, "Note cannot exceed 500 characters")
-    .optional(),
-});
+// Compatibility payload for /api/stock/adjustments. Persistence is handled by
+// inventory.service, which stores signed NumericString(14,3) ledger entries.
+export const stockAdjustmentSchema = z
+  .strictObject({
+    storeId: z.cuid2("Invalid store ID"),
+    productId: z.cuid2("Invalid product ID"),
+    quantity: positiveQuantitySchema,
+    adjustmentType: z.enum(["IN", "OUT"]),
+    reason: z.enum(["MANUAL_ADJUSTMENT", "DAMAGE", "EXPIRY", "PURCHASE_RETURN"]),
+    note: z.string().trim().min(3, "Please explain the adjustment").max(250),
+  })
+  .superRefine((data, ctx) => {
+    if (data.reason !== "MANUAL_ADJUSTMENT" && data.adjustmentType !== "OUT") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["adjustmentType"],
+        message: "Damage, expiry and purchase returns must reduce stock",
+      });
+    }
+  });
 
 export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;

@@ -16,7 +16,7 @@ export const productImportSchema = z.strictObject({
     .superRefine((items, ctx) => {
       const seen = new Map<string, number>();
       items.forEach((item, index) => {
-        const key = item.sku; // adjust to your unique field
+        const key = item.sku;
         if (!key) return;
         const first = seen.get(key);
         if (first !== undefined) {
