@@ -12,6 +12,8 @@ import {
 } from "../repositories/sale.repo";
 import { hasFraction, paiseForQuantity, toMilli } from "../utils/decimal";
 
+const MAX_PRISMA_INT = 2_147_483_647;
+
 /** Prices and totals are integer paise; the server never trusts client prices. */
 export const createSale = async (
   data: CreateSaleInput,
@@ -83,7 +85,10 @@ export const createSale = async (
       );
 
       const subtotal = productLines.reduce((sum, line) => sum + line.gross, 0);
-      if (!Number.isSafeInteger(subtotal) || data.discount > subtotal) {
+      if (!Number.isSafeInteger(subtotal) || subtotal > MAX_PRISMA_INT) {
+        throw new AppError("Sale amount is too large", 400);
+      }
+      if (data.discount > subtotal) {
         throw new AppError("Discount cannot exceed subtotal", 400);
       }
 
@@ -110,7 +115,12 @@ export const createSale = async (
 
       const total = lines.reduce((sum, line) => sum + line.lineTotal, 0);
       const taxTotal = lines.reduce((sum, line) => sum + line.taxAmount, 0);
-      if (!Number.isSafeInteger(total) || !Number.isSafeInteger(taxTotal)) {
+      if (
+        !Number.isSafeInteger(total) ||
+        !Number.isSafeInteger(taxTotal) ||
+        total > MAX_PRISMA_INT ||
+        taxTotal > MAX_PRISMA_INT
+      ) {
         throw new AppError("Sale amount is too large", 400);
       }
       if (data.amountPaid > total)

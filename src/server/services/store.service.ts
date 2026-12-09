@@ -4,7 +4,7 @@ import AppError from "../utils/error";
 
 import {
   createStore as createStoreRecord,
-  // findStoreById,
+  findStoreByIdForTenant,
   findStoreByCode,
   findStoresByTenantId,
   updateStore as updateStoreRecord,
@@ -27,8 +27,8 @@ export const createStore = async (data: StoreInput, tenantId: string) => {
   return createStoreRecord(data, tenantId);
 };
 
-export const getStoreById = async (storeId: string) => {
-  const store = await findStoreById(storeId);
+export const getStoreById = async (storeId: string, tenantId: string) => {
+  const store = await findStoreByIdForTenant(storeId, tenantId);
 
   if (!store || !store.isActive || store.deletedAt) {
     throw new AppError("Store doesn't exist or is inactive", 404);
@@ -52,23 +52,14 @@ export const updateStore = async (
 ) => {
   await getTenantById(tenantId);
 
-  const store = await getStoreById(storeId);
+  await getStoreById(storeId, tenantId);
 
-  if (store.tenantId !== tenantId) {
-    throw new AppError("You cannot update another tenant's store", 403);
-  }
-
-  return updateStoreRecord(data, storeId);
+  return updateStoreRecord(data, storeId, tenantId);
 };
 
 export const deactivateStore = async (storeId: string, tenantId: string) => {
   await getTenantById(tenantId);
+  await getStoreById(storeId, tenantId);
 
-  const store = await getStoreById(storeId);
-
-  if (store.tenantId !== tenantId) {
-    throw new AppError("You cannot deactivate another tenant's store", 403);
-  }
-
-  return softDeleteStoreRecord(storeId);
+  return softDeleteStoreRecord(storeId, tenantId);
 };

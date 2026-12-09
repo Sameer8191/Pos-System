@@ -287,6 +287,18 @@ export const returnSaleItems = async (
           id: line.productId,
           tenantId,
         }).first();
+        if (!product) throw new AppError("Product is no longer available", 409);
+        const unit = await tx.orm.public.Unit.where({
+          id: product.unitId,
+          tenantId,
+        }).first();
+        if (!unit) throw new AppError(`Unit unavailable for ${line.productName}`, 409);
+        if (!unit.allowDecimal && hasFraction(item.quantity)) {
+          throw new AppError(
+            `${line.productName} cannot have fractional return quantities`,
+            400,
+          );
+        }
         if (product?.trackStock)
           await restoreStock(tx, {
             tenantId,
