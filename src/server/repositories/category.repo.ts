@@ -90,6 +90,9 @@ export const deleteCategory = async (id: string, tenantId: string) => {
     id,
     tenantId,
   }).update({
+    // The database uniqueness constraint includes soft-deleted categories.
+    // Rename the tombstone so the name can be reused by a new active row.
+    name: `${category.name}~del~${id.slice(-6)}`,
     deletedAt: new Date(),
   });
 };

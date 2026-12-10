@@ -8,6 +8,18 @@ export const findStoreByIdForTenant = async (id: string, tenantId: string) => {
   return db.orm.public.Store.whereUnique({ id, tenantId }).first();
 };
 
+export const findActiveStoreByIdForTenant = async (
+  id: string,
+  tenantId: string,
+) => {
+  return db.orm.public.Store.where({
+    id,
+    tenantId,
+    isActive: true,
+    deletedAt: null,
+  }).first();
+};
+
 export const findStoreByCode = async (tenantId: string, code: string) => {
   return db.orm.public.Store.whereUnique({ tenantId, code }).first();
 };

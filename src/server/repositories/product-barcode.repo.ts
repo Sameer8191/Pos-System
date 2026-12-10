@@ -5,6 +5,29 @@ import type { Tx } from "../prisma/db";
 
 const clientFor = (tx?: Tx) => tx ?? db;
 
+const lockProduct = async (productId: string, tenantId: string, tx: Tx) => {
+  // Serialize primary changes because the contract cannot express a partial unique index.
+  await tx.orm.public.Product.where({ id: productId, tenantId })
+    .forNoKeyUpdate()
+    .first();
+};
+
+const clearPrimaryBarcodesLocked = async (
+  productId: string,
+  tenantId: string,
+  tx: Tx,
+) => {
+  const barcodes = await tx.orm.public.ProductBarcode
+    .where({ productId, tenantId, isPrimary: true })
+    .all();
+
+  for (const barcode of barcodes) {
+    await tx.orm.public.ProductBarcode
+      .whereUnique({ id: barcode.id, tenantId })
+      .update({ isPrimary: false });
+  }
+};
+
 export const findBarcodeById = async (
   id: string,
   tenantId: string,
@@ -23,8 +46,7 @@ export const findBarcodeByCode = async (code: string, tenantId: string) => {
   }).first();
 };
 
-// Batch lookup for imports and create. Filters in memory, so swap in an `in`
-// filter if your ORM supports one.
+// Batch lookup for imports and create.
 export const findBarcodesByCodes = async (codes: string[], tenantId: string) => {
   if (codes.length === 0) return [];
 
@@ -67,6 +89,11 @@ export const createBarcode = async (
   tenantId: string,
   tx: Tx,
 ) => {
+  await lockProduct(data.productId, tenantId, tx);
+  if (data.isPrimary) {
+    await clearPrimaryBarcodesLocked(data.productId, tenantId, tx);
+  }
+
   return tx.orm.public.ProductBarcode.create({
     ...data,
     tenantId,
@@ -78,15 +105,8 @@ export const clearPrimaryBarcodes = async (
   tenantId: string,
   tx: Tx,
 ) => {
-  const barcodes = await tx.orm.public.ProductBarcode
-    .where({ productId, tenantId, isPrimary: true })
-    .all();
-
-  for (const barcode of barcodes) {
-    await tx.orm.public.ProductBarcode
-      .whereUnique({ id: barcode.id, tenantId })
-      .update({ isPrimary: false });
-  }
+  await lockProduct(productId, tenantId, tx);
+  await clearPrimaryBarcodesLocked(productId, tenantId, tx);
 };
 
 export const setPrimaryBarcode = async (
@@ -94,9 +114,50 @@ export const setPrimaryBarcode = async (
   tenantId: string,
   tx: Tx,
 ) => {
+  const barcode = await findBarcodeById(id, tenantId, tx);
+  if (!barcode) return null;
+
+  await lockProduct(barcode.productId, tenantId, tx);
+  await clearPrimaryBarcodesLocked(barcode.productId, tenantId, tx);
+
   return tx.orm.public.ProductBarcode
     .whereUnique({ id, tenantId })
     .update({ isPrimary: true });
+};
+
+const deleteBarcodeInTransaction = async (
+  id: string,
+  tenantId: string,
+  tx: Tx,
+) => {
+  const initial = await findBarcodeById(id, tenantId, tx);
+  if (!initial) return null;
+
+  await lockProduct(initial.productId, tenantId, tx);
+  const barcode = await findBarcodeById(id, tenantId, tx);
+  if (!barcode) return null;
+
+  const deleted = await tx.orm.public.ProductBarcode
+    .whereUnique({ id, tenantId })
+    .delete();
+
+  if (barcode.isPrimary) {
+    const remaining = await findBarcodesByProductId(
+      barcode.productId,
+      tenantId,
+      tx,
+    );
+    const nextPrimary = remaining[0];
+
+    if (nextPrimary) {
+      await clearPrimaryBarcodesLocked(barcode.productId, tenantId, tx);
+      await tx.orm.public.ProductBarcode
+        .whereUnique({ id: nextPrimary.id, tenantId })
+        .update({ isPrimary: true });
+    }
+  }
+
+  return deleted;
 };
 
 export const deleteBarcode = async (
@@ -104,17 +165,10 @@ export const deleteBarcode = async (
   tenantId: string,
   tx?: Tx,
 ) => {
-  const client = clientFor(tx);
-
-  const barcode = await client.orm.public.ProductBarcode
-    .whereUnique({ id, tenantId })
-    .first();
-
-  if (!barcode) return null;
-
-  return client.orm.public.ProductBarcode
-    .whereUnique({ id, tenantId })
-    .delete();
+  if (tx) return deleteBarcodeInTransaction(id, tenantId, tx);
+  return db.transaction((transaction) =>
+    deleteBarcodeInTransaction(id, tenantId, transaction),
+  );
 };
 
 export const deleteBarcodesByProductId = async (

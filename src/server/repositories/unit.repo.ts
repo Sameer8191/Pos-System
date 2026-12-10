@@ -54,9 +54,9 @@ export const deleteUnit = async (id: string, tenantId: string) => {
 };
 
 export const hasProductsUsingUnit = async (unitId: string, tenantId: string) => {
-  const products = await db.orm.public.Product
+  const product = await db.orm.public.Product
     .where({ unitId, tenantId })
-    .all();
+    .first();
 
-  return products.length > 0;
+  return product !== null;
 };

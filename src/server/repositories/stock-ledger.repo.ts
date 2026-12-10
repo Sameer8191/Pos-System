@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db } from "../prisma/db";
+import { db, type DbClient } from "../prisma/db";
 import type { Tx } from "../prisma/db";
 import type { LedgerReason } from "../validators/inventory.schema";
 
@@ -78,8 +78,9 @@ export const findLedgerPage = async (
 export const findLedgerEntries = async (
   tenantId: string,
   filters: { storeId?: string; productId?: string; reason?: LedgerReason } = {},
+  client: DbClient = db,
 ) => {
-  return db.orm.public.StockLedger
+  return client.orm.public.StockLedger
     .where({
       tenantId,
       ...(filters.storeId && { storeId: filters.storeId }),

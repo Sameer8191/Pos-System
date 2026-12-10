@@ -59,18 +59,14 @@ export const findProductById = async (id: string, tenantId: string) => {
   return product;
 };
 
-// Active product by SKU (soft-deleted products are ignored).
+// Active, non-deleted product by SKU.
 export const findProductBySku = async (sku: string, tenantId: string) => {
-  const product = await db.orm.public.Product.whereUnique({
+  return db.orm.public.Product.where({
     tenantId,
     sku,
+    isActive: true,
+    deletedAt: null,
   }).first();
-
-  if (!product || product.deletedAt !== null) {
-    return null;
-  }
-
-  return product;
 };
 
 // Batch SKU lookup for imports. This deliberately includes soft-deleted rows,
@@ -130,7 +126,7 @@ export const findProductsByIds = async (ids: string[], tenantId: string) => {
   if (ids.length === 0) return [];
 
   return db.orm.public.Product
-    .where({ tenantId, deletedAt: null })
+    .where({ tenantId, isActive: true, deletedAt: null })
     .where((p) => p.id.in(ids))
     .all();
 };
@@ -138,7 +134,7 @@ export const findProductsByIds = async (ids: string[], tenantId: string) => {
 // Active products that track stock (for the stock screen, including zero stock).
 export const findTrackedProducts = async (tenantId: string) => {
   return db.orm.public.Product
-    .where({ tenantId, deletedAt: null, trackStock: true })
+    .where({ tenantId, isActive: true, deletedAt: null, trackStock: true })
     .orderBy([(p) => p.name.asc(), (p) => p.id.asc()])
     .all();
 };

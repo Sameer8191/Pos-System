@@ -2,7 +2,6 @@ import "server-only";
 
 import type { Tx } from "../prisma/db";
 import type { CreateSaleInput } from "../validators/sale.schema";
-import { fromMilli, toMilli } from "../utils/decimal";
 
 type SaleRecordInput = {
   tenantId: string;
@@ -38,41 +37,3 @@ export const createSaleRecord = (tx: Tx, data: SaleRecordInput) =>
 
 export const createSaleLineRecord = (tx: Tx, data: SaleLineRecordInput) =>
   tx.orm.public.SaleLine.create(data);
-
-export const decrementInventoryForSale = (
-  tx: Tx,
-  input: {
-    balanceId: string;
-    tenantId: string;
-    onHand: string;
-    quantity: string;
-  },
-) =>
-  tx.orm.public.InventoryBalance.where({
-    id: input.balanceId,
-    tenantId: input.tenantId,
-  }).update({
-    onHand: fromMilli(toMilli(input.onHand) - toMilli(input.quantity)),
-  });
-
-export const createSaleStockEntry = (
-  tx: Tx,
-  input: {
-    tenantId: string;
-    storeId: string;
-    productId: string;
-    actorId: string;
-    saleId: string;
-    quantity: string;
-  },
-) =>
-  tx.orm.public.StockLedger.create({
-    tenantId: input.tenantId,
-    storeId: input.storeId,
-    productId: input.productId,
-    actorId: input.actorId,
-    saleId: input.saleId,
-    quantityDelta: fromMilli(-toMilli(input.quantity)),
-    reason: "SALE",
-    note: null,
-  });

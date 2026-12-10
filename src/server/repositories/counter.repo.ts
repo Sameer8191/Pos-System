@@ -14,11 +14,15 @@ export const findInvoiceSequence = (
 
 export const createInvoiceSequence = (
   terminalId: string,
+  storeId: string,
+  tenantId: string,
   financialYear: string,
   client: DbClient = db,
 ) =>
   client.orm.public.InvoiceSequence.create({
     terminalId,
+    storeId,
+    tenantId,
     financialYear,
     lastNumber: 1,
   });

@@ -23,15 +23,6 @@ export const findTaxRatesByIds = async (ids: string[], tenantId: string) => {
     .all();
 };
 
-export const findTaxRateByRateBps = async (
-  rateBps: number,
-  tenantId: string,
-) => {
-  return db.orm.public.TaxRate
-    .where({ tenantId, rateBps })
-    .all();
-};
-
 export const createTaxRate = async (
   data: {
     name: string;
@@ -70,9 +61,9 @@ export const hasProductsUsingTaxRate = async (
   taxRateId: string,
   tenantId: string,
 ) => {
-  const products = await db.orm.public.Product
+  const product = await db.orm.public.Product
     .where({ taxRateId, tenantId })
-    .all();
+    .first();
 
-  return products.length > 0;
+  return product !== null;
 };
