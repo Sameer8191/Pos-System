@@ -60,6 +60,7 @@ export const createPayment = async (
   data: CreatePaymentInput,
   tenantId: string,
   storeId: string,
+  actorId: string,
   terminalId?: string,
 ) =>
   withRetry(() =>
@@ -110,7 +111,51 @@ export const createPayment = async (
           throw new AppError("Sale was modified concurrently, please retry", 409);
         }
 
-        return createPaymentRecord(data, tenantId, storeId, terminalId, tx);
+        const payment = await createPaymentRecord(data, tenantId, storeId, terminalId, tx);
+        if (sale.customerId) {
+          await tx.orm.public.CustomerLedgerEntry.create({
+            tenantId,
+            storeId,
+            customerId: sale.customerId,
+            actorId,
+            amount: -data.amount,
+            sourceType: "PAYMENT",
+            sourceId: payment.id,
+            clientRef: `payment:${payment.id}:customer-ledger`,
+            note: "Payment received",
+          });
+        }
+        if (data.method === "CASH") {
+          await tx.orm.public.CashTransaction.create({
+            tenantId,
+            storeId,
+            actorId,
+            amount: data.amount,
+            method: "CASH",
+            sourceType: "PAYMENT",
+            sourceId: payment.id,
+            idempotencyKey: `payment:${payment.id}:cash-receipt`,
+            note: "Cash payment received",
+          });
+        }
+        await tx.orm.public.AuditLog.create({
+          tenantId,
+          storeId,
+          userId: actorId,
+          deviceId: null,
+          action: "payment.created",
+          entityType: "Payment",
+          entityId: payment.id,
+          idempotencyKey: data.clientId,
+          metadata: {
+            saleId: data.saleId,
+            method: data.method,
+            amount: data.amount,
+            reference: data.reference ?? "",
+          },
+          ipAddress: null,
+        });
+        return payment;
       },
       { isolationLevel: "Serializable" },
     ),

@@ -153,6 +153,12 @@ export const voidSale = async (
       if (!sale || !["COMPLETED", "HELD"].includes(String(sale.status)))
         throw new AppError("Sale cannot be voided", 409);
       if (sale.status === "COMPLETED") {
+        const completedPayments = await tx.orm.public.Payment.where({
+          tenantId,
+          storeId,
+          saleId,
+          status: "COMPLETED",
+        }).all();
         const entries = await tx.orm.public.StockLedger.where({
           tenantId,
           storeId,
@@ -171,6 +177,64 @@ export const voidSale = async (
               quantityMilli,
               reason: "MANUAL_ADJUSTMENT",
             });
+        }
+        if (sale.customerId) {
+          const ledgerEntries = await tx.orm.public.CustomerLedgerEntry.where({
+            tenantId,
+            storeId,
+            customerId: sale.customerId,
+            sourceId: saleId,
+          }).all();
+          for (const payment of completedPayments) {
+            ledgerEntries.push(
+              ...await tx.orm.public.CustomerLedgerEntry.where({
+                tenantId,
+                storeId,
+                customerId: sale.customerId,
+                sourceId: payment.id,
+              }).all(),
+            );
+          }
+          for (const entry of ledgerEntries) {
+            await tx.orm.public.CustomerLedgerEntry.create({
+              tenantId,
+              storeId,
+              customerId: sale.customerId,
+              actorId,
+              amount: -entry.amount,
+              sourceType: "SALE_VOID",
+              sourceId: saleId,
+              clientRef: `sale-void:${saleId}:customer:${entry.id}`,
+              note: "Reverse customer ledger entry for voided sale",
+            });
+          }
+        }
+        if (sale.paymentMethod === "CASH" && sale.amountPaid > 0) {
+          await tx.orm.public.CashTransaction.create({
+            tenantId,
+            storeId,
+            actorId,
+            amount: -sale.amountPaid,
+            method: "CASH",
+            sourceType: "SALE_VOID",
+            sourceId: saleId,
+            idempotencyKey: `sale-void:${saleId}:initial-cash-reversal`,
+            note: "Reverse cash received at sale void",
+          });
+        }
+        for (const payment of completedPayments) {
+          if (payment.method !== "CASH") continue;
+          await tx.orm.public.CashTransaction.create({
+            tenantId,
+            storeId,
+            actorId,
+            amount: -payment.amount,
+            method: "CASH",
+            sourceType: "PAYMENT_VOID",
+            sourceId: payment.id,
+            idempotencyKey: `sale-void:${saleId}:payment:${payment.id}:cash-reversal`,
+            note: "Reverse cash payment for voided sale",
+          });
         }
         await tx.orm.public.Payment.where({
           tenantId,
@@ -224,12 +288,34 @@ export const returnSaleItems = async (
         entityType: "SaleReturn",
         entityId: data.saleId,
       }).all();
-      const duplicate = auditRows.find(
-        (row) =>
-          (row.metadata as { clientId?: string } | null)?.clientId ===
-          data.clientId,
-      );
-      if (duplicate) return duplicate.metadata;
+      const duplicate = await tx.orm.public.AuditLog.where({
+        tenantId,
+        storeId,
+        action: "sale.return",
+        idempotencyKey: data.clientId,
+      }).first();
+      if (duplicate) {
+        const sameSale = duplicate.entityId === data.saleId;
+        const metadata = duplicate.metadata as {
+          clientId?: string;
+          reason?: string;
+          items?: { saleLineId: string; quantity: string | number }[];
+        } | null;
+        const samePayload =
+          metadata?.reason === data.reason &&
+          metadata.items?.length === data.items.length &&
+          data.items.every((item) =>
+            metadata.items?.some(
+              (saved) =>
+                saved.saleLineId === item.saleLineId &&
+                String(saved.quantity) === String(item.quantity),
+            ),
+          );
+        if (!sameSale || metadata?.clientId !== data.clientId || !samePayload) {
+          throw new AppError("Return client ID has already been used", 409);
+        }
+        return duplicate.metadata;
+      }
       const saleLines = await tx.orm.public.SaleLine.where({
         saleId: data.saleId,
         tenantId,
@@ -317,6 +403,19 @@ export const returnSaleItems = async (
         items: processed,
         refundAmount,
       };
+      if (sale.customerId && refundAmount > 0) {
+        await tx.orm.public.CustomerLedgerEntry.create({
+          tenantId,
+          storeId,
+          customerId: sale.customerId,
+          actorId,
+          amount: -refundAmount,
+          sourceType: "SALE_RETURN",
+          sourceId: data.saleId,
+          clientRef: `return:${data.clientId}:customer-ledger`,
+          note: "Sale return credit",
+        });
+      }
       await tx.orm.public.AuditLog.create({
         tenantId,
         storeId,
@@ -325,6 +424,7 @@ export const returnSaleItems = async (
         action: "sale.return",
         entityType: "SaleReturn",
         entityId: data.saleId,
+        idempotencyKey: data.clientId,
         metadata,
         ipAddress: null,
       });

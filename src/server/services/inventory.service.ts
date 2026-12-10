@@ -12,6 +12,7 @@ import { findUnitsByIds } from "../repositories/unit.repo";
 import {
   applyBalanceDelta,
   findBalance,
+  findBalanceForUpdate,
   findBalancesByStore,
   setOnHand,
   setReorderLevel,
@@ -39,7 +40,7 @@ import { withDbErrors } from "../utils/prisma-error";
 import { fromMilli, hasFraction, toMilli } from "../utils/decimal";
 
 // in the imports: replace findStoreById with the new one
-import { findStoreByIdForTenant } from "../repositories/store.repo";
+import { findActiveStoreByIdForTenant } from "../repositories/store.repo";
 
 /* -------------------------------------------------------------------------- */
 /*  Helpers                                                                   */
@@ -60,7 +61,7 @@ export type MovementInput = {
 };
 
 const assertStore = async (storeId: string, tenantId: string) => {
-  const store = await findStoreByIdForTenant(storeId, tenantId);
+  const store = await findActiveStoreByIdForTenant(storeId, tenantId);
   if (!store) throw new AppError("Store not found", 400);
 };
 
@@ -453,13 +454,20 @@ export const reconcileBalance = async (
 ) => {
   await assertStore(storeId, tenantId);
 
-  const entries = await findLedgerEntries(tenantId, { storeId, productId });
-  const expected = entries.reduce(
-    (sum, e) => sum + toMilli(e.quantityDelta),
-    0n,
-  );
-
   return db.transaction(async (tx) => {
+    // Movements lock this same balance (or its product row before the first
+    // balance exists), so the ledger sum and correction cannot miss a movement.
+    await findBalanceForUpdate(storeId, productId, tenantId, tx);
+    const entries = await findLedgerEntries(
+      tenantId,
+      { storeId, productId },
+      tx,
+    );
+    const expected = entries.reduce(
+      (sum, e) => sum + toMilli(e.quantityDelta),
+      0n,
+    );
+
     const balance = await findBalance(storeId, productId, tenantId, tx);
     const current = balance ? toMilli(balance.onHand) : 0n;
 

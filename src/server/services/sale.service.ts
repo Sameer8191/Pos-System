@@ -7,10 +7,9 @@ import { removeGst } from "../lib/gst";
 import {
   createSaleLineRecord,
   createSaleRecord,
-  createSaleStockEntry,
-  decrementInventoryForSale,
 } from "../repositories/sale.repo";
-import { hasFraction, paiseForQuantity, toMilli } from "../utils/decimal";
+import { fromMilli, hasFraction, paiseForQuantity, toMilli } from "../utils/decimal";
+import { recordMovements } from "./inventory.service";
 
 const MAX_PRISMA_INT = 2_147_483_647;
 
@@ -31,7 +30,7 @@ export const createSale = async (
       }).first();
       if (!store) throw new AppError("Store not found", 404);
 
-      if (data.customerId) {
+      if (!held && data.customerId) {
         const customer = await tx.orm.public.Customer.where({
           id: data.customerId,
           tenantId,
@@ -131,26 +130,6 @@ export const createSale = async (
         throw new AppError("Non-credit payments must pay the full total", 400);
       }
 
-      const balances = new Map<string, { id: string; onHand: string }>();
-      for (const line of lines) {
-        if (!line.product.trackStock) continue;
-        const balance = await tx.orm.public.InventoryBalance.where({
-          tenantId,
-          storeId: store.id,
-          productId: line.product.id,
-        }).first();
-        if (
-          !balance ||
-          toMilli(balance.onHand) < toMilli(line.quantity)
-        ) {
-          throw new AppError(
-            `Insufficient stock for ${line.product.name}`,
-            409,
-          );
-        }
-        balances.set(line.product.id, balance);
-      }
-
       const sale = await createSaleRecord(tx, {
         tenantId,
         storeId: store.id,
@@ -164,9 +143,71 @@ export const createSale = async (
         amountPaid: data.amountPaid,
         notes: data.notes ?? null,
       });
+      await tx.orm.public.AuditLog.create({
+        tenantId,
+        storeId: store.id,
+        userId: cashierId,
+        deviceId: null,
+        action: held ? "sale.held" : "sale.created",
+        entityType: "Sale",
+        entityId: sale.id,
+        metadata: {
+          total,
+          amountPaid: data.amountPaid,
+          discount: data.discount,
+          paymentMethod: data.paymentMethod,
+          customerId: data.customerId ?? null,
+        },
+        ipAddress: null,
+      });
+      if (data.customerId) {
+        await tx.orm.public.CustomerLedgerEntry.create({
+          tenantId,
+          storeId: store.id,
+          customerId: data.customerId,
+          actorId: cashierId,
+          amount: total,
+          sourceType: "SALE",
+          sourceId: sale.id,
+          clientRef: `sale:${sale.id}:charge`,
+          note: "Sale charge",
+        });
+        if (data.amountPaid > 0) {
+          await tx.orm.public.CustomerLedgerEntry.create({
+            tenantId,
+            storeId: store.id,
+            customerId: data.customerId,
+            actorId: cashierId,
+            amount: -data.amountPaid,
+            sourceType: "SALE_PAYMENT",
+            sourceId: sale.id,
+            clientRef: `sale:${sale.id}:initial-payment`,
+            note: "Payment at sale",
+          });
+        }
+      }
+      if (!held && data.paymentMethod === "CASH" && data.amountPaid > 0) {
+        await tx.orm.public.CashTransaction.create({
+          tenantId,
+          storeId: store.id,
+          actorId: cashierId,
+          amount: data.amountPaid,
+          method: "CASH",
+          sourceType: "SALE",
+          sourceId: sale.id,
+          idempotencyKey: `sale:${sale.id}:cash-receipt`,
+          note: "Cash received at sale",
+        });
+      }
       if (held) {
         await tx.orm.public.Sale.whereUnique({ id: sale.id }).update({ status: "HELD" });
       }
+
+      const stockMovements = new Map<string, {
+        productId: string;
+        productName: string;
+        quantity: bigint;
+      }>();
 
       for (const line of lines) {
         await createSaleLineRecord(tx, {
@@ -185,22 +226,35 @@ export const createSale = async (
         });
 
         if (line.product.trackStock && !held) {
-          const balance = balances.get(line.product.id)!;
-          await decrementInventoryForSale(tx, {
-            balanceId: balance.id,
-            tenantId,
-            onHand: balance.onHand,
-            quantity: line.quantity,
-          });
-          await createSaleStockEntry(tx, {
-            tenantId,
-            storeId: store.id,
+          const movement = stockMovements.get(line.product.id) ?? {
             productId: line.product.id,
-            actorId: cashierId,
-            saleId: sale.id,
-            quantity: line.quantity,
-          });
+            productName: line.product.name,
+            quantity: 0n,
+          };
+          movement.quantity += toMilli(line.quantity);
+          stockMovements.set(line.product.id, movement);
         }
+      }
+
+      // Aggregate repeated product lines and lock products in a stable order.
+      // Inventory movements share the same balance and ledger update path as
+      // receiving and adjustments.
+      if (stockMovements.size > 0) {
+        await recordMovements(
+          [...stockMovements.values()]
+            .sort((a, b) => a.productId.localeCompare(b.productId))
+            .map((movement) => ({
+              storeId: store.id,
+              productId: movement.productId,
+              quantityDelta: fromMilli(-movement.quantity),
+              reason: "SALE" as const,
+              saleId: sale.id,
+              label: movement.productName,
+            })),
+          tenantId,
+          cashierId,
+          tx,
+        );
       }
 
       return {

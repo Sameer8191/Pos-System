@@ -7,6 +7,7 @@ import {
   findInvoiceSequence,
 } from "../repositories/counter.repo";
 import AppError from "../utils/error";
+import { getFinancialYear as getFinancialYearInTimezone } from "../lib/date";
 
 const dbErrorCode = (error: unknown) => {
   const value = error as { code?: unknown; cause?: { code?: unknown } } | null;
@@ -15,12 +16,10 @@ const dbErrorCode = (error: unknown) => {
 };
 
 /** India financial year (April through March), in YYYY-YY format. */
-export const getFinancialYear = (date = new Date()) => {
-  const indiaDate = new Date(date.getTime() + 330 * 60_000);
-  const year = indiaDate.getUTCFullYear();
-  const startYear = indiaDate.getUTCMonth() >= 3 ? year : year - 1;
-  return `${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`;
-};
+export const getFinancialYear = (
+  date = new Date(),
+  timeZone = "Asia/Kolkata",
+) => getFinancialYearInTimezone(date, timeZone);
 
 /** Atomically reserve the next invoice number for a terminal and financial year. */
 export const createInvoiceNumber = async (
@@ -45,14 +44,14 @@ export const createInvoiceNumber = async (
   }).first();
   if (!store) throw new AppError("Store not found", 404);
 
-  const financialYear = getFinancialYear(date);
+  const financialYear = getFinancialYear(date, store.timezone);
   let number: number | undefined;
   for (let attempt = 0; attempt < 4 && number === undefined; attempt++) {
     try {
       number = await db.transaction(async (tx) => {
         const sequence = await findInvoiceSequence(terminalId, financialYear, tx);
         if (!sequence) {
-          await createInvoiceSequence(terminalId, financialYear, tx);
+          await createInvoiceSequence(terminalId, storeId, tenantId, financialYear, tx);
           return 1;
         }
         const next = sequence.lastNumber + 1;
