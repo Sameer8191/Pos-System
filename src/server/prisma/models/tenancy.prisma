@@ -21,6 +21,8 @@ model Tenant {
   sales       Sale[]
   inventoryBalances InventoryBalance[]
   stockLedger StockLedger[]
+  customerLedgerEntries CustomerLedgerEntry[]
+  cashTransactions CashTransaction[]
 }
 
 model Store {
@@ -48,6 +50,7 @@ model Store {
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
 
   terminals   Terminal[]
+  invoiceSequences InvoiceSequence[]
   devices     Device[]
   users       UserStore[]
   invitations InvitationStore[]
@@ -56,6 +59,8 @@ model Store {
   sales         Sale[]
   inventoryBalances InventoryBalance[]
   stockLedger   StockLedger[]
+  customerLedgerEntries CustomerLedgerEntry[]
+  cashTransactions CashTransaction[]
 
   @@unique([tenantId, code])
   // Target for composite FKs so children can't point at another tenant's store.
@@ -93,7 +98,10 @@ model InvoiceSequence {
   updatedAt     temporal.UpdatedAt
 
   terminalId String
-  terminal   Terminal @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+  storeId    String
+  tenantId   String
+  terminal   Terminal @relation(fields: [terminalId, storeId], references: [id, storeId], onDelete: Restrict)
+  store      Store    @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
 
   @@unique([terminalId, financialYear])
 }

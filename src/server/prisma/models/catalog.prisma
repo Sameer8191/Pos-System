@@ -123,6 +123,7 @@ model Customer {
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
 
   sales Sale[]
+  ledgerEntries CustomerLedgerEntry[]
 
   @@unique([id, tenantId])
   @@index([tenantId, name])

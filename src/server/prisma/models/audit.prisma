@@ -9,6 +9,9 @@ model AuditLog {
   action     String   // e.g. "sale.void", "stock.adjust", "user.role_changed"
   entityType String   // e.g. "Sale", "Product", "User"
   entityId   String?
+  // Optional request idempotency key. The unique scope below lets financial
+  // workflows enforce retries at the database boundary.
+  idempotencyKey String?
   metadata   Json?    // before/after values, reason, etc.
   ipAddress  String?
   createdAt  DateTime @default(now())
@@ -29,4 +32,52 @@ model AuditLog {
   @@index([tenantId, entityType, entityId])
   @@index([userId])
   @@index([storeId])
+  @@unique([tenantId, storeId, action, idempotencyKey])
+}
+
+// Customer receivables are an append-only paise ledger. Positive amounts
+// increase what the customer owes; negative amounts record payments/credits.
+model CustomerLedgerEntry {
+  id          String   @id @onCreate(cuid(2))
+  amount      Int
+  sourceType  String
+  sourceId    String
+  clientRef   String
+  note        String?
+  createdAt   DateTime @default(now())
+
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId   String
+  store     Store    @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  customerId String
+  customer  Customer @relation(fields: [customerId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  actorId   String
+  actor     User     @relation(fields: [actorId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([tenantId, clientRef])
+  @@index([tenantId, storeId, customerId, createdAt], map: "cust_ledger_scope_time_idx")
+}
+
+// Signed cash movements, in paise. Positive is cash received, negative is
+// cash paid out. Source references make financial reversals auditable.
+model CashTransaction {
+  id             String     @id @onCreate(cuid(2))
+  amount         Int
+  method         PaymentMode
+  sourceType     String
+  sourceId       String
+  idempotencyKey String
+  note           String?
+  createdAt      DateTime   @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId  String
+  store    Store  @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  actorId  String
+  actor    User   @relation(fields: [actorId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, storeId, createdAt])
 }

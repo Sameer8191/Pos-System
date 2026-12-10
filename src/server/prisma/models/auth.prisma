@@ -3,6 +3,9 @@
 model User {
   id                  String     @id @onCreate(cuid(2))
   name                String
+  // Retained for compatibility with the existing database column. New auth
+  // flows use email; keeping the nullable legacy field avoids dropping data.
+  username            String?
 
   // Always lowercase + trim in the app before writing (or switch to citext).
   // Globally unique on purpose: one account belongs to exactly one tenant.
@@ -36,6 +39,8 @@ model User {
   auditLogs           AuditLog[]
   sales               Sale[]
   stockEntries        StockLedger[]
+  customerLedgerEntries CustomerLedgerEntry[]
+  cashTransactions    CashTransaction[]
 
   // Target for composite FKs so child rows can't point at another tenant's user.
   @@unique([id, tenantId])
