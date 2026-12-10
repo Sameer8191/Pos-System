@@ -27,7 +27,7 @@ export const removeGst = (grossPaise: number, gstRateBps: number) => {
 export const splitGst = (amountPaise: number, gstRateBps: number) => {
   const totalGst = calculateGst(amountPaise, gstRateBps);
 
-  const cgst = roundMoney(totalGst / 2);
+  const cgst = Math.floor(totalGst / 2);
   const sgst = roundMoney(totalGst - cgst);
 
   return { cgst, sgst };

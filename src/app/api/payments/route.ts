@@ -49,6 +49,7 @@ export const POST = async (request: NextRequest) => {
       parsed.data,
       user.organizationId,
       parsed.data.storeId,
+      user.userId,
     );
     return NextResponse.json(
       { success: true, message: "Payment recorded", data: payment },

@@ -9,6 +9,7 @@ vi.mock("@/src/server/prisma/db", () => ({
 
 import { db } from "@/src/server/prisma/db";
 import { GET } from "@/src/app/api/health/route";
+import { logger } from "@/src/server/utils/logger";
 
 describe("GET /api/health", () => {
   beforeEach(() => vi.resetAllMocks());
@@ -26,7 +27,7 @@ describe("GET /api/health", () => {
 
   it("reports an unavailable database when the query fails", async () => {
     vi.mocked(db.query).mockRejectedValue(new Error("database down"));
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(logger, "error").mockImplementation(() => logger);
     const response = await GET();
 
     expect(response.status).toBe(503);

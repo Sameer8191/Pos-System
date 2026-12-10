@@ -19,9 +19,25 @@ const session = {
   sessionId: "session-1",
 };
 
+const guardMocks = vi.hoisted(() => ({ tenantFirst: vi.fn() }));
+vi.mock("../../../../server/prisma/db", () => ({
+  db: {
+    orm: {
+      public: {
+        Tenant: { whereUnique: vi.fn(() => ({ first: guardMocks.tenantFirst })) },
+      },
+    },
+  },
+}));
+
 describe("authentication guards", () => {
   beforeEach(() => {
     vi.mocked(getSession).mockReset();
+    guardMocks.tenantFirst.mockResolvedValue({
+      id: "tenant-1",
+      isActive: true,
+      deletedAt: null,
+    });
   });
 
   it("returns an authenticated session and rejects missing sessions", async () => {

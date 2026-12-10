@@ -34,6 +34,7 @@ describe("rate limiting middleware", () => {
   });
 
   it("does not trust forwarded IP headers without trusted proxy configuration", async () => {
+    vi.stubEnv("NODE_ENV", "production");
     limiterMocks.consume.mockResolvedValue(undefined);
     const request = new NextRequest("https://pos.example/api", {
       headers: { "x-forwarded-for": " 203.0.113.8, 10.0.0.2" },
@@ -53,7 +54,7 @@ describe("rate limiting middleware", () => {
     });
 
     await expect(rateLimiting(request)).resolves.toBeNull();
-    expect(limiterMocks.consume).toHaveBeenCalledWith("203.0.113.8");
+    expect(limiterMocks.consume).toHaveBeenCalledWith("198.51.100.99");
   });
 
   it("returns 429 for rate-limiter blocks and 503 for backend errors", async () => {

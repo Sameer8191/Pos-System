@@ -38,6 +38,7 @@ import {
 const user = {
   id: "user-1",
   name: "Alex",
+  username: null,
   email: "alex@example.com",
   passwordHash: "hashed",
   createdAt: new Date("2025-01-01T00:00:00Z"),

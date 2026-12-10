@@ -80,6 +80,7 @@ describe("session lookup", () => {
     sessionMocks.first.mockResolvedValue({
       id: "session-1",
       userId: "user-1",
+      tenantId: "tenant-1",
       expiresAt: new Date(Date.now() + 60_000),
       createdAt: new Date(),
     });
