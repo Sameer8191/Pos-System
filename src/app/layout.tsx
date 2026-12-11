@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "POS System",
-  description: "Store operations and point of sale",
+  title: "POS System — In Development",
+  description: "I’m building the POS system. The product page will be ready soon.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
