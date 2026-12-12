@@ -37,8 +37,8 @@ import {
 import type {
   CreateProductInput,
   UpdateProductInput,
-} from "../validators/product.schema";
-import type { ProductImportInput } from "../validators/product-import.schema";
+} from "../validators/catalog/product.schema";
+import type { ProductImportInput } from "../validators/catalog/product-import.schema";
 
 import AppError from "../utils/error";
 import { ImportValidationError } from "../utils/import-error";

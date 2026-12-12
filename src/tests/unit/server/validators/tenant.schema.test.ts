@@ -4,7 +4,7 @@ import {
   tenantIdSchema,
   tenantSlugSchema,
   updateTenantSchema,
-} from "../../../../server/validators/tenant.schema";
+} from "../../../../server/validators/core/tenant.schema";
 
 describe("tenant schemas", () => {
   it("trims valid tenant names and slugs", () => {

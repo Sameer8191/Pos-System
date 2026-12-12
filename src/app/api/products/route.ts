@@ -9,7 +9,7 @@ import {
 import {
   createProductSchema,
   productListQuerySchema,
-} from "@/src/server/validators/product.schema";
+} from "@/src/server/validators/catalog/product.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 export const GET = async (request: NextRequest) => {

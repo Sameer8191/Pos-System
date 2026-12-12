@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stockAdjustmentSchema } from "../../../../server/validators/stock.schema";
+import { stockAdjustmentSchema } from "../../../../server/validators/inventory/stock.schema";
 
 describe("stock adjustment schema", () => {
   it("accepts a decimal manual adjustment with an audit note", () => {

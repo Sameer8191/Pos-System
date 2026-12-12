@@ -24,7 +24,7 @@ import type {
   CreateUserInput,
   UpdateUserInput,
   UpdateUserStoresInput,
-} from "../validators/user.schema";
+} from "../validators/core/user.schema";
 
 import { getTenantById } from "./tenant.service";
 

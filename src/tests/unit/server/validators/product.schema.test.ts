@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createProductSchema,
   updateProductSchema,
-} from "../../../../server/validators/product.schema";
+} from "../../../../server/validators/catalog/product.schema";
 
 describe("product schemas", () => {
   const validProduct = {

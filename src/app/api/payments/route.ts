@@ -5,7 +5,7 @@ import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { rateLimiting } from "@/src/server/middleware/rate-limit";
 import { createPayment, getPaymentsBySaleId } from "@/src/server/services/payment.service";
-import { createPaymentSchema } from "@/src/server/validators/payment.schema";
+import { createPaymentSchema } from "@/src/server/validators/sales/payment.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 const listQuerySchema = z.strictObject({

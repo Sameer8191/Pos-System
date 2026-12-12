@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createReturnSchema } from "../../../../server/validators/return.schema";
-import { createSaleSchema } from "../../../../server/validators/sale.schema";
+import { createReturnSchema } from "../../../../server/validators/sales/return.schema";
+import { createSaleSchema } from "../../../../server/validators/sales/sale.schema";
 
 describe("sale schema", () => {
   const validSale = {

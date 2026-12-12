@@ -16,7 +16,7 @@ import AppError from "../utils/error";
 import type {
   CreateUnitInput,
   UpdateUnitInput,
-} from "../validators/unit.schema";
+} from "../validators/catalog/unit.schema";
 
 export const getUnitsByTenantId = (tenantId: string) =>
   findUnitsByTenantId(tenantId);

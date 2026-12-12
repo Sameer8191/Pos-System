@@ -1,7 +1,7 @@
 import "server-only";
 
 import { db, type DbClient } from "../prisma/db";
-import type { StoreInput, UpdateStoreInput } from "../validators/store.schema";
+import type { StoreInput, UpdateStoreInput } from "../validators/core/store.schema";
 // Store scoped to a tenant. Uses the same [id, tenantId] unique key that the
 // other models' foreign keys point at.
 export const findStoreByIdForTenant = async (id: string, tenantId: string) => {

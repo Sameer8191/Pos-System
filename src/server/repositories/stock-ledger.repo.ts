@@ -2,7 +2,7 @@ import "server-only";
 
 import { db, type DbClient } from "../prisma/db";
 import type { Tx } from "../prisma/db";
-import type { LedgerReason } from "../validators/inventory.schema";
+import type { LedgerReason } from "../validators/inventory/inventory.schema";
 
 export const createLedgerEntry = async (
   data: {

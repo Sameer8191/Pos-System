@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Tx } from "../prisma/db";
-import type { CreateSaleInput } from "../validators/sale.schema";
+import type { CreateSaleInput } from "../validators/sales/sale.schema";
 
 type SaleRecordInput = {
   tenantId: string;

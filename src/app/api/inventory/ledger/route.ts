@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requirePermission, requireStorePermission } from "@/src/server/auth/guard";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { getLedger } from "@/src/server/services/inventory.service";
-import { stockLedgerQuerySchema } from "@/src/server/validators/inventory.schema";
+import { stockLedgerQuerySchema } from "@/src/server/validators/inventory/inventory.schema";
 
 export const GET = async (request: NextRequest) => {
   try {

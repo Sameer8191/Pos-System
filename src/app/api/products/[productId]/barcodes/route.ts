@@ -6,7 +6,7 @@ import {
   addProductBarcode,
   getProductBarcodes,
 } from "@/src/server/services/product.service";
-import { addBarcodeSchema } from "@/src/server/validators/product.schema";
+import { addBarcodeSchema } from "@/src/server/validators/catalog/product.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 
 type Context = { params: Promise<{ productId: string }> };

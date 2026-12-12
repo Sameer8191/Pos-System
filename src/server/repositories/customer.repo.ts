@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "../prisma/db";
 import { or } from "@prisma/orm-postgres/orm-client";
-import type { CreateCustomerInput } from "../validators/customer.schema";
+import type { CreateCustomerInput } from "../validators/sales/customer.schema";
 
 export const findCustomersByTenant = async (tenantId: string, search?: string) => {
   let query = db.orm.public.Customer.where({ tenantId, deletedAt: null });

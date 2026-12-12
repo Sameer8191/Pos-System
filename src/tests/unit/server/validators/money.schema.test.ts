@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paiseSchema, positivePaiseSchema } from "../../../../server/validators/money.schema";
+import { paiseSchema, positivePaiseSchema } from "../../../../server/validators/common/money.schema";
 
 describe("paise schemas", () => {
   it("accepts values representable by Prisma Int", () => {

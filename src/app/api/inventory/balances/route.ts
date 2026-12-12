@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { getBalances } from "@/src/server/services/inventory.service";
-import { inventoryBalanceQuerySchema } from "@/src/server/validators/inventory.schema";
+import { inventoryBalanceQuerySchema } from "@/src/server/validators/inventory/inventory.schema";
 
 export const GET = async (request: NextRequest) => {
   try {

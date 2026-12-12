@@ -3,7 +3,7 @@ import { requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { createTaxRate, getTaxRatesByTenantId } from "@/src/server/services/tax-rate.service";
-import { createTaxRateSchema } from "@/src/server/validators/tax-rate.schema";
+import { createTaxRateSchema } from "@/src/server/validators/catalog/tax-rate.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 export const GET = async () => {

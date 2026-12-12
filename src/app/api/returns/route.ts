@@ -6,7 +6,7 @@ import { errorHandler } from "@/src/server/middleware/error-handler";
 import { rateLimiting } from "@/src/server/middleware/rate-limit";
 import { returnSaleItems } from "@/src/server/services/sale-workflow.service";
 import { db } from "@/src/server/prisma/db";
-import { createReturnSchema } from "@/src/server/validators/return.schema";
+import { createReturnSchema } from "@/src/server/validators/sales/return.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 const bodySchema = createReturnSchema.extend({ storeId: z.cuid2() });

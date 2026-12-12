@@ -3,7 +3,7 @@ import { requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { deleteUnit, getUnit, updateUnit } from "@/src/server/services/unit.service";
-import { updateUnitSchema } from "@/src/server/validators/unit.schema";
+import { updateUnitSchema } from "@/src/server/validators/catalog/unit.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 
 type RouteContext = { params: Promise<{ id: string }> };

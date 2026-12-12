@@ -8,7 +8,7 @@ import {
   getUserById,
   updateUser,
 } from "@/src/server/services/user.service";
-import { updateUserSchema } from "@/src/server/validators/user.schema";
+import { updateUserSchema } from "@/src/server/validators/core/user.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 
 type RouteContext = { params: Promise<{ id: string }> };

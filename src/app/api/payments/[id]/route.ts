@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { getPayment } from "@/src/server/services/payment.service";
-import { paymentIdSchema } from "@/src/server/validators/payment.schema";
+import { paymentIdSchema } from "@/src/server/validators/sales/payment.schema";
 
 type Context = { params: Promise<{ id: string }> };
 const storeQuerySchema = z.strictObject({ storeId: z.cuid2() });

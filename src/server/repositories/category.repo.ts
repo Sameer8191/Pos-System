@@ -5,7 +5,7 @@ import { db } from "../prisma/db";
 import type {
   CreateCategoryInput,
   UpdateCategoryInput,
-} from "../validators/category.schema";
+} from "../validators/catalog/category.schema";
 
 // Find category by ID within a tenant
 export const findCategoriesByTenantId = async (tenantId: string) => {

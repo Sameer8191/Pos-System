@@ -2,7 +2,7 @@ import "server-only";
 import { db, type Tx } from "../prisma/db";
 import AppError from "../utils/error";
 import { fromMilli, hasFraction, toMilli } from "../utils/decimal";
-import type { CreateReturnInput } from "../validators/return.schema";
+import type { CreateReturnInput } from "../validators/sales/return.schema";
 
 const restoreStock = async (
   tx: Tx,

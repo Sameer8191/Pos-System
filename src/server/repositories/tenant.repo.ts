@@ -3,7 +3,7 @@ import { db } from "../prisma/db";
 import type {
   TenantInput,
   UpdateTenantInput,
-} from "../validators/tenant.schema";
+} from "../validators/core/tenant.schema";
 
 export const findTenantById = async (id: string) => {
   return db.orm.public.Tenant.whereUnique({ id }).first();

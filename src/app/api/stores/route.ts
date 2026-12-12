@@ -7,7 +7,7 @@ import {
   createStore,
   getStoresByTenantId,
 } from "@/src/server/services/store.service";
-import { createStoreSchema } from "@/src/server/validators/store.schema";
+import { createStoreSchema } from "@/src/server/validators/core/store.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 export const GET = async () => {

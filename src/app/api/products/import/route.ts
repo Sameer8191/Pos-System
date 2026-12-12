@@ -4,7 +4,7 @@ import { requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { importProducts } from "@/src/server/services/product.service";
-import { productImportSchema } from "@/src/server/validators/product-import.schema";
+import { productImportSchema } from "@/src/server/validators/catalog/product-import.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 export const POST = async (request: NextRequest) => {

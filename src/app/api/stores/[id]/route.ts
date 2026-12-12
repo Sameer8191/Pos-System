@@ -8,7 +8,7 @@ import {
   getStoreById,
   updateStore,
 } from "@/src/server/services/store.service";
-import { updateStoreSchema } from "@/src/server/validators/store.schema";
+import { updateStoreSchema } from "@/src/server/validators/core/store.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 
 type RouteContext = { params: Promise<{ id: string }> };

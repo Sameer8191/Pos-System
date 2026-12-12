@@ -3,7 +3,7 @@ import {
   nonNegativeQuantitySchema,
   positiveQuantitySchema,
   signedQuantitySchema,
-} from "../../../../server/validators/quantity.schema";
+} from "../../../../server/validators/common/quantity.schema";
 
 describe("shared quantity schemas", () => {
   it("accepts decimal quantities and exact zero/nonzero boundaries", () => {

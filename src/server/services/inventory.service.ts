@@ -33,7 +33,7 @@ import type {
   StockCountInput,
   StockLedgerQuery,
   UpdateReorderLevelInput,
-} from "../validators/inventory.schema";
+} from "../validators/inventory/inventory.schema";
 
 import AppError from "../utils/error";
 import { withDbErrors } from "../utils/prisma-error";

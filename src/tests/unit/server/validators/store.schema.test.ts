@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { updateStoreSchema } from "../../../../server/validators/store.schema";
+import { updateStoreSchema } from "../../../../server/validators/core/store.schema";
 
 describe("store update schema", () => {
   it("allows nullable model fields to be cleared explicitly", () => {

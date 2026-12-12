@@ -3,7 +3,7 @@ import { requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { deleteCategory, getCategory, updateCategory } from "@/src/server/services/category.service";
-import { updateCategorySchema } from "@/src/server/validators/category.schema";
+import { updateCategorySchema } from "@/src/server/validators/catalog/category.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 
 type RouteContext = { params: Promise<{ id: string }> };

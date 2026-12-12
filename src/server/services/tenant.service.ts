@@ -13,7 +13,7 @@ import {
 import type {
   TenantInput,
   UpdateTenantInput,
-} from "../validators/tenant.schema";
+} from "../validators/core/tenant.schema";
 
 const RESERVED_TENANT_SLUGS = [
   "admin",

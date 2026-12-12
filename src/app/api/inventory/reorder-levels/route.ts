@@ -3,7 +3,7 @@ import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { updateReorderLevel } from "@/src/server/services/inventory.service";
-import { updateReorderLevelSchema } from "@/src/server/validators/inventory.schema";
+import { updateReorderLevelSchema } from "@/src/server/validators/inventory/inventory.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 export const PUT = async (request: NextRequest) => {

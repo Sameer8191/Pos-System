@@ -1,0 +1,1088 @@
+#!/usr/bin/env -S node
+import type { Contract as Start } from '../../snapshots/4e09b96541882b0929d4792b12849667da993fa89c2dbdddbbddd11a6512517b/contract';
+import startContract from '../../snapshots/4e09b96541882b0929d4792b12849667da993fa89c2dbdddbbddd11a6512517b/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/c5a778ea7388617666bd5fec18d52cb3ed97dff875eb636bf0a9a2e24f8226b8/contract';
+import endContract from '../../snapshots/c5a778ea7388617666bd5fec18d52cb3ed97dff875eb636bf0a9a2e24f8226b8/contract.json' with { type: 'json' };
+import {
+  Migration,
+  MigrationCLI,
+  checkExpression,
+  col,
+  fn,
+  lit,
+  primaryKey,
+  sql,
+} from '@prisma/orm-postgres/migration';
+
+export default class M extends Migration<Start, End> {
+  override readonly startContractJson = startContract;
+  override readonly endContractJson = endContract;
+
+  override get operations() {
+    return [
+      this.dropConstraint({
+        schema: 'public',
+        table: 'AuditLog',
+        constraint: 'AuditLog_deviceId_fkey',
+        kind: 'foreignKey',
+      }),
+      this.dropConstraint({
+        schema: 'public',
+        table: 'AuditLog',
+        constraint: 'AuditLog_storeId_fkey',
+        kind: 'foreignKey',
+      }),
+      this.dropConstraint({
+        schema: 'public',
+        table: 'AuditLog',
+        constraint: 'AuditLog_userId_fkey',
+        kind: 'foreignKey',
+      }),
+      this.dropConstraint({
+        schema: 'public',
+        table: 'Payment',
+        constraint: 'Payment_saleId_tenantId_fkey',
+        kind: 'foreignKey',
+      }),
+      this.dropIndex({
+        schema: 'public',
+        table: 'AuditLog',
+        index: 'AuditLog_deviceId_idx_a7d461e8',
+      }),
+      this.dropIndex({
+        schema: 'public',
+        table: 'Payment',
+        index: 'Payment_saleId_tenantId_idx_ebba7b76',
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'Expense',
+        columns: [
+          col('amount', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
+          col('category', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('createdAt', 'timestamptz(3)', {
+            notNull: true,
+            default: fn(sql`now()`),
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('createdById', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('description', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('method', 'text', {
+            notNull: true,
+            default: lit('CASH'),
+            codecRef: { codecId: 'pg/text@1' },
+          }),
+          col('notes', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('reference', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('spentAt', 'timestamptz(3)', {
+            notNull: true,
+            default: fn(sql`now()`),
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('storeId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('tenantId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+        ],
+        constraints: [
+          primaryKey(['id']),
+          checkExpression(
+            'Expense_method_check_ede62451',
+            sql`"method" IN ('CASH', 'CARD', 'UPI', 'CREDIT', 'WALLET', 'OTHER')`,
+          ),
+        ],
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'GoodsReceipt',
+        columns: [
+          col('createdAt', 'timestamptz(3)', {
+            notNull: true,
+            default: fn(sql`now()`),
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('notes', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('purchaseId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('receivedAt', 'timestamptz(3)', {
+            notNull: true,
+            default: fn(sql`now()`),
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('reference', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('tenantId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+        ],
+        constraints: [primaryKey(['id'])],
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'GoodsReceiptLine',
+        columns: [
+          col('acceptedQuantity', 'numeric(14,3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/numeric@1', typeParams: { precision: 14, scale: 3 } },
+          }),
+          col('goodsReceiptId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('purchaseId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('purchaseLineId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('quantity', 'numeric(14,3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/numeric@1', typeParams: { precision: 14, scale: 3 } },
+          }),
+          col('rejectedQuantity', 'numeric(14,3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/numeric@1', typeParams: { precision: 14, scale: 3 } },
+          }),
+          col('tenantId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+        ],
+        constraints: [primaryKey(['id'])],
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'Purchase',
+        columns: [
+          col('amountPaid', 'int4', {
+            notNull: true,
+            default: lit(0),
+            codecRef: { codecId: 'pg/int4@1' },
+          }),
+          col('createdAt', 'timestamptz(3)', {
+            notNull: true,
+            default: fn(sql`now()`),
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('createdById', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('discount', 'int4', {
+            notNull: true,
+            default: lit(0),
+            codecRef: { codecId: 'pg/int4@1' },
+          }),
+          col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('notes', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('receivedAt', 'timestamptz(3)', {
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('reference', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('status', 'text', {
+            notNull: true,
+            default: lit('DRAFT'),
+            codecRef: { codecId: 'pg/text@1' },
+          }),
+          col('storeId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('subtotal', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
+          col('supplierId', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('taxTotal', 'int4', {
+            notNull: true,
+            default: lit(0),
+            codecRef: { codecId: 'pg/int4@1' },
+          }),
+          col('tenantId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('total', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
+          col('updatedAt', 'timestamptz(3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+        ],
+        constraints: [
+          primaryKey(['id']),
+          checkExpression(
+            'Purchase_status_check_9ba9ba92',
+            sql`"status" IN ('DRAFT', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CANCELLED')`,
+          ),
+        ],
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'PurchaseLine',
+        columns: [
+          col('discountAmount', 'int4', {
+            notNull: true,
+            default: lit(0),
+            codecRef: { codecId: 'pg/int4@1' },
+          }),
+          col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('lineTotal', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
+          col('productId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('productName', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('purchaseId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('quantity', 'numeric(14,3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/numeric@1', typeParams: { precision: 14, scale: 3 } },
+          }),
+          col('receivedQuantity', 'numeric(14,3)', {
+            notNull: true,
+            default: lit('0.000'),
+            codecRef: { codecId: 'pg/numeric@1', typeParams: { precision: 14, scale: 3 } },
+          }),
+          col('sku', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('taxAmount', 'int4', {
+            notNull: true,
+            default: lit(0),
+            codecRef: { codecId: 'pg/int4@1' },
+          }),
+          col('taxRateBps', 'int4', {
+            notNull: true,
+            default: lit(0),
+            codecRef: { codecId: 'pg/int4@1' },
+          }),
+          col('tenantId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('unitCost', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
+        ],
+        constraints: [primaryKey(['id'])],
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'PurchaseReturn',
+        columns: [
+          col('createdAt', 'timestamptz(3)', {
+            notNull: true,
+            default: fn(sql`now()`),
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('purchaseId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('reason', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('reference', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('tenantId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('total', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
+        ],
+        constraints: [primaryKey(['id'])],
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'PurchaseReturnLine',
+        columns: [
+          col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('lineTotal', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
+          col('purchaseId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('purchaseLineId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('purchaseReturnId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('quantity', 'numeric(14,3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/numeric@1', typeParams: { precision: 14, scale: 3 } },
+          }),
+          col('taxAmount', 'int4', {
+            notNull: true,
+            default: lit(0),
+            codecRef: { codecId: 'pg/int4@1' },
+          }),
+          col('tenantId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('unitCost', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
+        ],
+        constraints: [primaryKey(['id'])],
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'Shift',
+        columns: [
+          col('closedAt', 'timestamptz(3)', {
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('closedById', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('closingCash', 'int4', { codecRef: { codecId: 'pg/int4@1' } }),
+          col('expectedCash', 'int4', { codecRef: { codecId: 'pg/int4@1' } }),
+          col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('notes', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('openedAt', 'timestamptz(3)', {
+            notNull: true,
+            default: fn(sql`now()`),
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('openedById', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('openingCash', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
+          col('status', 'text', {
+            notNull: true,
+            default: lit('OPEN'),
+            codecRef: { codecId: 'pg/text@1' },
+          }),
+          col('storeId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('tenantId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+        ],
+        constraints: [
+          primaryKey(['id']),
+          checkExpression('Shift_status_check_32214e16', sql`"status" IN ('OPEN', 'CLOSED')`),
+        ],
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'StoreSetting',
+        columns: [
+          col('createdAt', 'timestamptz(3)', {
+            notNull: true,
+            default: fn(sql`now()`),
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('key', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('storeId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('tenantId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('updatedAt', 'timestamptz(3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('value', 'json', { notNull: true, codecRef: { codecId: 'pg/json@1' } }),
+        ],
+        constraints: [primaryKey(['id'])],
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'Supplier',
+        columns: [
+          col('address', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('createdAt', 'timestamptz(3)', {
+            notNull: true,
+            default: fn(sql`now()`),
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('deletedAt', 'timestamptz(3)', {
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('email', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('isActive', 'bool', {
+            notNull: true,
+            default: lit(true),
+            codecRef: { codecId: 'pg/bool@1' },
+          }),
+          col('name', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('notes', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('phone', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('tenantId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('updatedAt', 'timestamptz(3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+        ],
+        constraints: [primaryKey(['id'])],
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'TenantSetting',
+        columns: [
+          col('createdAt', 'timestamptz(3)', {
+            notNull: true,
+            default: fn(sql`now()`),
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('key', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('tenantId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('updatedAt', 'timestamptz(3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('value', 'json', { notNull: true, codecRef: { codecId: 'pg/json@1' } }),
+        ],
+        constraints: [primaryKey(['id'])],
+      }),
+      this.addColumn({
+        schema: 'public',
+        table: 'StockLedger',
+        column: col('goodsReceiptLineId', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+      }),
+      this.addColumn({
+        schema: 'public',
+        table: 'StockLedger',
+        column: col('purchaseReturnLineId', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'Expense',
+        constraint: 'Expense_id_tenantId_key',
+        columns: ['id', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'GoodsReceipt',
+        constraint: 'GoodsReceipt_id_purchaseId_tenantId_key',
+        columns: ['id', 'purchaseId', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'GoodsReceipt',
+        constraint: 'GoodsReceipt_id_tenantId_key',
+        columns: ['id', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'GoodsReceiptLine',
+        constraint: 'GoodsReceiptLine_id_tenantId_key',
+        columns: ['id', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'Purchase',
+        constraint: 'Purchase_id_tenantId_key',
+        columns: ['id', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'PurchaseLine',
+        constraint: 'PurchaseLine_id_tenantId_key',
+        columns: ['id', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'PurchaseLine',
+        constraint: 'PurchaseLine_id_purchaseId_tenantId_key',
+        columns: ['id', 'purchaseId', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'PurchaseReturn',
+        constraint: 'PurchaseReturn_id_purchaseId_tenantId_key',
+        columns: ['id', 'purchaseId', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'PurchaseReturn',
+        constraint: 'PurchaseReturn_id_tenantId_key',
+        columns: ['id', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'PurchaseReturnLine',
+        constraint: 'PurchaseReturnLine_id_tenantId_key',
+        columns: ['id', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'Sale',
+        constraint: 'Sale_id_tenantId_storeId_key',
+        columns: ['id', 'tenantId', 'storeId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'Shift',
+        constraint: 'Shift_id_tenantId_key',
+        columns: ['id', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'StoreSetting',
+        constraint: 'StoreSetting_storeId_key_key',
+        columns: ['storeId', 'key'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'Supplier',
+        constraint: 'Supplier_id_tenantId_key',
+        columns: ['id', 'tenantId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'TenantSetting',
+        constraint: 'TenantSetting_tenantId_key_key',
+        columns: ['tenantId', 'key'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'AuditLog',
+        index: 'AuditLog_deviceId_tenantId_idx_8795b573',
+        columns: ['deviceId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'AuditLog',
+        index: 'AuditLog_storeId_tenantId_idx_faf6d451',
+        columns: ['storeId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'AuditLog',
+        index: 'AuditLog_userId_tenantId_idx_92689a78',
+        columns: ['userId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Expense',
+        index: 'Expense_createdById_tenantId_idx_dbb9ce37',
+        columns: ['createdById', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Expense',
+        index: 'Expense_storeId_tenantId_idx_faf6d451',
+        columns: ['storeId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Expense',
+        index: 'Expense_tenantId_category_spentAt_idx_d1724138',
+        columns: ['tenantId', 'category', 'spentAt'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Expense',
+        index: 'Expense_tenantId_idx_c93ed4f1',
+        columns: ['tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Expense',
+        index: 'Expense_tenantId_storeId_spentAt_idx_e53e7f72',
+        columns: ['tenantId', 'storeId', 'spentAt'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'GoodsReceipt',
+        index: 'GoodsReceipt_purchaseId_tenantId_idx_4f21aabf',
+        columns: ['purchaseId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'GoodsReceipt',
+        index: 'GoodsReceipt_tenantId_purchaseId_receivedAt_idx_a347c4f0',
+        columns: ['tenantId', 'purchaseId', 'receivedAt'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'GoodsReceiptLine',
+        index: 'GoodsReceiptLine_goodsReceiptId_purchaseId_tenantId_id_850e4e18',
+        columns: ['goodsReceiptId', 'purchaseId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'GoodsReceiptLine',
+        index: 'GoodsReceiptLine_purchaseLineId_purchaseId_tenantId_id_17679e98',
+        columns: ['purchaseLineId', 'purchaseId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'GoodsReceiptLine',
+        index: 'GoodsReceiptLine_tenantId_goodsReceiptId_idx_1731424e',
+        columns: ['tenantId', 'goodsReceiptId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'GoodsReceiptLine',
+        index: 'GoodsReceiptLine_tenantId_purchaseLineId_idx_e9d1b913',
+        columns: ['tenantId', 'purchaseLineId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Payment',
+        index: 'Payment_saleId_tenantId_storeId_idx_41eea125',
+        columns: ['saleId', 'tenantId', 'storeId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Payment',
+        index: 'Payment_terminalId_storeId_idx_62b6cfc1',
+        columns: ['terminalId', 'storeId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Purchase',
+        index: 'Purchase_createdById_tenantId_idx_dbb9ce37',
+        columns: ['createdById', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Purchase',
+        index: 'Purchase_storeId_tenantId_idx_faf6d451',
+        columns: ['storeId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Purchase',
+        index: 'Purchase_supplierId_tenantId_idx_a0c65ade',
+        columns: ['supplierId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Purchase',
+        index: 'Purchase_tenantId_idx_c93ed4f1',
+        columns: ['tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Purchase',
+        index: 'Purchase_tenantId_storeId_createdAt_idx_720c885d',
+        columns: ['tenantId', 'storeId', 'createdAt'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Purchase',
+        index: 'Purchase_tenantId_supplierId_createdAt_idx_17b0f08c',
+        columns: ['tenantId', 'supplierId', 'createdAt'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'PurchaseLine',
+        index: 'PurchaseLine_productId_tenantId_idx_fb41e67f',
+        columns: ['productId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'PurchaseLine',
+        index: 'PurchaseLine_purchaseId_tenantId_idx_4f21aabf',
+        columns: ['purchaseId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'PurchaseLine',
+        index: 'PurchaseLine_tenantId_productId_idx_b55a019b',
+        columns: ['tenantId', 'productId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'PurchaseLine',
+        index: 'PurchaseLine_tenantId_purchaseId_idx_a20810a9',
+        columns: ['tenantId', 'purchaseId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'PurchaseReturn',
+        index: 'PurchaseReturn_purchaseId_tenantId_idx_4f21aabf',
+        columns: ['purchaseId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'PurchaseReturn',
+        index: 'PurchaseReturn_tenantId_purchaseId_createdAt_idx_b562c83d',
+        columns: ['tenantId', 'purchaseId', 'createdAt'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'PurchaseReturnLine',
+        index: 'PurchaseReturnLine_purchaseLineId_purchaseId_tenantId__17679e98',
+        columns: ['purchaseLineId', 'purchaseId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'PurchaseReturnLine',
+        index: 'PurchaseReturnLine_purchaseReturnId_purchaseId_tenantI_323f1fe3',
+        columns: ['purchaseReturnId', 'purchaseId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'PurchaseReturnLine',
+        index: 'PurchaseReturnLine_tenantId_purchaseLineId_idx_e9d1b913',
+        columns: ['tenantId', 'purchaseLineId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'PurchaseReturnLine',
+        index: 'PurchaseReturnLine_tenantId_purchaseReturnId_idx_451d0993',
+        columns: ['tenantId', 'purchaseReturnId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Shift',
+        index: 'Shift_closedById_tenantId_idx_322d34bc',
+        columns: ['closedById', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Shift',
+        index: 'Shift_openedById_tenantId_idx_d20b5eae',
+        columns: ['openedById', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Shift',
+        index: 'Shift_storeId_tenantId_idx_faf6d451',
+        columns: ['storeId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Shift',
+        index: 'Shift_tenantId_idx_c93ed4f1',
+        columns: ['tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Shift',
+        index: 'Shift_tenantId_openedById_openedAt_idx_9bdaf2aa',
+        columns: ['tenantId', 'openedById', 'openedAt'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Shift',
+        index: 'Shift_tenantId_storeId_openedAt_idx_84cb61e2',
+        columns: ['tenantId', 'storeId', 'openedAt'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'StockLedger',
+        index: 'StockLedger_goodsReceiptLineId_tenantId_idx_5746ec4e',
+        columns: ['goodsReceiptLineId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'StockLedger',
+        index: 'StockLedger_purchaseReturnLineId_tenantId_idx_6b0cf46a',
+        columns: ['purchaseReturnLineId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'StockLedger',
+        index: 'StockLedger_tenantId_goodsReceiptLineId_idx_54a95ff9',
+        columns: ['tenantId', 'goodsReceiptLineId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'StockLedger',
+        index: 'StockLedger_tenantId_purchaseReturnLineId_idx_c1ce4f51',
+        columns: ['tenantId', 'purchaseReturnLineId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'StoreSetting',
+        index: 'StoreSetting_storeId_tenantId_idx_faf6d451',
+        columns: ['storeId', 'tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'StoreSetting',
+        index: 'StoreSetting_tenantId_idx_c93ed4f1',
+        columns: ['tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'StoreSetting',
+        index: 'StoreSetting_tenantId_key_idx_fdd7fb98',
+        columns: ['tenantId', 'key'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Supplier',
+        index: 'Supplier_tenantId_idx_c93ed4f1',
+        columns: ['tenantId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Supplier',
+        index: 'Supplier_tenantId_name_idx_ff85d432',
+        columns: ['tenantId', 'name'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'TenantSetting',
+        index: 'TenantSetting_tenantId_idx_c93ed4f1',
+        columns: ['tenantId'],
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'AuditLog',
+        foreignKey: {
+          name: 'AuditLog_deviceId_tenantId_fkey',
+          columns: ['deviceId', 'tenantId'],
+          references: { schema: 'public', table: 'Device', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'AuditLog',
+        foreignKey: {
+          name: 'AuditLog_storeId_tenantId_fkey',
+          columns: ['storeId', 'tenantId'],
+          references: { schema: 'public', table: 'Store', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'AuditLog',
+        foreignKey: {
+          name: 'AuditLog_userId_tenantId_fkey',
+          columns: ['userId', 'tenantId'],
+          references: { schema: 'public', table: 'User', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Expense',
+        foreignKey: {
+          name: 'Expense_tenantId_fkey',
+          columns: ['tenantId'],
+          references: { schema: 'public', table: 'Tenant', columns: ['id'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Expense',
+        foreignKey: {
+          name: 'Expense_storeId_tenantId_fkey',
+          columns: ['storeId', 'tenantId'],
+          references: { schema: 'public', table: 'Store', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Expense',
+        foreignKey: {
+          name: 'Expense_createdById_tenantId_fkey',
+          columns: ['createdById', 'tenantId'],
+          references: { schema: 'public', table: 'User', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'GoodsReceipt',
+        foreignKey: {
+          name: 'GoodsReceipt_purchaseId_tenantId_fkey',
+          columns: ['purchaseId', 'tenantId'],
+          references: { schema: 'public', table: 'Purchase', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'GoodsReceiptLine',
+        foreignKey: {
+          name: 'GoodsReceiptLine_goodsReceiptId_purchaseId_tenantId_fkey',
+          columns: ['goodsReceiptId', 'purchaseId', 'tenantId'],
+          references: {
+            schema: 'public',
+            table: 'GoodsReceipt',
+            columns: ['id', 'purchaseId', 'tenantId'],
+          },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'GoodsReceiptLine',
+        foreignKey: {
+          name: 'GoodsReceiptLine_purchaseLineId_purchaseId_tenantId_fkey',
+          columns: ['purchaseLineId', 'purchaseId', 'tenantId'],
+          references: {
+            schema: 'public',
+            table: 'PurchaseLine',
+            columns: ['id', 'purchaseId', 'tenantId'],
+          },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Payment',
+        foreignKey: {
+          name: 'Payment_saleId_tenantId_storeId_fkey',
+          columns: ['saleId', 'tenantId', 'storeId'],
+          references: { schema: 'public', table: 'Sale', columns: ['id', 'tenantId', 'storeId'] },
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Payment',
+        foreignKey: {
+          name: 'Payment_terminalId_storeId_fkey',
+          columns: ['terminalId', 'storeId'],
+          references: { schema: 'public', table: 'Terminal', columns: ['id', 'storeId'] },
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Purchase',
+        foreignKey: {
+          name: 'Purchase_tenantId_fkey',
+          columns: ['tenantId'],
+          references: { schema: 'public', table: 'Tenant', columns: ['id'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Purchase',
+        foreignKey: {
+          name: 'Purchase_storeId_tenantId_fkey',
+          columns: ['storeId', 'tenantId'],
+          references: { schema: 'public', table: 'Store', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Purchase',
+        foreignKey: {
+          name: 'Purchase_supplierId_tenantId_fkey',
+          columns: ['supplierId', 'tenantId'],
+          references: { schema: 'public', table: 'Supplier', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Purchase',
+        foreignKey: {
+          name: 'Purchase_createdById_tenantId_fkey',
+          columns: ['createdById', 'tenantId'],
+          references: { schema: 'public', table: 'User', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'PurchaseLine',
+        foreignKey: {
+          name: 'PurchaseLine_purchaseId_tenantId_fkey',
+          columns: ['purchaseId', 'tenantId'],
+          references: { schema: 'public', table: 'Purchase', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'PurchaseLine',
+        foreignKey: {
+          name: 'PurchaseLine_productId_tenantId_fkey',
+          columns: ['productId', 'tenantId'],
+          references: { schema: 'public', table: 'Product', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'PurchaseReturn',
+        foreignKey: {
+          name: 'PurchaseReturn_purchaseId_tenantId_fkey',
+          columns: ['purchaseId', 'tenantId'],
+          references: { schema: 'public', table: 'Purchase', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'PurchaseReturnLine',
+        foreignKey: {
+          name: 'PurchaseReturnLine_purchaseReturnId_purchaseId_tenantId_fkey',
+          columns: ['purchaseReturnId', 'purchaseId', 'tenantId'],
+          references: {
+            schema: 'public',
+            table: 'PurchaseReturn',
+            columns: ['id', 'purchaseId', 'tenantId'],
+          },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'PurchaseReturnLine',
+        foreignKey: {
+          name: 'PurchaseReturnLine_purchaseLineId_purchaseId_tenantId_fkey',
+          columns: ['purchaseLineId', 'purchaseId', 'tenantId'],
+          references: {
+            schema: 'public',
+            table: 'PurchaseLine',
+            columns: ['id', 'purchaseId', 'tenantId'],
+          },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Shift',
+        foreignKey: {
+          name: 'Shift_tenantId_fkey',
+          columns: ['tenantId'],
+          references: { schema: 'public', table: 'Tenant', columns: ['id'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Shift',
+        foreignKey: {
+          name: 'Shift_storeId_tenantId_fkey',
+          columns: ['storeId', 'tenantId'],
+          references: { schema: 'public', table: 'Store', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Shift',
+        foreignKey: {
+          name: 'Shift_openedById_tenantId_fkey',
+          columns: ['openedById', 'tenantId'],
+          references: { schema: 'public', table: 'User', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Shift',
+        foreignKey: {
+          name: 'Shift_closedById_tenantId_fkey',
+          columns: ['closedById', 'tenantId'],
+          references: { schema: 'public', table: 'User', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'StockLedger',
+        foreignKey: {
+          name: 'StockLedger_goodsReceiptLineId_tenantId_fkey',
+          columns: ['goodsReceiptLineId', 'tenantId'],
+          references: { schema: 'public', table: 'GoodsReceiptLine', columns: ['id', 'tenantId'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'StockLedger',
+        foreignKey: {
+          name: 'StockLedger_purchaseReturnLineId_tenantId_fkey',
+          columns: ['purchaseReturnLineId', 'tenantId'],
+          references: {
+            schema: 'public',
+            table: 'PurchaseReturnLine',
+            columns: ['id', 'tenantId'],
+          },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'StoreSetting',
+        foreignKey: {
+          name: 'StoreSetting_tenantId_fkey',
+          columns: ['tenantId'],
+          references: { schema: 'public', table: 'Tenant', columns: ['id'] },
+          onDelete: 'cascade',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'StoreSetting',
+        foreignKey: {
+          name: 'StoreSetting_storeId_tenantId_fkey',
+          columns: ['storeId', 'tenantId'],
+          references: { schema: 'public', table: 'Store', columns: ['id', 'tenantId'] },
+          onDelete: 'cascade',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Supplier',
+        foreignKey: {
+          name: 'Supplier_tenantId_fkey',
+          columns: ['tenantId'],
+          references: { schema: 'public', table: 'Tenant', columns: ['id'] },
+          onDelete: 'restrict',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'TenantSetting',
+        foreignKey: {
+          name: 'TenantSetting_tenantId_fkey',
+          columns: ['tenantId'],
+          references: { schema: 'public', table: 'Tenant', columns: ['id'] },
+          onDelete: 'cascade',
+        },
+      }),
+    ];
+  }
+}
+
+MigrationCLI.run(import.meta.url, M);

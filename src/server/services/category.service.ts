@@ -12,7 +12,7 @@ import {
 import type {
   CreateCategoryInput,
   UpdateCategoryInput,
-} from "../validators/category.schema";
+} from "../validators/catalog/category.schema";
 
 import AppError from "../utils/error";
 

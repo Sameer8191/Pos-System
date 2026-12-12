@@ -9,7 +9,7 @@ import {
   findSaleForPayment,
   updateSaleAmountPaid,
 } from "../repositories/payment.repo";
-import type { CreatePaymentInput } from "../validators/payment.schema";
+import type { CreatePaymentInput } from "../validators/sales/payment.schema";
 import AppError from "../utils/error";
 
 // Adjust to your real Sale status enum.

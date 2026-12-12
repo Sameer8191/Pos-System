@@ -8,7 +8,7 @@ import type { StoreRole } from "../auth/rbac";
 import type {
   CreateUserInput,
   UpdateUserInput,
-} from "../validators/user.schema";
+} from "../validators/core/user.schema";
 
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const LOCK_DURATION_MINUTES = 15;

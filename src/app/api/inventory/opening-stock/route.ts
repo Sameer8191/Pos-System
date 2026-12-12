@@ -4,7 +4,7 @@ import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { rateLimiting } from "@/src/server/middleware/rate-limit";
 import { setOpeningStock } from "@/src/server/services/inventory.service";
-import { openingStockSchema } from "@/src/server/validators/inventory.schema";
+import { openingStockSchema } from "@/src/server/validators/inventory/inventory.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 export const POST = async (request: NextRequest) => {

@@ -7,7 +7,7 @@ import {
   createUser,
   getUsersByTenantId,
 } from "@/src/server/services/user.service";
-import { createUserSchema } from "@/src/server/validators/user.schema";
+import { createUserSchema } from "@/src/server/validators/core/user.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 export const GET = async () => {

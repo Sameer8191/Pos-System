@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "../prisma/db";
-import type { CreateSaleInput } from "../validators/sale.schema";
+import type { CreateSaleInput } from "../validators/sales/sale.schema";
 import AppError from "../utils/error";
 import { calculatePercentage } from "../lib/money";
 import { removeGst } from "../lib/gst";

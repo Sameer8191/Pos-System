@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createUserSchema,
   updateUserStoresSchema,
-} from "../../../../server/validators/user.schema";
+} from "../../../../server/validators/core/user.schema";
 
 const storeId = "tz4a98xxat96iws9zmbrgj3a";
 

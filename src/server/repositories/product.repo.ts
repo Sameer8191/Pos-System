@@ -7,7 +7,7 @@ import { or } from "@prisma/orm-postgres/orm-client";
 import type {
   CreateProductInput,
   UpdateProductInput,
-} from "../validators/product.schema";
+} from "../validators/catalog/product.schema";
 
 const clientFor = (tx?: Tx) => tx ?? db;
 

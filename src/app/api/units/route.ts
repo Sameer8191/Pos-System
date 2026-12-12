@@ -3,7 +3,7 @@ import { requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { createUnit, getUnitsByTenantId } from "@/src/server/services/unit.service";
-import { createUnitSchema } from "@/src/server/validators/unit.schema";
+import { createUnitSchema } from "@/src/server/validators/catalog/unit.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 export const GET = async () => {

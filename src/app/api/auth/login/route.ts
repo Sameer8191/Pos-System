@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { loginUser } from "@/src/server/services/auth.service";
 
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { loginSchema } from "@/src/server/validators/auth.schema";
+import { loginSchema } from "@/src/server/validators/core/auth.schema";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { loginRateLimiting } from "@/src/server/middleware/rate-limit";
 import { parseJsonBody } from "@/src/server/utils/request";

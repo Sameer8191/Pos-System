@@ -5,7 +5,7 @@ import {
   loginSchema,
   registrationSchema,
   resetPasswordSchema,
-} from "../../../../server/validators/auth.schema";
+} from "../../../../server/validators/core/auth.schema";
 
 describe("authentication schemas", () => {
   it("normalizes registration and login email addresses", () => {

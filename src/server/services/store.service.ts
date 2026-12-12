@@ -13,7 +13,7 @@ import {
 
 import { getTenantById } from "./tenant.service";
 
-import type { StoreInput, UpdateStoreInput } from "../validators/store.schema";
+import type { StoreInput, UpdateStoreInput } from "../validators/core/store.schema";
 
 export const createStore = async (data: StoreInput, tenantId: string) => {
   await getTenantById(tenantId);

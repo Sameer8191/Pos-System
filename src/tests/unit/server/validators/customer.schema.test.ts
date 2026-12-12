@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createCustomerSchema } from "../../../../server/validators/customer.schema";
+import { createCustomerSchema } from "../../../../server/validators/sales/customer.schema";
 
 describe("customer schema", () => {
   const validCustomer = {
