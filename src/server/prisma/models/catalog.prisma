@@ -100,6 +100,7 @@ model Product {
   barcodes      ProductBarcode[]
   storeProducts StoreProduct[]
   saleLines     SaleLine[]
+  purchaseLines PurchaseLine[]
   inventoryBalances InventoryBalance[]
   stockEntries  StockLedger[]
 

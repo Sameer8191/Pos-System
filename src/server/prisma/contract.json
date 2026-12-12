@@ -32,6 +32,18 @@
       "model": "Device",
       "namespace": "public"
     },
+    "Expense": {
+      "model": "Expense",
+      "namespace": "public"
+    },
+    "GoodsReceipt": {
+      "model": "GoodsReceipt",
+      "namespace": "public"
+    },
+    "GoodsReceiptLine": {
+      "model": "GoodsReceiptLine",
+      "namespace": "public"
+    },
     "InventoryBalance": {
       "model": "InventoryBalance",
       "namespace": "public"
@@ -56,6 +68,22 @@
       "model": "ProductBarcode",
       "namespace": "public"
     },
+    "Purchase": {
+      "model": "Purchase",
+      "namespace": "public"
+    },
+    "PurchaseLine": {
+      "model": "PurchaseLine",
+      "namespace": "public"
+    },
+    "PurchaseReturn": {
+      "model": "PurchaseReturn",
+      "namespace": "public"
+    },
+    "PurchaseReturnLine": {
+      "model": "PurchaseReturnLine",
+      "namespace": "public"
+    },
     "Sale": {
       "model": "Sale",
       "namespace": "public"
@@ -66,6 +94,10 @@
     },
     "Session": {
       "model": "Session",
+      "namespace": "public"
+    },
+    "Shift": {
+      "model": "Shift",
       "namespace": "public"
     },
     "StockLedger": {
@@ -80,12 +112,24 @@
       "model": "StoreProduct",
       "namespace": "public"
     },
+    "StoreSetting": {
+      "model": "StoreSetting",
+      "namespace": "public"
+    },
+    "Supplier": {
+      "model": "Supplier",
+      "namespace": "public"
+    },
     "TaxRate": {
       "model": "TaxRate",
       "namespace": "public"
     },
     "Tenant": {
       "model": "Tenant",
+      "namespace": "public"
+    },
+    "TenantSetting": {
+      "model": "TenantSetting",
       "namespace": "public"
     },
     "Terminal": {
@@ -254,6 +298,27 @@
               }
             ]
           },
+          "PurchaseStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "DRAFT",
+                "value": "DRAFT"
+              },
+              {
+                "name": "PARTIALLY_RECEIVED",
+                "value": "PARTIALLY_RECEIVED"
+              },
+              {
+                "name": "RECEIVED",
+                "value": "RECEIVED"
+              },
+              {
+                "name": "CANCELLED",
+                "value": "CANCELLED"
+              }
+            ]
+          },
           "SaleStatus": {
             "codecId": "pg/text@1",
             "members": [
@@ -293,6 +358,19 @@
               {
                 "name": "PIN",
                 "value": "PIN"
+              }
+            ]
+          },
+          "ShiftStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "OPEN",
+                "value": "OPEN"
+              },
+              {
+                "name": "CLOSED",
+                "value": "CLOSED"
               }
             ]
           },
@@ -518,10 +596,12 @@
                 "nullable": true,
                 "on": {
                   "localFields": [
-                    "deviceId"
+                    "deviceId",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -534,10 +614,12 @@
                 "nullable": true,
                 "on": {
                   "localFields": [
-                    "storeId"
+                    "storeId",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -566,10 +648,12 @@
                 "nullable": true,
                 "on": {
                   "localFields": [
-                    "userId"
+                    "userId",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -1420,10 +1504,12 @@
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "deviceId"
+                    "deviceId",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -1532,6 +1618,488 @@
               },
               "namespaceId": "public",
               "table": "Device"
+            }
+          },
+          "Expense": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "category": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "createdById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "description": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "method": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentMode",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "spentAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "createdBy": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "createdById",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "store": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "tenant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tenant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "category": {
+                  "column": "category"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "createdById": {
+                  "column": "createdById"
+                },
+                "description": {
+                  "column": "description"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "method": {
+                  "column": "method"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "reference": {
+                  "column": "reference"
+                },
+                "spentAt": {
+                  "column": "spentAt"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Expense"
+            }
+          },
+          "GoodsReceipt": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "purchaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "receivedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "reference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "items": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "goodsReceiptId",
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "GoodsReceiptLine",
+                  "namespace": "public"
+                }
+              },
+              "purchase": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Purchase",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "purchaseId": {
+                  "column": "purchaseId"
+                },
+                "receivedAt": {
+                  "column": "receivedAt"
+                },
+                "reference": {
+                  "column": "reference"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "GoodsReceipt"
+            }
+          },
+          "GoodsReceiptLine": {
+            "fields": {
+              "acceptedQuantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                }
+              },
+              "goodsReceiptId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "purchaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "purchaseLineId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "quantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                }
+              },
+              "rejectedQuantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "goodsReceipt": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "goodsReceiptId",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "GoodsReceipt",
+                  "namespace": "public"
+                }
+              },
+              "purchaseLine": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "purchaseLineId",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "PurchaseLine",
+                  "namespace": "public"
+                }
+              },
+              "stockEntries": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "goodsReceiptLineId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "StockLedger",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "acceptedQuantity": {
+                  "column": "acceptedQuantity"
+                },
+                "goodsReceiptId": {
+                  "column": "goodsReceiptId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "purchaseId": {
+                  "column": "purchaseId"
+                },
+                "purchaseLineId": {
+                  "column": "purchaseLineId"
+                },
+                "quantity": {
+                  "column": "quantity"
+                },
+                "rejectedQuantity": {
+                  "column": "rejectedQuantity"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "GoodsReceiptLine"
             }
           },
           "InventoryBalance": {
@@ -2026,11 +2594,13 @@
                 "on": {
                   "localFields": [
                     "saleId",
-                    "tenantId"
+                    "tenantId",
+                    "storeId"
                   ],
                   "targetFields": [
                     "id",
-                    "tenantId"
+                    "tenantId",
+                    "storeId"
                   ]
                 },
                 "to": {
@@ -2053,6 +2623,24 @@
                 },
                 "to": {
                   "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "terminal": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "terminalId",
+                    "storeId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "storeId"
+                  ]
+                },
+                "to": {
+                  "model": "Terminal",
                   "namespace": "public"
                 }
               }
@@ -2298,6 +2886,23 @@
                 },
                 "to": {
                   "model": "InventoryBalance",
+                  "namespace": "public"
+                }
+              },
+              "purchaseLines": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "productId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "PurchaseLine",
                   "namespace": "public"
                 }
               },
@@ -2562,6 +3167,823 @@
               "table": "ProductBarcode"
             }
           },
+          "Purchase": {
+            "fields": {
+              "amountPaid": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "createdById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "discount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "receivedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "reference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PurchaseStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "subtotal": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "supplierId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "taxTotal": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "total": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "createdBy": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "createdById",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "goodsReceipts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "GoodsReceipt",
+                  "namespace": "public"
+                }
+              },
+              "items": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "PurchaseLine",
+                  "namespace": "public"
+                }
+              },
+              "returns": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "PurchaseReturn",
+                  "namespace": "public"
+                }
+              },
+              "store": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "supplier": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "supplierId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Supplier",
+                  "namespace": "public"
+                }
+              },
+              "tenant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tenant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amountPaid": {
+                  "column": "amountPaid"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "createdById": {
+                  "column": "createdById"
+                },
+                "discount": {
+                  "column": "discount"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "receivedAt": {
+                  "column": "receivedAt"
+                },
+                "reference": {
+                  "column": "reference"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "subtotal": {
+                  "column": "subtotal"
+                },
+                "supplierId": {
+                  "column": "supplierId"
+                },
+                "taxTotal": {
+                  "column": "taxTotal"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
+                "total": {
+                  "column": "total"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Purchase"
+            }
+          },
+          "PurchaseLine": {
+            "fields": {
+              "discountAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lineTotal": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "productId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "productName": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "purchaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "quantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                }
+              },
+              "receivedQuantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                }
+              },
+              "sku": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "taxAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "taxRateBps": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "unitCost": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "goodsReceiptLines": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "purchaseLineId",
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "GoodsReceiptLine",
+                  "namespace": "public"
+                }
+              },
+              "product": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "productId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Product",
+                  "namespace": "public"
+                }
+              },
+              "purchase": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Purchase",
+                  "namespace": "public"
+                }
+              },
+              "returnLines": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "purchaseLineId",
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "PurchaseReturnLine",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "discountAmount": {
+                  "column": "discountAmount"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "lineTotal": {
+                  "column": "lineTotal"
+                },
+                "productId": {
+                  "column": "productId"
+                },
+                "productName": {
+                  "column": "productName"
+                },
+                "purchaseId": {
+                  "column": "purchaseId"
+                },
+                "quantity": {
+                  "column": "quantity"
+                },
+                "receivedQuantity": {
+                  "column": "receivedQuantity"
+                },
+                "sku": {
+                  "column": "sku"
+                },
+                "taxAmount": {
+                  "column": "taxAmount"
+                },
+                "taxRateBps": {
+                  "column": "taxRateBps"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
+                "unitCost": {
+                  "column": "unitCost"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PurchaseLine"
+            }
+          },
+          "PurchaseReturn": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "purchaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "total": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "items": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "purchaseReturnId",
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "PurchaseReturnLine",
+                  "namespace": "public"
+                }
+              },
+              "purchase": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Purchase",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "purchaseId": {
+                  "column": "purchaseId"
+                },
+                "reason": {
+                  "column": "reason"
+                },
+                "reference": {
+                  "column": "reference"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
+                "total": {
+                  "column": "total"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PurchaseReturn"
+            }
+          },
+          "PurchaseReturnLine": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lineTotal": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "purchaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "purchaseLineId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "purchaseReturnId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "quantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                }
+              },
+              "taxAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "unitCost": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "purchaseLine": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "purchaseLineId",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "PurchaseLine",
+                  "namespace": "public"
+                }
+              },
+              "purchaseReturn": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "purchaseReturnId",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "PurchaseReturn",
+                  "namespace": "public"
+                }
+              },
+              "stockEntries": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "purchaseReturnLineId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "StockLedger",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "lineTotal": {
+                  "column": "lineTotal"
+                },
+                "purchaseId": {
+                  "column": "purchaseId"
+                },
+                "purchaseLineId": {
+                  "column": "purchaseLineId"
+                },
+                "purchaseReturnId": {
+                  "column": "purchaseReturnId"
+                },
+                "quantity": {
+                  "column": "quantity"
+                },
+                "taxAmount": {
+                  "column": "taxAmount"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
+                "unitCost": {
+                  "column": "unitCost"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PurchaseReturnLine"
+            }
+          },
           "Sale": {
             "fields": {
               "amountPaid": {
@@ -2729,6 +4151,25 @@
                 },
                 "to": {
                   "model": "SaleLine",
+                  "namespace": "public"
+                }
+              },
+              "payments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId",
+                    "storeId"
+                  ],
+                  "targetFields": [
+                    "saleId",
+                    "tenantId",
+                    "storeId"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
                   "namespace": "public"
                 }
               },
@@ -3214,6 +4655,220 @@
               "table": "Session"
             }
           },
+          "Shift": {
+            "fields": {
+              "closedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "closedById": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "closingCash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "expectedCash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "openedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "openedById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "openingCash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "ShiftStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "closedBy": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "closedById",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "openedBy": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "openedById",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "store": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "tenant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tenant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "closedAt": {
+                  "column": "closedAt"
+                },
+                "closedById": {
+                  "column": "closedById"
+                },
+                "closingCash": {
+                  "column": "closingCash"
+                },
+                "expectedCash": {
+                  "column": "expectedCash"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "openedAt": {
+                  "column": "openedAt"
+                },
+                "openedById": {
+                  "column": "openedById"
+                },
+                "openingCash": {
+                  "column": "openingCash"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Shift"
+            }
+          },
           "StockLedger": {
             "fields": {
               "actorId": {
@@ -3238,6 +4893,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "goodsReceiptLineId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "id": {
@@ -3266,6 +4928,13 @@
               },
               "productId": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "purchaseReturnLineId": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -3343,6 +5012,24 @@
                   "namespace": "public"
                 }
               },
+              "goodsReceiptLine": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "goodsReceiptLineId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "GoodsReceiptLine",
+                  "namespace": "public"
+                }
+              },
               "product": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -3358,6 +5045,24 @@
                 },
                 "to": {
                   "model": "Product",
+                  "namespace": "public"
+                }
+              },
+              "purchaseReturnLine": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "purchaseReturnLineId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "PurchaseReturnLine",
                   "namespace": "public"
                 }
               },
@@ -3425,6 +5130,9 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "goodsReceiptLineId": {
+                  "column": "goodsReceiptLineId"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -3436,6 +5144,9 @@
                 },
                 "productId": {
                   "column": "productId"
+                },
+                "purchaseReturnLineId": {
+                  "column": "purchaseReturnLineId"
                 },
                 "quantityDelta": {
                   "column": "quantityDelta"
@@ -3603,10 +5314,12 @@
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "storeId"
+                    "storeId",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -3665,6 +5378,23 @@
                   "namespace": "public"
                 }
               },
+              "expenses": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Expense",
+                  "namespace": "public"
+                }
+              },
               "inventoryBalances": {
                 "cardinality": "1:N",
                 "on": {
@@ -3716,6 +5446,40 @@
                   "namespace": "public"
                 }
               },
+              "payments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
+                  "namespace": "public"
+                }
+              },
+              "purchases": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Purchase",
+                  "namespace": "public"
+                }
+              },
               "sales": {
                 "cardinality": "1:N",
                 "on": {
@@ -3730,6 +5494,40 @@
                 },
                 "to": {
                   "model": "Sale",
+                  "namespace": "public"
+                }
+              },
+              "settings": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "StoreSetting",
+                  "namespace": "public"
+                }
+              },
+              "shifts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Shift",
                   "namespace": "public"
                 }
               },
@@ -4011,6 +5809,292 @@
               "table": "StoreProduct"
             }
           },
+          "StoreSetting": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "key": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "value": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "store": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "tenant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tenant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "key": {
+                  "column": "key"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "value": {
+                  "column": "value"
+                }
+              },
+              "namespaceId": "public",
+              "table": "StoreSetting"
+            }
+          },
+          "Supplier": {
+            "fields": {
+              "address": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "deletedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "email": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "phone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "purchases": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "supplierId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Purchase",
+                  "namespace": "public"
+                }
+              },
+              "tenant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tenant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "address": {
+                  "column": "address"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "deletedAt": {
+                  "column": "deletedAt"
+                },
+                "email": {
+                  "column": "email"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isActive": {
+                  "column": "isActive"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "phone": {
+                  "column": "phone"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Supplier"
+            }
+          },
           "TaxRate": {
             "fields": {
               "createdAt": {
@@ -4256,6 +6340,21 @@
                   "namespace": "public"
                 }
               },
+              "expenses": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Expense",
+                  "namespace": "public"
+                }
+              },
               "inventoryBalances": {
                 "cardinality": "1:N",
                 "on": {
@@ -4301,6 +6400,21 @@
                   "namespace": "public"
                 }
               },
+              "purchases": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Purchase",
+                  "namespace": "public"
+                }
+              },
               "sales": {
                 "cardinality": "1:N",
                 "on": {
@@ -4313,6 +6427,36 @@
                 },
                 "to": {
                   "model": "Sale",
+                  "namespace": "public"
+                }
+              },
+              "settings": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "TenantSetting",
+                  "namespace": "public"
+                }
+              },
+              "shifts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Shift",
                   "namespace": "public"
                 }
               },
@@ -4343,6 +6487,21 @@
                 },
                 "to": {
                   "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "suppliers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Supplier",
                   "namespace": "public"
                 }
               },
@@ -4418,6 +6577,100 @@
               },
               "namespaceId": "public",
               "table": "Tenant"
+            }
+          },
+          "TenantSetting": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "key": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "value": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "tenant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tenant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "key": {
+                  "column": "key"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "value": {
+                  "column": "value"
+                }
+              },
+              "namespaceId": "public",
+              "table": "TenantSetting"
             }
           },
           "Terminal": {
@@ -4520,6 +6773,23 @@
                 },
                 "to": {
                   "model": "InvoiceSequence",
+                  "namespace": "public"
+                }
+              },
+              "payments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "storeId"
+                  ],
+                  "targetFields": [
+                    "terminalId",
+                    "storeId"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
                   "namespace": "public"
                 }
               },
@@ -4841,10 +7111,12 @@
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
-                    "id"
+                    "id",
+                    "tenantId"
                   ],
                   "targetFields": [
-                    "userId"
+                    "userId",
+                    "tenantId"
                   ]
                 },
                 "to": {
@@ -4869,6 +7141,57 @@
                   "namespace": "public"
                 }
               },
+              "closedShifts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "closedById",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Shift",
+                  "namespace": "public"
+                }
+              },
+              "createdExpenses": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "createdById",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Expense",
+                  "namespace": "public"
+                }
+              },
+              "createdPurchases": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "createdById",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Purchase",
+                  "namespace": "public"
+                }
+              },
               "customerLedgerEntries": {
                 "cardinality": "1:N",
                 "on": {
@@ -4883,6 +7206,23 @@
                 },
                 "to": {
                   "model": "CustomerLedgerEntry",
+                  "namespace": "public"
+                }
+              },
+              "openedShifts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "openedById",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Shift",
                   "namespace": "public"
                 }
               },
@@ -5698,19 +8038,21 @@
                 },
                 {
                   "index": {
-                    "name": "AuditLog_storeId_idx_c545737d"
+                    "name": "AuditLog_storeId_tenantId_idx_faf6d451"
                   },
-                  "onDelete": "setNull",
+                  "onDelete": "restrict",
                   "source": {
                     "columns": [
-                      "storeId"
+                      "storeId",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "AuditLog"
                   },
                   "target": {
                     "columns": [
-                      "id"
+                      "id",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Store"
@@ -5718,19 +8060,21 @@
                 },
                 {
                   "index": {
-                    "name": "AuditLog_userId_idx_a489d58a"
+                    "name": "AuditLog_userId_tenantId_idx_92689a78"
                   },
-                  "onDelete": "setNull",
+                  "onDelete": "restrict",
                   "source": {
                     "columns": [
-                      "userId"
+                      "userId",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "AuditLog"
                   },
                   "target": {
                     "columns": [
-                      "id"
+                      "id",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "User"
@@ -5738,19 +8082,21 @@
                 },
                 {
                   "index": {
-                    "name": "AuditLog_deviceId_idx_a7d461e8"
+                    "name": "AuditLog_deviceId_tenantId_idx_8795b573"
                   },
-                  "onDelete": "setNull",
+                  "onDelete": "restrict",
                   "source": {
                     "columns": [
-                      "deviceId"
+                      "deviceId",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "AuditLog"
                   },
                   "target": {
                     "columns": [
-                      "id"
+                      "id",
+                      "tenantId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Device"
@@ -5760,10 +8106,11 @@
               "indexes": [
                 {
                   "columns": [
-                    "deviceId"
+                    "deviceId",
+                    "tenantId"
                   ],
-                  "name": "AuditLog_deviceId_idx_a7d461e8",
-                  "prefix": "AuditLog_deviceId_idx",
+                  "name": "AuditLog_deviceId_tenantId_idx_8795b573",
+                  "prefix": "AuditLog_deviceId_tenantId_idx",
                   "unique": false
                 },
                 {
@@ -5772,6 +8119,15 @@
                   ],
                   "name": "AuditLog_storeId_idx_c545737d",
                   "prefix": "AuditLog_storeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "AuditLog_storeId_tenantId_idx_faf6d451",
+                  "prefix": "AuditLog_storeId_tenantId_idx",
                   "unique": false
                 },
                 {
@@ -5807,6 +8163,15 @@
                   ],
                   "name": "AuditLog_userId_idx_a489d58a",
                   "prefix": "AuditLog_userId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId",
+                    "tenantId"
+                  ],
+                  "name": "AuditLog_userId_tenantId_idx_92689a78",
+                  "prefix": "AuditLog_userId_tenantId_idx",
                   "unique": false
                 }
               ],
@@ -6700,6 +9065,505 @@
                 }
               ]
             },
+            "Expense": {
+              "checks": [
+                {
+                  "expression": "\"method\" IN ('CASH', 'CARD', 'UPI', 'CREDIT', 'WALLET', 'OTHER')",
+                  "name": "Expense_method_check_ede62451",
+                  "prefix": "Expense_method_check"
+                }
+              ],
+              "columns": {
+                "amount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "category": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "createdById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "description": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "CASH"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentMode",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "spentAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Expense_tenantId_idx_c93ed4f1"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Expense"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tenant"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Expense_storeId_tenantId_idx_faf6d451"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "storeId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Expense"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Expense_createdById_tenantId_idx_dbb9ce37"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "createdById",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Expense"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "createdById",
+                    "tenantId"
+                  ],
+                  "name": "Expense_createdById_tenantId_idx_dbb9ce37",
+                  "prefix": "Expense_createdById_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "Expense_storeId_tenantId_idx_faf6d451",
+                  "prefix": "Expense_storeId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "category",
+                    "spentAt"
+                  ],
+                  "name": "Expense_tenantId_category_spentAt_idx_d1724138",
+                  "prefix": "Expense_tenantId_category_spentAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "Expense_tenantId_idx_c93ed4f1",
+                  "prefix": "Expense_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "storeId",
+                    "spentAt"
+                  ],
+                  "name": "Expense_tenantId_storeId_spentAt_idx_e53e7f72",
+                  "prefix": "Expense_tenantId_storeId_spentAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                }
+              ]
+            },
+            "GoodsReceipt": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "purchaseId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "receivedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "GoodsReceipt_purchaseId_tenantId_idx_4f21aabf"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "GoodsReceipt"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Purchase"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "name": "GoodsReceipt_purchaseId_tenantId_idx_4f21aabf",
+                  "prefix": "GoodsReceipt_purchaseId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "purchaseId",
+                    "receivedAt"
+                  ],
+                  "name": "GoodsReceipt_tenantId_purchaseId_receivedAt_idx_a347c4f0",
+                  "prefix": "GoodsReceipt_tenantId_purchaseId_receivedAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                }
+              ]
+            },
+            "GoodsReceiptLine": {
+              "columns": {
+                "acceptedQuantity": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                },
+                "goodsReceiptId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "purchaseId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "purchaseLineId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "quantity": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                },
+                "rejectedQuantity": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "GoodsReceiptLine_goodsReceiptId_purchaseId_tenantId_id_850e4e18"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "goodsReceiptId",
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "GoodsReceiptLine"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "GoodsReceipt"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "GoodsReceiptLine_purchaseLineId_purchaseId_tenantId_id_17679e98"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "purchaseLineId",
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "GoodsReceiptLine"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PurchaseLine"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "goodsReceiptId",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "name": "GoodsReceiptLine_goodsReceiptId_purchaseId_tenantId_id_850e4e18",
+                  "prefix": "GoodsReceiptLine_goodsReceiptId_purchaseId_tenantId_id",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "purchaseLineId",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "name": "GoodsReceiptLine_purchaseLineId_purchaseId_tenantId_id_17679e98",
+                  "prefix": "GoodsReceiptLine_purchaseLineId_purchaseId_tenantId_id",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "goodsReceiptId"
+                  ],
+                  "name": "GoodsReceiptLine_tenantId_goodsReceiptId_idx_1731424e",
+                  "prefix": "GoodsReceiptLine_tenantId_goodsReceiptId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "purchaseLineId"
+                  ],
+                  "name": "GoodsReceiptLine_tenantId_purchaseLineId_idx_e9d1b913",
+                  "prefix": "GoodsReceiptLine_tenantId_purchaseLineId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                }
+              ]
+            },
             "InventoryBalance": {
               "columns": {
                 "id": {
@@ -7246,12 +10110,13 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "Payment_saleId_tenantId_idx_ebba7b76"
+                    "name": "Payment_saleId_tenantId_storeId_idx_41eea125"
                   },
                   "source": {
                     "columns": [
                       "saleId",
-                      "tenantId"
+                      "tenantId",
+                      "storeId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Payment"
@@ -7259,7 +10124,8 @@
                   "target": {
                     "columns": [
                       "id",
-                      "tenantId"
+                      "tenantId",
+                      "storeId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Sale"
@@ -7285,6 +10151,27 @@
                     "namespaceId": "public",
                     "tableName": "Store"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Payment_terminalId_storeId_idx_62b6cfc1"
+                  },
+                  "source": {
+                    "columns": [
+                      "terminalId",
+                      "storeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "storeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Terminal"
+                  }
                 }
               ],
               "indexes": [
@@ -7299,10 +10186,11 @@
                 {
                   "columns": [
                     "saleId",
-                    "tenantId"
+                    "tenantId",
+                    "storeId"
                   ],
-                  "name": "Payment_saleId_tenantId_idx_ebba7b76",
-                  "prefix": "Payment_saleId_tenantId_idx",
+                  "name": "Payment_saleId_tenantId_storeId_idx_41eea125",
+                  "prefix": "Payment_saleId_tenantId_storeId_idx",
                   "unique": false
                 },
                 {
@@ -7322,6 +10210,15 @@
                   ],
                   "name": "Payment_tenantId_storeId_createdAt_idx_720c885d",
                   "prefix": "Payment_tenantId_storeId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "terminalId",
+                    "storeId"
+                  ],
+                  "name": "Payment_terminalId_storeId_idx_62b6cfc1",
+                  "prefix": "Payment_terminalId_storeId_idx",
                   "unique": false
                 }
               ],
@@ -7725,6 +10622,758 @@
                 }
               ]
             },
+            "Purchase": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('DRAFT', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CANCELLED')",
+                  "name": "Purchase_status_check_9ba9ba92",
+                  "prefix": "Purchase_status_check"
+                }
+              ],
+              "columns": {
+                "amountPaid": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "createdById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "discount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "receivedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "DRAFT"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PurchaseStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "subtotal": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "supplierId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "taxTotal": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "total": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Purchase_tenantId_idx_c93ed4f1"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Purchase"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tenant"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Purchase_storeId_tenantId_idx_faf6d451"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "storeId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Purchase"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Purchase_supplierId_tenantId_idx_a0c65ade"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "supplierId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Purchase"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Supplier"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Purchase_createdById_tenantId_idx_dbb9ce37"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "createdById",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Purchase"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "createdById",
+                    "tenantId"
+                  ],
+                  "name": "Purchase_createdById_tenantId_idx_dbb9ce37",
+                  "prefix": "Purchase_createdById_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "Purchase_storeId_tenantId_idx_faf6d451",
+                  "prefix": "Purchase_storeId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "supplierId",
+                    "tenantId"
+                  ],
+                  "name": "Purchase_supplierId_tenantId_idx_a0c65ade",
+                  "prefix": "Purchase_supplierId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "Purchase_tenantId_idx_c93ed4f1",
+                  "prefix": "Purchase_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "storeId",
+                    "createdAt"
+                  ],
+                  "name": "Purchase_tenantId_storeId_createdAt_idx_720c885d",
+                  "prefix": "Purchase_tenantId_storeId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "supplierId",
+                    "createdAt"
+                  ],
+                  "name": "Purchase_tenantId_supplierId_createdAt_idx_17b0f08c",
+                  "prefix": "Purchase_tenantId_supplierId_createdAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                }
+              ]
+            },
+            "PurchaseLine": {
+              "columns": {
+                "discountAmount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lineTotal": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "productId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "productName": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "purchaseId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "quantity": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                },
+                "receivedQuantity": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0.000"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                },
+                "sku": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "taxAmount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "taxRateBps": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "unitCost": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "PurchaseLine_purchaseId_tenantId_idx_4f21aabf"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PurchaseLine"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Purchase"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "PurchaseLine_productId_tenantId_idx_fb41e67f"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "productId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PurchaseLine"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Product"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "productId",
+                    "tenantId"
+                  ],
+                  "name": "PurchaseLine_productId_tenantId_idx_fb41e67f",
+                  "prefix": "PurchaseLine_productId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "name": "PurchaseLine_purchaseId_tenantId_idx_4f21aabf",
+                  "prefix": "PurchaseLine_purchaseId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "productId"
+                  ],
+                  "name": "PurchaseLine_tenantId_productId_idx_b55a019b",
+                  "prefix": "PurchaseLine_tenantId_productId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "purchaseId"
+                  ],
+                  "name": "PurchaseLine_tenantId_purchaseId_idx_a20810a9",
+                  "prefix": "PurchaseLine_tenantId_purchaseId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "id",
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                }
+              ]
+            },
+            "PurchaseReturn": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "purchaseId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "total": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "PurchaseReturn_purchaseId_tenantId_idx_4f21aabf"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PurchaseReturn"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Purchase"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "name": "PurchaseReturn_purchaseId_tenantId_idx_4f21aabf",
+                  "prefix": "PurchaseReturn_purchaseId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "purchaseId",
+                    "createdAt"
+                  ],
+                  "name": "PurchaseReturn_tenantId_purchaseId_createdAt_idx_b562c83d",
+                  "prefix": "PurchaseReturn_tenantId_purchaseId_createdAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                }
+              ]
+            },
+            "PurchaseReturnLine": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lineTotal": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "purchaseId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "purchaseLineId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "purchaseReturnId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "quantity": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                },
+                "taxAmount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "unitCost": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "PurchaseReturnLine_purchaseReturnId_purchaseId_tenantI_323f1fe3"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "purchaseReturnId",
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PurchaseReturnLine"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PurchaseReturn"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "PurchaseReturnLine_purchaseLineId_purchaseId_tenantId__17679e98"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "purchaseLineId",
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PurchaseReturnLine"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PurchaseLine"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "purchaseLineId",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "name": "PurchaseReturnLine_purchaseLineId_purchaseId_tenantId__17679e98",
+                  "prefix": "PurchaseReturnLine_purchaseLineId_purchaseId_tenantId_",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "purchaseReturnId",
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "name": "PurchaseReturnLine_purchaseReturnId_purchaseId_tenantI_323f1fe3",
+                  "prefix": "PurchaseReturnLine_purchaseReturnId_purchaseId_tenantI",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "purchaseLineId"
+                  ],
+                  "name": "PurchaseReturnLine_tenantId_purchaseLineId_idx_e9d1b913",
+                  "prefix": "PurchaseReturnLine_tenantId_purchaseLineId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "purchaseReturnId"
+                  ],
+                  "name": "PurchaseReturnLine_tenantId_purchaseReturnId_idx_451d0993",
+                  "prefix": "PurchaseReturnLine_tenantId_purchaseReturnId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                }
+              ]
+            },
             "Sale": {
               "checks": [
                 {
@@ -7992,6 +11641,13 @@
                   "columns": [
                     "id",
                     "tenantId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "id",
+                    "tenantId",
+                    "storeId"
                   ]
                 }
               ]
@@ -8378,6 +12034,255 @@
                 }
               ]
             },
+            "Shift": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('OPEN', 'CLOSED')",
+                  "name": "Shift_status_check_32214e16",
+                  "prefix": "Shift_status_check"
+                }
+              ],
+              "columns": {
+                "closedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "closedById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "closingCash": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "expectedCash": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "openedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "openedById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "openingCash": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "OPEN"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ShiftStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Shift_tenantId_idx_c93ed4f1"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Shift"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tenant"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Shift_storeId_tenantId_idx_faf6d451"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "storeId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Shift"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Shift_openedById_tenantId_idx_d20b5eae"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "openedById",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Shift"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Shift_closedById_tenantId_idx_322d34bc"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "closedById",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Shift"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "closedById",
+                    "tenantId"
+                  ],
+                  "name": "Shift_closedById_tenantId_idx_322d34bc",
+                  "prefix": "Shift_closedById_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "openedById",
+                    "tenantId"
+                  ],
+                  "name": "Shift_openedById_tenantId_idx_d20b5eae",
+                  "prefix": "Shift_openedById_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "Shift_storeId_tenantId_idx_faf6d451",
+                  "prefix": "Shift_storeId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "Shift_tenantId_idx_c93ed4f1",
+                  "prefix": "Shift_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "openedById",
+                    "openedAt"
+                  ],
+                  "name": "Shift_tenantId_openedById_openedAt_idx_9bdaf2aa",
+                  "prefix": "Shift_tenantId_openedById_openedAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "storeId",
+                    "openedAt"
+                  ],
+                  "name": "Shift_tenantId_storeId_openedAt_idx_84cb61e2",
+                  "prefix": "Shift_tenantId_storeId_openedAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                }
+              ]
+            },
             "StockLedger": {
               "checks": [
                 {
@@ -8409,6 +12314,11 @@
                     "precision": 3
                   }
                 },
+                "goodsReceiptLineId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -8435,6 +12345,11 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "purchaseReturnLineId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "quantityDelta": {
                   "codecId": "pg/numeric@1",
@@ -8585,6 +12500,50 @@
                     "namespaceId": "public",
                     "tableName": "Sale"
                   }
+                },
+                {
+                  "index": {
+                    "name": "StockLedger_goodsReceiptLineId_tenantId_idx_5746ec4e"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "goodsReceiptLineId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "StockLedger"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "GoodsReceiptLine"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "StockLedger_purchaseReturnLineId_tenantId_idx_6b0cf46a"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "purchaseReturnLineId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "StockLedger"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PurchaseReturnLine"
+                  }
                 }
               ],
               "indexes": [
@@ -8599,11 +12558,29 @@
                 },
                 {
                   "columns": [
+                    "goodsReceiptLineId",
+                    "tenantId"
+                  ],
+                  "name": "StockLedger_goodsReceiptLineId_tenantId_idx_5746ec4e",
+                  "prefix": "StockLedger_goodsReceiptLineId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "productId",
                     "tenantId"
                   ],
                   "name": "StockLedger_productId_tenantId_idx_fb41e67f",
                   "prefix": "StockLedger_productId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "purchaseReturnLineId",
+                    "tenantId"
+                  ],
+                  "name": "StockLedger_purchaseReturnLineId_tenantId_idx_6b0cf46a",
+                  "prefix": "StockLedger_purchaseReturnLineId_tenantId_idx",
                   "unique": false
                 },
                 {
@@ -8626,6 +12603,15 @@
                 },
                 {
                   "columns": [
+                    "tenantId",
+                    "goodsReceiptLineId"
+                  ],
+                  "name": "StockLedger_tenantId_goodsReceiptLineId_idx_54a95ff9",
+                  "prefix": "StockLedger_tenantId_goodsReceiptLineId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "tenantId"
                   ],
                   "name": "StockLedger_tenantId_idx_c93ed4f1",
@@ -8640,6 +12626,15 @@
                   ],
                   "name": "StockLedger_tenantId_productId_createdAt_idx_faa5b262",
                   "prefix": "StockLedger_tenantId_productId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "purchaseReturnLineId"
+                  ],
+                  "name": "StockLedger_tenantId_purchaseReturnLineId_idx_c1ce4f51",
+                  "prefix": "StockLedger_tenantId_purchaseReturnLineId_idx",
                   "unique": false
                 },
                 {
@@ -8991,6 +12986,270 @@
                 }
               ]
             },
+            "StoreSetting": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "key": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "value": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "StoreSetting_tenantId_idx_c93ed4f1"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "StoreSetting"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tenant"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "StoreSetting_storeId_tenantId_idx_faf6d451"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "storeId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "StoreSetting"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "StoreSetting_storeId_tenantId_idx_faf6d451",
+                  "prefix": "StoreSetting_storeId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "StoreSetting_tenantId_idx_c93ed4f1",
+                  "prefix": "StoreSetting_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "key"
+                  ],
+                  "name": "StoreSetting_tenantId_key_idx_fdd7fb98",
+                  "prefix": "StoreSetting_tenantId_key_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "storeId",
+                    "key"
+                  ]
+                }
+              ]
+            },
+            "Supplier": {
+              "columns": {
+                "address": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "email": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "isActive": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "phone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Supplier_tenantId_idx_c93ed4f1"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Supplier"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tenant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "Supplier_tenantId_idx_c93ed4f1",
+                  "prefix": "Supplier_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "name"
+                  ],
+                  "name": "Supplier_tenantId_name_idx_ff85d432",
+                  "prefix": "Supplier_tenantId_name_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                }
+              ]
+            },
             "TaxRate": {
               "columns": {
                 "createdAt": {
@@ -9153,6 +13412,95 @@
                 {
                   "columns": [
                     "slug"
+                  ]
+                }
+              ]
+            },
+            "TenantSetting": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "key": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "value": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "TenantSetting_tenantId_idx_c93ed4f1"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "TenantSetting"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tenant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "TenantSetting_tenantId_idx_c93ed4f1",
+                  "prefix": "TenantSetting_tenantId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "tenantId",
+                    "key"
                   ]
                 }
               ]
@@ -10098,6 +14446,15 @@
                 "VOIDED"
               ]
             },
+            "PurchaseStatus": {
+              "kind": "valueSet",
+              "values": [
+                "DRAFT",
+                "PARTIALLY_RECEIVED",
+                "RECEIVED",
+                "CANCELLED"
+              ]
+            },
             "SaleStatus": {
               "kind": "valueSet",
               "values": [
@@ -10114,6 +14471,13 @@
               "values": [
                 "PASSWORD",
                 "PIN"
+              ]
+            },
+            "ShiftStatus": {
+              "kind": "valueSet",
+              "values": [
+                "OPEN",
+                "CLOSED"
               ]
             },
             "StoreRole": {
@@ -10144,10 +14508,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "4e09b96541882b0929d4792b12849667da993fa89c2dbdddbbddd11a6512517b"
+    "storageHash": "c5a778ea7388617666bd5fec18d52cb3ed97dff875eb636bf0a9a2e24f8226b8"
   },
   "execution": {
-    "executionHash": "661abc97e7203b303c3947a651b7a11ed2b262212f531aa525c7551e46c15963",
+    "executionHash": "54151df19ecf0ad68682200affbe65fbdecf922fd73b1a8a98e525815e7e746b",
     "mutations": {
       "defaults": [
         {
@@ -10296,6 +14660,39 @@
             "kind": "generator"
           },
           "ref": {
+            "entry": "Expense",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "GoodsReceipt",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "GoodsReceiptLine",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
             "entry": "InventoryBalance",
             "field": "id",
             "namespace": "public"
@@ -10425,6 +14822,71 @@
             "kind": "generator"
           },
           "ref": {
+            "entry": "Purchase",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Purchase",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "PurchaseLine",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "PurchaseReturn",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "PurchaseReturnLine",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
             "entry": "Sale",
             "field": "id",
             "namespace": "public"
@@ -10470,6 +14932,17 @@
           "ref": {
             "entry": "Session",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Shift",
+            "field": "id",
             "namespace": "public"
           }
         },
@@ -10554,6 +15027,70 @@
             "kind": "generator"
           },
           "ref": {
+            "entry": "StoreSetting",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "StoreSetting",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Supplier",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Supplier",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
             "entry": "TaxRate",
             "field": "id",
             "namespace": "public"
@@ -10587,6 +15124,38 @@
           },
           "ref": {
             "entry": "Tenant",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "TenantSetting",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "TenantSetting",
             "field": "updatedAt",
             "namespace": "public"
           }

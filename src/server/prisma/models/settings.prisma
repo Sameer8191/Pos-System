@@ -1,0 +1,35 @@
+// use prisma-8
+
+// Tenant-wide key/value configuration. Keep secrets in environment storage,
+// not in these application settings.
+model TenantSetting {
+  id        String   @id @onCreate(cuid(2))
+  key       String
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key])
+}
+
+// Store-level values override tenant defaults for the same key.
+model StoreSetting {
+  id        String   @id @onCreate(cuid(2))
+  key       String
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  storeId  String
+  store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@unique([storeId, key])
+  @@index([tenantId, key])
+}
+// use prisma-8
+

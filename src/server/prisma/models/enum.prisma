@@ -76,3 +76,15 @@ enum PaymentStatus {
   COMPLETED
   VOIDED
 }
+
+enum PurchaseStatus {
+  DRAFT
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+}

@@ -17,8 +17,9 @@ model Payment {
   createdAt  DateTime      @default(now())
   voidedAt   DateTime?
 
-  sale       Sale          @relation(fields: [saleId, tenantId], references: [id, tenantId])
+  sale       Sale          @relation(fields: [saleId, tenantId, storeId], references: [id, tenantId, storeId])
   store      Store         @relation(fields: [storeId, tenantId], references: [id, tenantId])
+  terminal   Terminal?     @relation(fields: [terminalId, storeId], references: [id, storeId])
 
   @@index([saleId])
   @@index([tenantId, storeId, createdAt])

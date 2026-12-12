@@ -25,8 +25,10 @@ model Sale {
 
   items SaleLine[]
   stockEntries StockLedger[]
+  payments Payment[]
 
   @@unique([id, tenantId])
+  @@unique([id, tenantId, storeId])
   @@index([tenantId, storeId, createdAt])
   @@index([tenantId, cashierId, createdAt])
 }
@@ -94,8 +96,15 @@ model StockLedger {
   saleId String?
   sale   Sale? @relation(fields: [saleId, tenantId], references: [id, tenantId], onDelete: Restrict)
 
+  goodsReceiptLineId String?
+  goodsReceiptLine GoodsReceiptLine? @relation(fields: [goodsReceiptLineId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  purchaseReturnLineId String?
+  purchaseReturnLine PurchaseReturnLine? @relation(fields: [purchaseReturnLineId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
   @@unique([tenantId, clientRef])
   @@index([tenantId, storeId, createdAt])
   @@index([tenantId, productId, createdAt])
   @@index([tenantId, saleId])
+  @@index([tenantId, goodsReceiptLineId])
+  @@index([tenantId, purchaseReturnLineId])
 }

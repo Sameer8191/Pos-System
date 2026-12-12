@@ -23,6 +23,11 @@ model Tenant {
   stockLedger StockLedger[]
   customerLedgerEntries CustomerLedgerEntry[]
   cashTransactions CashTransaction[]
+  suppliers Supplier[]
+  purchases Purchase[]
+  expenses Expense[]
+  shifts Shift[]
+  settings TenantSetting[]
 }
 
 model Store {
@@ -51,6 +56,7 @@ model Store {
 
   terminals   Terminal[]
   invoiceSequences InvoiceSequence[]
+  payments Payment[]
   devices     Device[]
   users       UserStore[]
   invitations InvitationStore[]
@@ -61,6 +67,10 @@ model Store {
   stockLedger   StockLedger[]
   customerLedgerEntries CustomerLedgerEntry[]
   cashTransactions CashTransaction[]
+  purchases Purchase[]
+  expenses Expense[]
+  shifts Shift[]
+  settings StoreSetting[]
 
   @@unique([tenantId, code])
   // Target for composite FKs so children can't point at another tenant's store.
@@ -81,6 +91,7 @@ model Terminal {
 
   devices           Device[]
   invoiceSequences  InvoiceSequence[]
+  payments          Payment[]
 
   @@unique([storeId, code])
   // Target for Device -> Terminal composite FK (device and terminal must share a store).

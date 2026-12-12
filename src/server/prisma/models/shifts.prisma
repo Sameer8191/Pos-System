@@ -1,0 +1,28 @@
+// use prisma-8
+
+// Cashier work sessions, scoped to a store and tenant.
+model Shift {
+  id              String      @id @onCreate(cuid(2))
+  status          ShiftStatus @default(OPEN)
+  openedAt        DateTime    @default(now())
+  openingCash     Int         // paise
+  closedAt        DateTime?
+  closingCash     Int?        // counted cash in paise
+  expectedCash    Int?        // calculated cash in paise
+  notes           String?
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId  String
+  store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  openedById String
+  openedBy User @relation("ShiftOpener", fields: [openedById, tenantId], references: [id, tenantId], onDelete: Restrict)
+  closedById String?
+  closedBy User? @relation("ShiftCloser", fields: [closedById, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([id, tenantId])
+  @@index([tenantId, storeId, openedAt])
+  @@index([tenantId, openedById, openedAt])
+}
+// use prisma-8
+

@@ -1,0 +1,27 @@
+// use prisma-8
+
+// Business expenses are recorded in integer paise for consistent accounting.
+model Expense {
+  id          String      @id @onCreate(cuid(2))
+  category    String
+  description String
+  amount      Int
+  method      PaymentMode @default(CASH)
+  reference   String?
+  spentAt     DateTime    @default(now())
+  createdAt   DateTime    @default(now())
+  notes       String?
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId  String
+  store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  createdById String
+  createdBy User @relation("ExpenseCreator", fields: [createdById, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([id, tenantId])
+  @@index([tenantId, storeId, spentAt])
+  @@index([tenantId, category, spentAt])
+}
+// use prisma-8
+

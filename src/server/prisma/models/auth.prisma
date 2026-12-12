@@ -41,6 +41,10 @@ model User {
   stockEntries        StockLedger[]
   customerLedgerEntries CustomerLedgerEntry[]
   cashTransactions    CashTransaction[]
+  createdPurchases    Purchase[] @relation("PurchaseCreator")
+  createdExpenses     Expense[]  @relation("ExpenseCreator")
+  openedShifts        Shift[]    @relation("ShiftOpener")
+  closedShifts        Shift[]    @relation("ShiftCloser")
 
   // Target for composite FKs so child rows can't point at another tenant's user.
   @@unique([id, tenantId])

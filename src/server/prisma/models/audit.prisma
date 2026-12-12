@@ -2,8 +2,8 @@
 
 // Append-only record of sensitive actions: voids, discounts, refunds, price
 // changes, stock adjustments, role changes, device approvals, failed logins.
-// Never update or delete rows. Actor/store/device are SetNull so the log
-// survives even if those rows are ever removed.
+// Never update or delete rows. Related tenant records are restricted from
+// hard deletion while referenced so the tenant-scoped audit trail is retained.
 model AuditLog {
   id         String   @id @onCreate(cuid(2))
   action     String   // e.g. "sale.void", "stock.adjust", "user.role_changed"
@@ -20,13 +20,13 @@ model AuditLog {
   tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
 
   storeId  String?
-  store    Store?  @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  store    Store?  @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
 
   userId   String?
-  user     User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user     User?   @relation(fields: [userId, tenantId], references: [id, tenantId], onDelete: Restrict)
 
   deviceId String?
-  device   Device? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  device   Device? @relation(fields: [deviceId, tenantId], references: [id, tenantId], onDelete: Restrict)
 
   @@index([tenantId, createdAt])
   @@index([tenantId, entityType, entityId])
