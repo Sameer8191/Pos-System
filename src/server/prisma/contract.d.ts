@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'c5a778ea7388617666bd5fec18d52cb3ed97dff875eb636bf0a9a2e24f8226b8'>;
+  StorageHashBase<'9264ab78447dcbd0a96124627a3ab0b8a1ad269fcc2e2957ba6b179c88f661db'>;
 export type ExecutionHash =
-  ExecutionHashBase<'54151df19ecf0ad68682200affbe65fbdecf922fd73b1a8a98e525815e7e746b'>;
+  ExecutionHashBase<'df80ff5b3577bb12a01b97cba413718d56152d85fdd39611f9c76b9ac0c1548f'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -659,8 +659,10 @@ export namespace Models {
   export type public_Expense = {
     amount: FieldOutputTypes['public']['Expense']['amount'];
     category: FieldOutputTypes['public']['Expense']['category'];
+    categoryId: FieldOutputTypes['public']['Expense']['categoryId'];
     createdAt: FieldOutputTypes['public']['Expense']['createdAt'];
     createdById: FieldOutputTypes['public']['Expense']['createdById'];
+    deletedAt: FieldOutputTypes['public']['Expense']['deletedAt'];
     description: FieldOutputTypes['public']['Expense']['description'];
     id: FieldOutputTypes['public']['Expense']['id'];
     method: FieldOutputTypes['public']['Expense']['method'];
@@ -670,9 +672,22 @@ export namespace Models {
     storeId: FieldOutputTypes['public']['Expense']['storeId'];
     tenantId: FieldOutputTypes['public']['Expense']['tenantId'];
     createdBy: public_User;
+    expenseCategory: public_ExpenseCategory | null;
     store: public_Store;
     tenant: public_Tenant;
-    readonly [RelationKeys]?: 'createdBy' | 'store' | 'tenant';
+    readonly [RelationKeys]?: 'createdBy' | 'expenseCategory' | 'store' | 'tenant';
+  };
+  export type public_ExpenseCategory = {
+    createdAt: FieldOutputTypes['public']['ExpenseCategory']['createdAt'];
+    deletedAt: FieldOutputTypes['public']['ExpenseCategory']['deletedAt'];
+    id: FieldOutputTypes['public']['ExpenseCategory']['id'];
+    isActive: FieldOutputTypes['public']['ExpenseCategory']['isActive'];
+    name: FieldOutputTypes['public']['ExpenseCategory']['name'];
+    tenantId: FieldOutputTypes['public']['ExpenseCategory']['tenantId'];
+    updatedAt: FieldOutputTypes['public']['ExpenseCategory']['updatedAt'];
+    expenses: public_Expense[];
+    tenant: public_Tenant;
+    readonly [RelationKeys]?: 'expenses' | 'tenant';
   };
   export type public_GoodsReceipt = {
     createdAt: FieldOutputTypes['public']['GoodsReceipt']['createdAt'];
@@ -1108,6 +1123,7 @@ export namespace Models {
     categories: public_Category[];
     customerLedgerEntries: public_CustomerLedgerEntry[];
     customers: public_Customer[];
+    expenseCategories: public_ExpenseCategory[];
     expenses: public_Expense[];
     inventoryBalances: public_InventoryBalance[];
     invitations: public_UserInvitation[];
@@ -1128,6 +1144,7 @@ export namespace Models {
       | 'categories'
       | 'customerLedgerEntries'
       | 'customers'
+      | 'expenseCategories'
       | 'expenses'
       | 'inventoryBalances'
       | 'invitations'
@@ -1282,6 +1299,7 @@ export declare const models: {
     CustomerLedgerEntry: Models.public_CustomerLedgerEntry;
     Device: Models.public_Device;
     Expense: Models.public_Expense;
+    ExpenseCategory: Models.public_ExpenseCategory;
     GoodsReceipt: Models.public_GoodsReceipt;
     GoodsReceiptLine: Models.public_GoodsReceiptLine;
     InventoryBalance: Models.public_InventoryBalance;
@@ -2223,6 +2241,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly categoryId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -2235,6 +2259,13 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly deletedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly description: {
@@ -2296,6 +2327,12 @@ type ContractBase = Omit<
               uniques: readonly [{ readonly columns: readonly ['id', 'tenantId'] }];
               indexes: readonly [
                 {
+                  readonly name: 'Expense_categoryId_tenantId_idx_4936216d';
+                  readonly prefix: 'Expense_categoryId_tenantId_idx';
+                  readonly columns: readonly ['categoryId', 'tenantId'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'Expense_createdById_tenantId_idx_dbb9ce37';
                   readonly prefix: 'Expense_createdById_tenantId_idx';
                   readonly columns: readonly ['createdById', 'tenantId'];
@@ -2305,6 +2342,12 @@ type ContractBase = Omit<
                   readonly name: 'Expense_storeId_tenantId_idx_faf6d451';
                   readonly prefix: 'Expense_storeId_tenantId_idx';
                   readonly columns: readonly ['storeId', 'tenantId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Expense_tenantId_categoryId_idx_bf2f0555';
+                  readonly prefix: 'Expense_tenantId_categoryId_idx';
+                  readonly columns: readonly ['tenantId', 'categoryId'];
                   readonly unique: false;
                 },
                 {
@@ -2343,6 +2386,18 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Expense';
+                    readonly columns: readonly ['categoryId', 'tenantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ExpenseCategory';
+                    readonly columns: readonly ['id', 'tenantId'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Expense';
                     readonly columns: readonly ['storeId', 'tenantId'];
                   };
                   readonly target: {
@@ -2361,6 +2416,93 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'User';
                     readonly columns: readonly ['id', 'tenantId'];
+                  };
+                },
+              ];
+            };
+            readonly ExpenseCategory: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly deletedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly isActive: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly tenantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['tenantId', 'name'] },
+                { readonly columns: readonly ['id', 'tenantId'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'ExpenseCategory_tenantId_idx_c93ed4f1';
+                  readonly prefix: 'ExpenseCategory_tenantId_idx';
+                  readonly columns: readonly ['tenantId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ExpenseCategory_tenantId_isActive_idx_b4d0b12b';
+                  readonly prefix: 'ExpenseCategory_tenantId_isActive_idx';
+                  readonly columns: readonly ['tenantId', 'isActive'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ExpenseCategory';
+                    readonly columns: readonly ['tenantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Tenant';
+                    readonly columns: readonly ['id'];
                   };
                 },
               ];
@@ -6224,6 +6366,10 @@ type ContractBase = Omit<
     };
     readonly Device: { readonly namespace: 'public' & NamespaceId; readonly model: 'Device' };
     readonly Expense: { readonly namespace: 'public' & NamespaceId; readonly model: 'Expense' };
+    readonly ExpenseCategory: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ExpenseCategory';
+    };
     readonly GoodsReceipt: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'GoodsReceipt';
@@ -7039,6 +7185,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly categoryId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -7050,6 +7200,14 @@ type ContractBase = Omit<
               readonly createdById: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               readonly description: {
                 readonly nullable: false;
@@ -7098,6 +7256,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id', 'tenantId'];
                 };
               };
+              readonly expenseCategory: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ExpenseCategory';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['categoryId', 'tenantId'];
+                  readonly targetFields: readonly ['id', 'tenantId'];
+                };
+              };
               readonly store: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -7129,8 +7299,10 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly amount: { readonly column: 'amount' };
                 readonly category: { readonly column: 'category' };
+                readonly categoryId: { readonly column: 'categoryId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly createdById: { readonly column: 'createdById' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
                 readonly description: { readonly column: 'description' };
                 readonly id: { readonly column: 'id' };
                 readonly method: { readonly column: 'method' };
@@ -7139,6 +7311,88 @@ type ContractBase = Omit<
                 readonly spentAt: { readonly column: 'spentAt' };
                 readonly storeId: { readonly column: 'storeId' };
                 readonly tenantId: { readonly column: 'tenantId' };
+              };
+            };
+          };
+          readonly ExpenseCategory: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly isActive: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly tenantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly expenses: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Expense';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id', 'tenantId'];
+                  readonly targetFields: readonly ['categoryId', 'tenantId'];
+                };
+              };
+              readonly tenant: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Tenant';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['tenantId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ExpenseCategory';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
+                readonly id: { readonly column: 'id' };
+                readonly isActive: { readonly column: 'isActive' };
+                readonly name: { readonly column: 'name' };
+                readonly tenantId: { readonly column: 'tenantId' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
           };
@@ -9869,6 +10123,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['tenantId'];
                 };
               };
+              readonly expenseCategories: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ExpenseCategory';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['tenantId'];
+                };
+              };
               readonly expenses: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -11160,6 +11425,31 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Expense';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'cuid2'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'ExpenseCategory';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ExpenseCategory';
+            readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
         },

@@ -3,17 +3,21 @@
 // Business expenses are recorded in integer paise for consistent accounting.
 model Expense {
   id          String      @id @onCreate(cuid(2))
+  // Keep the category label as a snapshot for stable historical display.
   category    String
+  categoryId  String?
   description String
   amount      Int
   method      PaymentMode @default(CASH)
   reference   String?
   spentAt     DateTime    @default(now())
   createdAt   DateTime    @default(now())
+  deletedAt   DateTime?
   notes       String?
 
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  expenseCategory ExpenseCategory? @relation(fields: [categoryId, tenantId], references: [id, tenantId], onDelete: Restrict)
   storeId  String
   store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
   createdById String
@@ -22,6 +26,28 @@ model Expense {
   @@unique([id, tenantId])
   @@index([tenantId, storeId, spentAt])
   @@index([tenantId, category, spentAt])
+  @@index([tenantId, categoryId])
+}
+
+// Categories are shared across a tenant's stores. Expense.category retains
+// the name recorded at the time of the expense; categoryId links it to this
+// managed category when one is selected.
+model ExpenseCategory {
+  id        String    @id @onCreate(cuid(2))
+  name      String
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt temporal.UpdatedAt
+  deletedAt DateTime?
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  expenses Expense[]
+
+  @@unique([tenantId, name])
+  @@unique([id, tenantId])
+  @@index([tenantId, isActive])
 }
 // use prisma-8
 

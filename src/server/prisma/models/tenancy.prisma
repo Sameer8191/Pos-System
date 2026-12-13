@@ -26,6 +26,7 @@ model Tenant {
   suppliers Supplier[]
   purchases Purchase[]
   expenses Expense[]
+  expenseCategories ExpenseCategory[]
   shifts Shift[]
   settings TenantSetting[]
 }
