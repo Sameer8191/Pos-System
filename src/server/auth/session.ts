@@ -10,7 +10,9 @@ import {
   getAccessTokenMaxAge,
 } from "./jwt";
 import type { JWTPayload } from "./jwt";
-import { findUserById } from "../repositories/user.repo";
+import { findUserById } from "../repositories/core/user.repo";
+import { findTenantById } from "../repositories/core/tenant.repo";
+import { logger } from "../utils/logger";
 
 const ACCESS_COOKIE_NAME = "access_token";
 const REFRESH_COOKIE_NAME = "refresh_token";
@@ -33,7 +35,9 @@ export const createSession = async (
     userId: payload.userId,
   });
 
-  void cleanupExpiredSessions().catch(() => {});
+  void cleanupExpiredSessions().catch((error) => {
+    logger.error({ err: error }, "Failed to clean up expired sessions");
+  });
 
   const accessToken = await generateAccessToken({
     ...payload,
@@ -162,7 +166,9 @@ export const refreshSession = async (): Promise<JWTPayload | null> => {
   }).first();
 
   if (!session || session.revokedAt || session.expiresAt <= new Date()) {
-    void cleanupExpiredSessions().catch(() => {});
+    void cleanupExpiredSessions().catch((error) => {
+      logger.error({ err: error }, "Failed to clean up expired sessions");
+    });
     cookieStore.delete(ACCESS_COOKIE_NAME);
     cookieStore.delete(REFRESH_COOKIE_NAME);
     return null;
@@ -180,7 +186,21 @@ export const refreshSession = async (): Promise<JWTPayload | null> => {
 
   const user = await findUserById(session.userId);
 
-  if (!user || !user.isActive) {
+  if (
+    !user ||
+    !user.isActive ||
+    session.tenantId !== user.tenantId
+  ) {
+    await db.orm.public.Session.whereUnique({
+      tokenHash: oldTokenHash,
+    }).delete();
+
+    cookieStore.delete(ACCESS_COOKIE_NAME);
+    cookieStore.delete(REFRESH_COOKIE_NAME);
+    return null;
+  }
+  const tenant = await findTenantById(user.tenantId);
+  if (!tenant || !tenant.isActive || tenant.deletedAt) {
     await db.orm.public.Session.whereUnique({
       tokenHash: oldTokenHash,
     }).delete();
@@ -216,7 +236,8 @@ export const refreshSession = async (): Promise<JWTPayload | null> => {
       cookieStore.delete(REFRESH_COOKIE_NAME);
       return null;
     }
-  } catch {
+  } catch (error) {
+    logger.error({ err: error }, "Failed to rotate refresh session");
     cookieStore.delete(ACCESS_COOKIE_NAME);
     cookieStore.delete(REFRESH_COOKIE_NAME);
     return null;
