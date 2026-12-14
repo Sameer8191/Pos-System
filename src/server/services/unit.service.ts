@@ -7,9 +7,9 @@ import {
   createUnit as createUnitRecord,
   updateUnit as updateUnitRecord,
   deleteUnit as deleteUnitRecord,
-} from "../repositories/unit.repo";
+} from "../repositories/catalog/unit.repo";
 
-import { hasProductsUsingUnit } from "../repositories/unit.repo";
+import { hasProductsUsingUnit } from "../repositories/catalog/unit.repo";
 
 import AppError from "../utils/error";
 

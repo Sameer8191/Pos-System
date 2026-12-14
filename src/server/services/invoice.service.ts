@@ -5,9 +5,10 @@ import {
   advanceInvoiceSequence,
   createInvoiceSequence,
   findInvoiceSequence,
-} from "../repositories/counter.repo";
+} from "../repositories/core/counter.repo";
 import AppError from "../utils/error";
 import { getFinancialYear as getFinancialYearInTimezone } from "../lib/date";
+import { withDbRetry } from "../utils/db-retry";
 
 const dbErrorCode = (error: unknown) => {
   const value = error as { code?: unknown; cause?: { code?: unknown } } | null;
@@ -48,7 +49,7 @@ export const createInvoiceNumber = async (
   let number: number | undefined;
   for (let attempt = 0; attempt < 4 && number === undefined; attempt++) {
     try {
-      number = await db.transaction(async (tx) => {
+      number = await withDbRetry(() => db.transaction(async (tx) => {
         const sequence = await findInvoiceSequence(terminalId, financialYear, tx);
         if (!sequence) {
           await createInvoiceSequence(terminalId, storeId, tenantId, financialYear, tx);
@@ -62,7 +63,7 @@ export const createInvoiceNumber = async (
         );
         if (!updated) throw new Error("Invoice sequence changed concurrently");
         return next;
-      }, { isolationLevel: "Serializable" });
+      }, { isolationLevel: "Serializable" }));
     } catch (error) {
       const code = dbErrorCode(error);
       if (attempt === 3 || (code && !["40001", "40P01", "23505", "P2034", "P2002"].includes(code))) {

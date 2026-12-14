@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { positivePaiseSchema } from "./money.schema";
+import { positivePaiseSchema } from "../common/money.schema";
 
 // Match your Prisma PaymentMode enum.
 export const paymentMethodSchema = z.enum([

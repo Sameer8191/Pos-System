@@ -13,7 +13,8 @@ import {
   findUserById,
   incrementFailedLoginAttempts,
   updateLastLogin,
-} from "../repositories/user.repo";
+} from "../repositories/core/user.repo";
+import { findTenantById } from "../repositories/core/tenant.repo";
 import type { JWTPayload } from "../auth/jwt";
 
 export type LoginInput = {
@@ -27,6 +28,10 @@ export const loginUser = async (data: LoginInput) => {
   const user = await findUserByEmail(email);
 
   if (!user || !user.isActive) {
+    throw new AppError("Invalid email or password", 401);
+  }
+  const tenant = await findTenantById(user.tenantId);
+  if (!tenant || !tenant.isActive || tenant.deletedAt) {
     throw new AppError("Invalid email or password", 401);
   }
 
@@ -97,6 +102,11 @@ export const getCurrentUser = async () => {
   const user = await findUserById(session.userId);
 
   if (!user || !user.isActive || user.tenantId !== session.organizationId) {
+    await deleteSession();
+    throw new AppError("Authentication required", 401);
+  }
+  const tenant = await findTenantById(user.tenantId);
+  if (!tenant || !tenant.isActive || tenant.deletedAt) {
     await deleteSession();
     throw new AppError("Authentication required", 401);
   }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { toMilli } from "../utils/decimal";
+import { toMilli } from "../../utils/decimal";
 
 // Prisma NumericString(14,3): validate decimal text and normalize JSON numbers
 // to strings so services can do exact milli-unit arithmetic.

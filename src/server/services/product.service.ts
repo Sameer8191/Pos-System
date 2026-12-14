@@ -10,7 +10,7 @@ import {
   createProduct as createProductRecord,
   updateProduct as updateProductRecord,
   deleteProduct as deleteProductRecord,
-} from "../repositories/product.repo";
+} from "../repositories/catalog/product.repo";
 
 import {
   createBarcode,
@@ -22,17 +22,17 @@ import {
   setPrimaryBarcode,
   deleteBarcodesByProductId,
   deleteBarcode,
-} from "../repositories/product-barcode.repo";
+} from "../repositories/catalog/product-barcode.repo";
 
 import {
   findCategoryById,
   findCategoriesByIds,
-} from "../repositories/category.repo";
-import { findUnitById, findUnitsByIds } from "../repositories/unit.repo";
+} from "../repositories/catalog/category.repo";
+import { findUnitById, findUnitsByIds } from "../repositories/catalog/unit.repo";
 import {
   findTaxRateById,
   findTaxRatesByIds,
-} from "../repositories/tax-rate.repo";
+} from "../repositories/catalog/tax-rate.repo";
 
 import type {
   CreateProductInput,
@@ -45,6 +45,7 @@ import { ImportValidationError } from "../utils/import-error";
 import type { ImportRowError } from "../utils/import-error";
 import { mapPrismaError, withDbErrors } from "../utils/prisma-error";
 import { logger } from "../utils/logger";
+import { withDbRetry } from "../utils/db-retry";
 
 /* -------------------------------------------------------------------------- */
 /*  Types and constants                                                       */
@@ -180,7 +181,7 @@ export const createProduct = async (
   // The pre-checks give friendly errors; the unique constraints are the real
   // guard against two requests racing, so DB errors are mapped too.
   return withDbErrors(() =>
-    db.transaction(async (tx) => {
+    withDbRetry(() => db.transaction(async (tx) => {
       const product = await createProductRecord(productData, tenantId, tx);
 
       for (const barcode of barcodeList) {
@@ -196,7 +197,7 @@ export const createProduct = async (
       }
 
       return product;
-    }),
+    })),
   );
 };
 
@@ -285,7 +286,7 @@ export const importProducts = async (
     const chunk = rows.slice(start, start + IMPORT_CHUNK_SIZE);
 
     try {
-      const saved = await db.transaction(async (tx) => {
+      const saved = await withDbRetry(() => db.transaction(async (tx) => {
         const result = [];
 
         for (const item of chunk) {
@@ -308,7 +309,7 @@ export const importProducts = async (
         }
 
         return result;
-      });
+      }));
 
       created.push(...saved);
     } catch (error) {
@@ -346,7 +347,7 @@ export const addProductBarcode = async (
   await assertBarcodesFree([data.code], tenantId);
 
   return withDbErrors(() =>
-    db.transaction(async (tx) => {
+    withDbRetry(() => db.transaction(async (tx) => {
       // The first barcode on a product is always primary.
       const existing = await findBarcodesByProductId(productId, tenantId, tx);
       const isPrimary = data.isPrimary === true || existing.length === 0;
@@ -358,7 +359,7 @@ export const addProductBarcode = async (
         tenantId,
         tx,
       );
-    }),
+    })),
   );
 };
 
@@ -374,7 +375,7 @@ export const removeProductBarcode = async (
   );
   if (!barcode) throw new AppError("Barcode not found", 404);
 
-  return db.transaction(async (tx) => {
+  return withDbRetry(() => db.transaction(async (tx) => {
     const removed = await deleteBarcode(barcodeId, tenantId, tx);
 
     // If the primary was removed, promote the oldest remaining barcode.
@@ -386,7 +387,7 @@ export const removeProductBarcode = async (
     }
 
     return removed;
-  });
+  }));
 };
 
 /* -------------------------------------------------------------------------- */
@@ -439,7 +440,7 @@ export const deleteProduct = async (id: string, tenantId: string) => {
   const product = await findProductById(id, tenantId);
   if (!product) throw new AppError("Product not found", 404);
 
-  return db.transaction(async (tx) => {
+  return withDbRetry(() => db.transaction(async (tx) => {
     await deleteBarcodesByProductId(id, tenantId, tx);
 
     // Rename the SKU so @@unique([tenantId, sku]) no longer blocks reuse.
@@ -451,5 +452,5 @@ export const deleteProduct = async (id: string, tenantId: string) => {
     );
 
     return deleteProductRecord(id, tenantId, tx);
-  });
+  }));
 };

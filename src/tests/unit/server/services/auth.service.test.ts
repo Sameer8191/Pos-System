@@ -8,11 +8,14 @@ vi.mock("../../../../server/auth/session", () => ({
   getSession: vi.fn(),
   refreshSession: vi.fn(),
 }));
-vi.mock("../../../../server/repositories/user.repo", () => ({
+vi.mock("../../../../server/repositories/core/user.repo", () => ({
   findUserByEmail: vi.fn(),
   findUserById: vi.fn(),
   incrementFailedLoginAttempts: vi.fn(),
   updateLastLogin: vi.fn(),
+}));
+vi.mock("../../../../server/repositories/core/tenant.repo", () => ({
+  findTenantById: vi.fn(),
 }));
 
 import { verifyPassword } from "../../../../server/auth/password";
@@ -27,7 +30,8 @@ import {
   findUserById,
   incrementFailedLoginAttempts,
   updateLastLogin,
-} from "../../../../server/repositories/user.repo";
+} from "../../../../server/repositories/core/user.repo";
+import { findTenantById } from "../../../../server/repositories/core/tenant.repo";
 import {
   getCurrentUser,
   loginUser,
@@ -54,9 +58,20 @@ const user = {
   lockedUntil: null,
 };
 
+const tenant = {
+  id: "tenant-1",
+  name: "Test Tenant",
+  slug: "test-tenant",
+  createdAt: new Date("2025-01-01T00:00:00Z"),
+  updatedAt: new Date("2025-01-01T00:00:00Z"),
+  isActive: true,
+  deletedAt: null,
+};
+
 describe("authentication service", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(findTenantById).mockResolvedValue(tenant);
   });
 
   it("normalizes the login email, updates login state, and creates a session", async () => {

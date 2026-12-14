@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paiseSchema, positivePaiseSchema } from "./money.schema";
+import { paiseSchema, positivePaiseSchema } from "../common/money.schema";
 
 // Defaults (isActive, taxInclusive, trackStock) come from Prisma, so they stay
 // optional here. That also makes .partial() behave correctly for updates.

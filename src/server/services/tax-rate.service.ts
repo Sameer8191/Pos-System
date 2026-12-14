@@ -8,7 +8,7 @@ import {
   updateTaxRate as updateTaxRateRecord,
   deleteTaxRate as deleteTaxRateRecord,
   hasProductsUsingTaxRate,
-} from "../repositories/tax-rate.repo";
+} from "../repositories/catalog/tax-rate.repo";
 
 import AppError from "../utils/error";
 

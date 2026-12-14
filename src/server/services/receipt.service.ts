@@ -1,7 +1,8 @@
 import "server-only";
 
 import { db } from "../prisma/db";
-import { findPaymentsBySaleId } from "../repositories/payment.repo";
+import { findPaymentsBySaleId } from "../repositories/sales/payment.repo";
+import { findAuditLogs } from "../repositories/core/audit-log.repo";
 import AppError from "../utils/error";
 
 /** Load the immutable sale snapshots and payment history used to print a receipt. */
@@ -17,19 +18,33 @@ export const getReceipt = async (
   }).first();
   if (!sale) throw new AppError("Sale not found", 404);
 
-  const [items, payments, store] = await Promise.all([
+  const [items, payments, store, returnAuditLogs] = await Promise.all([
     db.orm.public.SaleLine.where({ saleId, tenantId }).all(),
     findPaymentsBySaleId(saleId, tenantId, storeId),
     db.orm.public.Store.where({ id: storeId, tenantId }).first(),
+    findAuditLogs(tenantId, {
+      storeId,
+      entityType: "SaleReturn",
+      entityId: saleId,
+      action: "sale.return",
+    }),
   ]);
   if (!store) throw new AppError("Store not found", 404);
+  const refundedAmount = returnAuditLogs.reduce((sum, row) => {
+    const metadata = row.metadata as { refundAmount?: number } | null;
+    return sum + (metadata?.refundAmount ?? 0);
+  }, 0);
 
   return {
     sale,
     store,
     items,
     payments: payments.filter((payment) => payment.status === "COMPLETED"),
-    balanceDue: Math.max(0, sale.total - sale.amountPaid),
+    refundedAmount,
+    balanceDue: Math.max(
+      0,
+      sale.total - sale.amountPaid - refundedAmount,
+    ),
     changeDue: payments.reduce(
       (change, payment) =>
         change + Math.max(0, (payment.tendered ?? payment.amount) - payment.amount),

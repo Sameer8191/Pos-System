@@ -14,7 +14,7 @@ import {
   findProductBySku,
   findProductsByIds,
   findTrackedProducts,
-} from "../../../../server/repositories/product.repo";
+} from "../../../../server/repositories/catalog/product.repo";
 
 const query = {
   first: vi.fn(),

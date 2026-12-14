@@ -3,6 +3,12 @@ import { db, type Tx } from "../prisma/db";
 import AppError from "../utils/error";
 import { fromMilli, hasFraction, toMilli } from "../utils/decimal";
 import type { CreateReturnInput } from "../validators/sales/return.schema";
+import { createAuditLog } from "../repositories/core/audit-log.repo";
+import { createCustomerLedgerEntry } from "../repositories/sales/customer-ledger.repo";
+import { createCashTransaction } from "../repositories/operations/cash-transaction.repo";
+import { findPaymentsBySaleId } from "../repositories/sales/payment.repo";
+import { withDbRetry } from "../utils/db-retry";
+import { recordMovements, type MovementInput } from "./inventory.service";
 
 const restoreStock = async (
   tx: Tx,
@@ -16,37 +22,21 @@ const restoreStock = async (
     reason: "SALE_RETURN" | "MANUAL_ADJUSTMENT";
   },
 ) => {
-  const balance = await tx.orm.public.InventoryBalance.where({
-    tenantId: input.tenantId,
-    storeId: input.storeId,
-    productId: input.productId,
-  }).first();
-  const oldMilli = balance ? toMilli(balance.onHand) : 0n;
-  const delta = input.quantityMilli;
-  if (balance) {
-    await tx.orm.public.InventoryBalance.whereUnique({ id: balance.id }).update(
+  await recordMovements(
+    [
       {
-        onHand: fromMilli(oldMilli + delta),
+        storeId: input.storeId,
+        productId: input.productId,
+        quantityDelta: fromMilli(input.quantityMilli),
+        reason: input.reason,
+        saleId: input.saleId,
+        note: input.reason === "SALE_RETURN" ? "Sale return" : "Voided sale",
       },
-    );
-  } else {
-    await tx.orm.public.InventoryBalance.create({
-      tenantId: input.tenantId,
-      storeId: input.storeId,
-      productId: input.productId,
-      onHand: fromMilli(delta),
-    });
-  }
-  await tx.orm.public.StockLedger.create({
-    tenantId: input.tenantId,
-    storeId: input.storeId,
-    productId: input.productId,
-    actorId: input.actorId,
-    saleId: input.saleId,
-    quantityDelta: fromMilli(delta),
-    reason: input.reason,
-    note: input.reason === "SALE_RETURN" ? "Sale return" : "Voided sale",
-  });
+    ],
+    input.tenantId,
+    input.actorId,
+    tx,
+  );
 };
 
 export const resumeSale = async (
@@ -57,7 +47,7 @@ export const resumeSale = async (
   paymentMethod: "CASH" | "CARD" | "UPI" | "CREDIT" | "WALLET" | "OTHER",
   amountPaid: number,
 ) =>
-  db.transaction(
+  withDbRetry(() => db.transaction(
     async (tx) => {
       const sale = await tx.orm.public.Sale.where({
         id: saleId,
@@ -72,10 +62,14 @@ export const resumeSale = async (
       ) {
         throw new AppError("Payment does not match the sale balance", 400);
       }
+      if (paymentMethod === "CREDIT" && !sale.customerId) {
+        throw new AppError("Credit sales require a customer", 400);
+      }
       const lines = await tx.orm.public.SaleLine.where({
         saleId,
         tenantId,
       }).all();
+      const movements: MovementInput[] = [];
       for (const line of lines) {
         const product = await tx.orm.public.Product.where({
           id: line.productId,
@@ -93,36 +87,58 @@ export const resumeSale = async (
             409,
           );
         }
-        const balance = await tx.orm.public.InventoryBalance.where({
-          tenantId,
+        movements.push({
           storeId,
           productId: line.productId,
-        }).first();
-        if (
-          !balance ||
-          toMilli(balance.onHand) < toMilli(line.quantity)
-        ) {
-          throw new AppError(`Insufficient stock for ${line.productName}`, 409);
-        }
-        await tx.orm.public.InventoryBalance.whereUnique({
-          id: balance.id,
-        }).update({
-          onHand: fromMilli(
-            toMilli(balance.onHand) - toMilli(line.quantity),
-          ),
-        });
-        await tx.orm.public.StockLedger.create({
-          tenantId,
-          storeId,
-          productId: line.productId,
-          actorId,
-          saleId,
           quantityDelta: fromMilli(-toMilli(line.quantity)),
           reason: "SALE",
-          note: "Resumed held sale",
+          saleId,
+          label: line.productName,
         });
       }
-      return tx.orm.public.Sale.where({
+      if (movements.length > 0) {
+        await recordMovements(movements, tenantId, actorId, tx);
+      }
+      if (sale.customerId) {
+        await createCustomerLedgerEntry({
+          tenantId,
+          storeId,
+          customerId: sale.customerId,
+          actorId,
+          amount: sale.total,
+          sourceType: "SALE",
+          sourceId: saleId,
+          clientRef: `sale:${saleId}:charge`,
+          note: "Sale charge",
+        }, tx);
+        if (amountPaid > 0) {
+          await createCustomerLedgerEntry({
+            tenantId,
+            storeId,
+            customerId: sale.customerId,
+            actorId,
+            amount: -amountPaid,
+            sourceType: "SALE_PAYMENT",
+            sourceId: saleId,
+            clientRef: `sale:${saleId}:initial-payment`,
+            note: "Payment at sale",
+          }, tx);
+        }
+      }
+      if (paymentMethod === "CASH" && amountPaid > 0) {
+        await createCashTransaction({
+          tenantId,
+          storeId,
+          actorId,
+          amount: amountPaid,
+          method: "CASH",
+          sourceType: "SALE",
+          sourceId: saleId,
+          idempotencyKey: `sale:${saleId}:cash-receipt`,
+          note: "Cash received at sale",
+        }, tx);
+      }
+      const updated = await tx.orm.public.Sale.where({
         id: saleId,
         tenantId,
         storeId,
@@ -132,9 +148,27 @@ export const resumeSale = async (
         paymentMethod,
         amountPaid,
       });
+      if (!updated) {
+        throw new AppError("Held sale changed concurrently", 409);
+      }
+      await createAuditLog({
+        tenantId,
+        storeId,
+        userId: actorId,
+        deviceId: null,
+        action: "sale.resumed",
+        entityType: "Sale",
+        entityId: saleId,
+        metadata: {
+          paymentMethod,
+          amountPaid,
+        },
+        ipAddress: null,
+      }, tx);
+      return updated;
     },
     { isolationLevel: "Serializable" },
-  );
+  ));
 
 export const voidSale = async (
   saleId: string,
@@ -143,7 +177,7 @@ export const voidSale = async (
   actorId: string,
   reason: string,
 ) =>
-  db.transaction(
+  withDbRetry(() => db.transaction(
     async (tx) => {
       const sale = await tx.orm.public.Sale.where({
         id: saleId,
@@ -152,13 +186,13 @@ export const voidSale = async (
       }).first();
       if (!sale || !["COMPLETED", "HELD"].includes(String(sale.status)))
         throw new AppError("Sale cannot be voided", 409);
+      const completedPayments = await tx.orm.public.Payment.where({
+        tenantId,
+        storeId,
+        saleId,
+        status: "COMPLETED",
+      }).all();
       if (sale.status === "COMPLETED") {
-        const completedPayments = await tx.orm.public.Payment.where({
-          tenantId,
-          storeId,
-          saleId,
-          status: "COMPLETED",
-        }).all();
         const entries = await tx.orm.public.StockLedger.where({
           tenantId,
           storeId,
@@ -178,39 +212,8 @@ export const voidSale = async (
               reason: "MANUAL_ADJUSTMENT",
             });
         }
-        if (sale.customerId) {
-          const ledgerEntries = await tx.orm.public.CustomerLedgerEntry.where({
-            tenantId,
-            storeId,
-            customerId: sale.customerId,
-            sourceId: saleId,
-          }).all();
-          for (const payment of completedPayments) {
-            ledgerEntries.push(
-              ...await tx.orm.public.CustomerLedgerEntry.where({
-                tenantId,
-                storeId,
-                customerId: sale.customerId,
-                sourceId: payment.id,
-              }).all(),
-            );
-          }
-          for (const entry of ledgerEntries) {
-            await tx.orm.public.CustomerLedgerEntry.create({
-              tenantId,
-              storeId,
-              customerId: sale.customerId,
-              actorId,
-              amount: -entry.amount,
-              sourceType: "SALE_VOID",
-              sourceId: saleId,
-              clientRef: `sale-void:${saleId}:customer:${entry.id}`,
-              note: "Reverse customer ledger entry for voided sale",
-            });
-          }
-        }
         if (sale.paymentMethod === "CASH" && sale.amountPaid > 0) {
-          await tx.orm.public.CashTransaction.create({
+          await createCashTransaction({
             tenantId,
             storeId,
             actorId,
@@ -220,11 +223,11 @@ export const voidSale = async (
             sourceId: saleId,
             idempotencyKey: `sale-void:${saleId}:initial-cash-reversal`,
             note: "Reverse cash received at sale void",
-          });
+          }, tx);
         }
         for (const payment of completedPayments) {
           if (payment.method !== "CASH") continue;
-          await tx.orm.public.CashTransaction.create({
+          await createCashTransaction({
             tenantId,
             storeId,
             actorId,
@@ -234,7 +237,7 @@ export const voidSale = async (
             sourceId: payment.id,
             idempotencyKey: `sale-void:${saleId}:payment:${payment.id}:cash-reversal`,
             note: "Reverse cash payment for voided sale",
-          });
+          }, tx);
         }
         await tx.orm.public.Payment.where({
           tenantId,
@@ -243,12 +246,47 @@ export const voidSale = async (
           status: "COMPLETED",
         }).update({ status: "VOIDED", voidedAt: new Date() });
       }
+      if (sale.customerId) {
+        const ledgerEntries = await tx.orm.public.CustomerLedgerEntry.where({
+          tenantId,
+          storeId,
+          customerId: sale.customerId,
+          sourceId: saleId,
+        }).all();
+        for (const payment of completedPayments) {
+          ledgerEntries.push(
+            ...await tx.orm.public.CustomerLedgerEntry.where({
+              tenantId,
+              storeId,
+              customerId: sale.customerId,
+              sourceId: payment.id,
+            }).all(),
+          );
+        }
+        for (const entry of ledgerEntries) {
+          await createCustomerLedgerEntry({
+            tenantId,
+            storeId,
+            customerId: sale.customerId,
+            actorId,
+            amount: -entry.amount,
+            sourceType: "SALE_VOID",
+            sourceId: saleId,
+            clientRef: `sale-void:${saleId}:customer:${entry.id}`,
+            note: "Reverse customer ledger entry for voided sale",
+          }, tx);
+        }
+      }
       const updated = await tx.orm.public.Sale.where({
         id: saleId,
         tenantId,
         storeId,
+        status: sale.status,
       }).update({ status: "VOID" });
-      await tx.orm.public.AuditLog.create({
+      if (!updated) {
+        throw new AppError("Sale changed concurrently", 409);
+      }
+      await createAuditLog({
         tenantId,
         storeId,
         userId: actorId,
@@ -258,11 +296,11 @@ export const voidSale = async (
         entityId: saleId,
         metadata: { reason, priorStatus: sale.status },
         ipAddress: null,
-      });
+      }, tx);
       return updated;
     },
     { isolationLevel: "Serializable" },
-  );
+  ));
 
 export const returnSaleItems = async (
   data: CreateReturnInput,
@@ -270,7 +308,7 @@ export const returnSaleItems = async (
   storeId: string,
   actorId: string,
 ) =>
-  db.transaction(
+  withDbRetry(() => db.transaction(
     async (tx) => {
       const sale = await tx.orm.public.Sale.where({
         id: data.saleId,
@@ -316,6 +354,15 @@ export const returnSaleItems = async (
         }
         return duplicate.metadata;
       }
+      const completedPayments = (
+        await findPaymentsBySaleId(data.saleId, tenantId, storeId, tx)
+      ).filter((payment) => payment.status === "COMPLETED");
+      const cashPaid =
+        sale.paymentMethod === "CASH"
+          ? sale.amountPaid
+          : completedPayments
+              .filter((payment) => payment.method === "CASH")
+              .reduce((sum, payment) => sum + payment.amount, 0);
       const saleLines = await tx.orm.public.SaleLine.where({
         saleId: data.saleId,
         tenantId,
@@ -402,9 +449,10 @@ export const returnSaleItems = async (
         reason: data.reason,
         items: processed,
         refundAmount,
+        cashRefundAmount: Math.min(refundAmount, cashPaid),
       };
       if (sale.customerId && refundAmount > 0) {
-        await tx.orm.public.CustomerLedgerEntry.create({
+        await createCustomerLedgerEntry({
           tenantId,
           storeId,
           customerId: sale.customerId,
@@ -414,9 +462,22 @@ export const returnSaleItems = async (
           sourceId: data.saleId,
           clientRef: `return:${data.clientId}:customer-ledger`,
           note: "Sale return credit",
-        });
+        }, tx);
       }
-      await tx.orm.public.AuditLog.create({
+      if (metadata.cashRefundAmount > 0) {
+        await createCashTransaction({
+          tenantId,
+          storeId,
+          actorId,
+          amount: -metadata.cashRefundAmount,
+          method: "CASH",
+          sourceType: "SALE_RETURN",
+          sourceId: data.saleId,
+          idempotencyKey: `return:${data.clientId}:cash-refund`,
+          note: "Cash refund for sale return",
+        }, tx);
+      }
+      await createAuditLog({
         tenantId,
         storeId,
         userId: actorId,
@@ -427,7 +488,7 @@ export const returnSaleItems = async (
         idempotencyKey: data.clientId,
         metadata,
         ipAddress: null,
-      });
+      }, tx);
       const fullyReturned = saleLines.every(
         (line) => (returned.get(line.id) ?? 0n) >= toMilli(line.quantity),
       );
@@ -435,8 +496,9 @@ export const returnSaleItems = async (
         id: data.saleId,
         tenantId,
         storeId,
+        status: sale.status,
       }).update({ status: fullyReturned ? "REFUNDED" : "PARTIALLY_REFUNDED" });
       return metadata;
     },
     { isolationLevel: "Serializable" },
-  );
+  ));

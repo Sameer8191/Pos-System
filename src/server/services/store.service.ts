@@ -9,7 +9,7 @@ import {
   findStoresByTenantId,
   updateStore as updateStoreRecord,
   softDeleteStore as softDeleteStoreRecord,
-} from "../repositories/store.repo";
+} from "../repositories/core/store.repo";
 
 import { getTenantById } from "./tenant.service";
 

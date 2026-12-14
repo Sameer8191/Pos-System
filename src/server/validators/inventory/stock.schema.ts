@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { positiveQuantitySchema } from "./quantity.schema";
+import { positiveQuantitySchema } from "../common/quantity.schema";
 
 // Compatibility payload for /api/stock/adjustments. Persistence is handled by
 // inventory.service, which stores signed NumericString(14,3) ledger entries.

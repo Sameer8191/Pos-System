@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { TenantRole, StoreRole } from "../auth/rbac";
+import type { TenantRole, StoreRole } from "../../auth/rbac";
 
 const TENANT_ROLES = [
   "OWNER",

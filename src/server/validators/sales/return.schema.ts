@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { positiveQuantitySchema } from "./quantity.schema";
+import { positiveQuantitySchema } from "../common/quantity.schema";
 
 export const createReturnSchema = z.strictObject({
   saleId: z.cuid2("Invalid sale ID"),

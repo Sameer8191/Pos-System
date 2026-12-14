@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("../../../../server/repositories/tenant.repo", () => ({
+vi.mock("../../../../server/repositories/core/tenant.repo", () => ({
   createTenant: vi.fn(),
   findTenantById: vi.fn(),
   findTenantBySlug: vi.fn(),
@@ -13,7 +13,7 @@ import {
   createTenant as createTenantRecord,
   findTenantById,
   findTenantBySlug,
-} from "../../../../server/repositories/tenant.repo";
+} from "../../../../server/repositories/core/tenant.repo";
 import {
   createTenant,
   getTenantById,

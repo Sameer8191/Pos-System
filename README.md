@@ -12,7 +12,7 @@ Backend-first point-of-sale application built with Next.js App Router, TypeScrip
 
 1. Install dependencies with `npm install`.
 2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `REDIS_URL`, and a random `JWT_SECRET` of at least 32 bytes.
-3. Review the Prisma migration plan against the target database before applying it. The current migration is pending because the existing migration reference includes a legacy `User.username` column that may contain data; inspect the database and decide how to preserve it first.
+3. Review the Prisma migration plan against the target database before applying it. The migration retains the legacy `User.username` column, so it does not drop existing username data. Existing `User` rows also require a tenant mapping before the required `tenantId` column can be added; backfill or migrate those rows explicitly rather than applying the migration blindly.
 4. Start the app with `npm run dev`.
 
 The health endpoint is available at `/api/health`. Protected routes use HTTP-only access and refresh cookies. In production, set `TRUSTED_PROXY_HOPS` to the number of proxies that append to `X-Forwarded-For`, and set `TRUSTED_ORIGINS` to any additional trusted browser origins.

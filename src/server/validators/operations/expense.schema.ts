@@ -1,6 +1,6 @@
 
 import { z } from "zod";
-import { paymentMethodSchema } from "./payment.schema";
+import { paymentMethodSchema } from "../sales/payment.schema";
 
 // --------------------------------------------------
 // Shared field schemas

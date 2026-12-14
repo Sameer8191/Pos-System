@@ -7,7 +7,7 @@ import {
   createCategory as createCategoryRecord,
   updateCategory as updateCategoryRecord,
   deleteCategory as deleteCategoryRecord,
-} from "../repositories/category.repo";
+} from "../repositories/catalog/category.repo";
 
 import type {
   CreateCategoryInput,

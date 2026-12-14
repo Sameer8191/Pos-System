@@ -6,8 +6,8 @@ import type { Tx } from "../prisma/db";
 import {
   findProductsByIds,
   findTrackedProducts,
-} from "../repositories/product.repo";
-import { findUnitsByIds } from "../repositories/unit.repo";
+} from "../repositories/catalog/product.repo";
+import { findUnitsByIds } from "../repositories/catalog/unit.repo";
 
 import {
   applyBalanceDelta,
@@ -16,13 +16,13 @@ import {
   findBalancesByStore,
   setOnHand,
   setReorderLevel,
-} from "../repositories/inventory-balance.repo";
+} from "../repositories/inventory/inventory-balance.repo";
 import {
   createLedgerEntry,
   findLedgerByClientRefs,
   findLedgerEntries,
   findLedgerPage,
-} from "../repositories/stock-ledger.repo";
+} from "../repositories/inventory/stock-ledger.repo";
 
 import type {
   AdjustStockInput,
@@ -37,10 +37,11 @@ import type {
 
 import AppError from "../utils/error";
 import { withDbErrors } from "../utils/prisma-error";
+import { withDbRetry } from "../utils/db-retry";
 import { fromMilli, hasFraction, toMilli } from "../utils/decimal";
 
 // in the imports: replace findStoreById with the new one
-import { findActiveStoreByIdForTenant } from "../repositories/store.repo";
+import { findActiveStoreByIdForTenant } from "../repositories/core/store.repo";
 
 /* -------------------------------------------------------------------------- */
 /*  Helpers                                                                   */
@@ -212,7 +213,11 @@ const addStock = async (
   });
 
   const entries = await withDbErrors(() =>
-    db.transaction((tx) => recordMovements(movements, tenantId, actorId, tx)),
+    withDbRetry(() =>
+      db.transaction((tx) =>
+        recordMovements(movements, tenantId, actorId, tx),
+      ),
+    ),
   );
 
   return { entries, duplicate: false };
@@ -255,8 +260,9 @@ export const adjustStock = async (
 
   // Manual removals can't take stock below zero.
   const entries = await withDbErrors(() =>
-    db.transaction((tx) =>
-      recordMovements(
+    withDbRetry(() =>
+      db.transaction((tx) =>
+        recordMovements(
         [
           {
             storeId: data.storeId,
@@ -272,6 +278,7 @@ export const adjustStock = async (
         tenantId,
         actorId,
         tx,
+        ),
       ),
     ),
   );
@@ -302,7 +309,7 @@ export const countStock = async (
   assertQuantityAllowed(product, unitMap, data.countedQuantity);
 
   return withDbErrors(() =>
-    db.transaction(async (tx) => {
+    withDbRetry(() => db.transaction(async (tx) => {
       const balance = await findBalance(
         data.storeId,
         data.productId,
@@ -335,7 +342,7 @@ export const countStock = async (
       );
 
       return { entries, duplicate: false, unchanged: false };
-    }),
+    })),
   );
 };
 
@@ -358,7 +365,14 @@ export const updateReorderLevel = async (
   }
 
   return withDbErrors(() =>
-    setReorderLevel(data.storeId, data.productId, tenantId, data.reorderLevel),
+    withDbRetry(() =>
+      setReorderLevel(
+        data.storeId,
+        data.productId,
+        tenantId,
+        data.reorderLevel,
+      ),
+    ),
   );
 };
 
@@ -454,7 +468,7 @@ export const reconcileBalance = async (
 ) => {
   await assertStore(storeId, tenantId);
 
-  return db.transaction(async (tx) => {
+  return withDbRetry(() => db.transaction(async (tx) => {
     // Movements lock this same balance (or its product row before the first
     // balance exists), so the ledger sum and correction cannot miss a movement.
     await findBalanceForUpdate(storeId, productId, tenantId, tx);
@@ -482,5 +496,5 @@ export const reconcileBalance = async (
       before: fromMilli(current),
       onHand: fromMilli(expected),
     };
-  });
+  }));
 };

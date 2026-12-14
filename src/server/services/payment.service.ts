@@ -8,36 +8,12 @@ import {
   findPaymentsBySaleId,
   findSaleForPayment,
   updateSaleAmountPaid,
-} from "../repositories/payment.repo";
+} from "../repositories/sales/payment.repo";
 import type { CreatePaymentInput } from "../validators/sales/payment.schema";
 import AppError from "../utils/error";
+import { withDbRetry } from "../utils/db-retry";
 
-// Adjust to your real Sale status enum.
-const NON_PAYABLE_SALE_STATUSES = new Set(["DRAFT", "VOIDED", "CANCELLED", "REFUNDED"]);
-
-// Postgres: 40001 serialization failure, 40P01 deadlock, 23505 unique violation
-// (a concurrent request with the same clientId won; retry returns its row).
-// Prisma-style codes included in case your driver wraps errors that way.
-const RETRYABLE_CODES = new Set(["40001", "40P01", "23505", "P2034", "P2002"]);
-
-const errorCode = (error: unknown): string | undefined => {
-  const e = error as { code?: unknown; cause?: { code?: unknown } } | null;
-  const code = e?.code ?? e?.cause?.code;
-  return typeof code === "string" ? code : undefined;
-};
-
-const withRetry = async <T>(fn: () => Promise<T>, attempts = 3): Promise<T> => {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await fn();
-    } catch (error) {
-      const code = errorCode(error);
-      const retryable = code !== undefined && RETRYABLE_CODES.has(code);
-      if (!retryable || attempt >= attempts) throw error;
-      await new Promise((r) => setTimeout(r, 25 * attempt + Math.random() * 25));
-    }
-  }
-};
+const PAYABLE_SALE_STATUSES = new Set(["COMPLETED"]);
 
 export const getPayment = async (id: string, tenantId: string, storeId: string) => {
   const payment = await findPaymentById(id, tenantId, storeId);
@@ -63,7 +39,7 @@ export const createPayment = async (
   actorId: string,
   terminalId?: string,
 ) =>
-  withRetry(() =>
+  withDbRetry(() =>
     db.transaction(
       async (tx) => {
         const existing = await findPaymentByClientId(data.clientId, tx);
@@ -88,7 +64,7 @@ export const createPayment = async (
         const sale = await findSaleForPayment(data.saleId, tenantId, storeId, tx);
         if (!sale) throw new AppError("Sale not found", 404);
 
-        if (NON_PAYABLE_SALE_STATUSES.has(String(sale.status))) {
+        if (!PAYABLE_SALE_STATUSES.has(String(sale.status))) {
           throw new AppError("Cannot take payment on this sale", 409);
         }
 

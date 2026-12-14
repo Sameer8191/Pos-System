@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { positiveQuantitySchema } from "./quantity.schema";
-import { paiseSchema } from "./money.schema";
+import { positiveQuantitySchema } from "../common/quantity.schema";
+import { paiseSchema } from "../common/money.schema";
 import { paymentMethodSchema } from "./payment.schema";
 
 export const saleItemSchema = z.strictObject({

@@ -6,7 +6,7 @@ vi.mock("../../../../server/prisma/db", () => ({
 }));
 
 import type { Tx } from "../../../../server/prisma/db";
-import { applyBalanceDelta } from "../../../../server/repositories/inventory-balance.repo";
+import { applyBalanceDelta } from "../../../../server/repositories/inventory/inventory-balance.repo";
 
 const makeTx = (balances: ({ id: string; onHand: string } | null)[]) => {
   const firstBalance = vi.fn();

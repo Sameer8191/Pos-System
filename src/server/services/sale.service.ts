@@ -2,14 +2,17 @@ import "server-only";
 import { db } from "../prisma/db";
 import type { CreateSaleInput } from "../validators/sales/sale.schema";
 import AppError from "../utils/error";
-import { calculatePercentage } from "../lib/money";
-import { removeGst } from "../lib/gst";
 import {
   createSaleLineRecord,
   createSaleRecord,
-} from "../repositories/sale.repo";
+} from "../repositories/sales/sale.repo";
+import { createAuditLog } from "../repositories/core/audit-log.repo";
+import { createCustomerLedgerEntry } from "../repositories/sales/customer-ledger.repo";
+import { createCashTransaction } from "../repositories/operations/cash-transaction.repo";
 import { fromMilli, hasFraction, paiseForQuantity, toMilli } from "../utils/decimal";
+import { withDbRetry } from "../utils/db-retry";
 import { recordMovements } from "./inventory.service";
+import { priceSale } from "./pricing.service";
 
 const MAX_PRISMA_INT = 2_147_483_647;
 
@@ -20,7 +23,7 @@ export const createSale = async (
   cashierId: string,
   held = false,
 ) =>
-  db.transaction(
+  withDbRetry(() => db.transaction(
     async (tx) => {
       const store = await tx.orm.public.Store.where({
         id: data.storeId,
@@ -30,7 +33,7 @@ export const createSale = async (
       }).first();
       if (!store) throw new AppError("Store not found", 404);
 
-      if (!held && data.customerId) {
+      if (data.customerId) {
         const customer = await tx.orm.public.Customer.where({
           id: data.customerId,
           tenantId,
@@ -78,42 +81,36 @@ export const createSale = async (
           if (grossPaise < 1n) {
             throw new AppError("Sale line total must be at least one paise", 400);
           }
-          const gross = Number(grossPaise);
-          return { ...item, product, taxRateBps: taxRate.rateBps, gross };
+          return { ...item, product, taxRateBps: taxRate.rateBps };
         }),
       );
 
-      const subtotal = productLines.reduce((sum, line) => sum + line.gross, 0);
-      if (!Number.isSafeInteger(subtotal) || subtotal > MAX_PRISMA_INT) {
-        throw new AppError("Sale amount is too large", 400);
-      }
-      if (data.discount > subtotal) {
-        throw new AppError("Discount cannot exceed subtotal", 400);
+      let priced;
+      try {
+        priced = priceSale(
+          productLines.map((line) => ({
+            productId: line.product.id,
+            productName: line.product.name,
+            sku: line.product.sku,
+            quantity: line.quantity,
+            unitPrice: line.product.sellingPrice,
+            taxRateBps: line.taxRateBps,
+            taxInclusive: line.product.taxInclusive,
+          })),
+          data.discount,
+        );
+      } catch (error) {
+        if (error instanceof RangeError) {
+          throw new AppError(error.message, 400);
+        }
+        throw error;
       }
 
-      // Allocate paise proportionally, assigning any rounding remainder to the last line.
-      let allocatedDiscount = 0;
-      const lines = productLines.map((line, index) => {
-        const discountAmount =
-          index === productLines.length - 1
-            ? data.discount - allocatedDiscount
-            : Number(
-                (BigInt(data.discount) * BigInt(line.gross)) /
-                  BigInt(subtotal),
-              );
-        allocatedDiscount += discountAmount;
-        const afterDiscount = line.gross - discountAmount;
-        const taxAmount = line.product.taxInclusive
-          ? afterDiscount - removeGst(afterDiscount, line.taxRateBps)
-          : calculatePercentage(afterDiscount, line.taxRateBps);
-        const lineTotal = line.product.taxInclusive
-          ? afterDiscount
-          : afterDiscount + taxAmount;
-        return { ...line, discountAmount, taxAmount, lineTotal };
-      });
-
-      const total = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-      const taxTotal = lines.reduce((sum, line) => sum + line.taxAmount, 0);
+      const { subtotal, taxTotal, total } = priced;
+      const lines = priced.lines.map((line, index) => ({
+        ...line,
+        product: productLines[index].product,
+      }));
       if (
         !Number.isSafeInteger(total) ||
         !Number.isSafeInteger(taxTotal) ||
@@ -124,6 +121,9 @@ export const createSale = async (
       }
       if (data.amountPaid > total)
         throw new AppError("Amount paid cannot exceed total", 400);
+      if (data.paymentMethod === "CREDIT" && !data.customerId) {
+        throw new AppError("Credit sales require a customer", 400);
+      }
       if (held && data.amountPaid !== 0)
         throw new AppError("Held bills cannot have payments", 400);
       if (!held && data.paymentMethod !== "CREDIT" && data.amountPaid !== total) {
@@ -142,8 +142,9 @@ export const createSale = async (
         total,
         amountPaid: data.amountPaid,
         notes: data.notes ?? null,
+        status: held ? "HELD" : "COMPLETED",
       });
-      await tx.orm.public.AuditLog.create({
+      await createAuditLog({
         tenantId,
         storeId: store.id,
         userId: cashierId,
@@ -159,9 +160,9 @@ export const createSale = async (
           customerId: data.customerId ?? null,
         },
         ipAddress: null,
-      });
-      if (data.customerId) {
-        await tx.orm.public.CustomerLedgerEntry.create({
+      }, tx);
+      if (data.customerId && !held) {
+        await createCustomerLedgerEntry({
           tenantId,
           storeId: store.id,
           customerId: data.customerId,
@@ -171,9 +172,9 @@ export const createSale = async (
           sourceId: sale.id,
           clientRef: `sale:${sale.id}:charge`,
           note: "Sale charge",
-        });
+        }, tx);
         if (data.amountPaid > 0) {
-          await tx.orm.public.CustomerLedgerEntry.create({
+          await createCustomerLedgerEntry({
             tenantId,
             storeId: store.id,
             customerId: data.customerId,
@@ -183,11 +184,11 @@ export const createSale = async (
             sourceId: sale.id,
             clientRef: `sale:${sale.id}:initial-payment`,
             note: "Payment at sale",
-          });
+          }, tx);
         }
       }
       if (!held && data.paymentMethod === "CASH" && data.amountPaid > 0) {
-        await tx.orm.public.CashTransaction.create({
+        await createCashTransaction({
           tenantId,
           storeId: store.id,
           actorId: cashierId,
@@ -197,10 +198,7 @@ export const createSale = async (
           sourceId: sale.id,
           idempotencyKey: `sale:${sale.id}:cash-receipt`,
           note: "Cash received at sale",
-        });
-      }
-      if (held) {
-        await tx.orm.public.Sale.whereUnique({ id: sale.id }).update({ status: "HELD" });
+        }, tx);
       }
 
       const stockMovements = new Map<string, {
@@ -274,4 +272,4 @@ export const createSale = async (
       };
     },
     { isolationLevel: "Serializable" },
-  );
+  ));

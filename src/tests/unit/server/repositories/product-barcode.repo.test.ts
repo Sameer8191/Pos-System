@@ -10,7 +10,7 @@ import {
   createBarcode,
   deleteBarcode,
   setPrimaryBarcode,
-} from "../../../../server/repositories/product-barcode.repo";
+} from "../../../../server/repositories/catalog/product-barcode.repo";
 
 const makeTx = (barcodeRows: { id: string }[] = []) => {
   const firstProduct = vi.fn().mockResolvedValue({ id: "product-1" });

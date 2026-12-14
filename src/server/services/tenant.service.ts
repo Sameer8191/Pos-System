@@ -8,7 +8,7 @@ import {
   findTenantBySlug,
   updateTenant as updateTenantRecord,
   softDeleteTenant,
-} from "../repositories/tenant.repo";
+} from "../repositories/core/tenant.repo";
 
 import type {
   TenantInput,

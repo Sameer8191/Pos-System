@@ -14,9 +14,9 @@ import {
   createUserStore,
   updateUserStoreRole,
   deleteUserStore,
-} from "../repositories/user.repo";
+} from "../repositories/core/user.repo";
 
-import { findStoresByTenantId } from "../repositories/store.repo";
+import { findStoresByTenantId } from "../repositories/core/store.repo";
 
 import { hashPassword } from "../auth/password";
 
@@ -27,6 +27,7 @@ import type {
 } from "../validators/core/user.schema";
 
 import { getTenantById } from "./tenant.service";
+import { withDbRetry } from "../utils/db-retry";
 
 // Remove password hash from responses
 const sanitizeUser = <T extends { passwordHash: string | null }>(user: T) => {
@@ -76,7 +77,7 @@ const ensureNotLastOwner = async (
 export const createUser = async (data: CreateUserInput, tenantId: string) => {
   await getTenantById(tenantId);
 
-  const user = await db.transaction(
+  const user = await withDbRetry(() => db.transaction(
     async (tx) => {
       const existingUser = await findUserByEmail(data.email, tx);
 
@@ -113,7 +114,7 @@ export const createUser = async (data: CreateUserInput, tenantId: string) => {
       return createdUser;
     },
     { isolationLevel: "Serializable" },
-  );
+  ));
 
   return sanitizeUser(user);
 };
@@ -148,7 +149,7 @@ export const updateUser = async (
 ) => {
   await getTenantById(tenantId);
 
-  const updatedUser = await db.transaction(
+  const updatedUser = await withDbRetry(() => db.transaction(
     async (tx) => {
       const user = await findUserByIdAndTenant(userId, tenantId, tx);
 
@@ -181,7 +182,7 @@ export const updateUser = async (
       return updated;
     },
     { isolationLevel: "Serializable" },
-  );
+  ));
 
   return sanitizeUser(updatedUser);
 };
@@ -190,7 +191,7 @@ export const updateUser = async (
 export const deleteUser = async (userId: string, tenantId: string) => {
   await getTenantById(tenantId);
 
-  await db.transaction(
+  await withDbRetry(() => db.transaction(
     async (tx) => {
       const user = await findUserByIdAndTenant(userId, tenantId, tx);
 
@@ -209,7 +210,7 @@ export const deleteUser = async (userId: string, tenantId: string) => {
       }
     },
     { isolationLevel: "Serializable" },
-  );
+  ));
 
   return {
     message: "User deleted successfully",
@@ -231,7 +232,7 @@ export const updateUserStores = async (
 ) => {
   await getTenantById(tenantId);
 
-  return db.transaction(
+  return withDbRetry(() => db.transaction(
     async (tx) => {
       const user = await findUserByIdAndTenant(userId, tenantId, tx);
 
@@ -288,5 +289,5 @@ export const updateUserStores = async (
       return findUserStores(userId, tenantId, tx);
     },
     { isolationLevel: "Serializable" },
-  );
+  ));
 };

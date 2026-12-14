@@ -14,6 +14,7 @@ const sessionMocks = vi.hoisted(() => ({
   update: vi.fn(),
   verifyAccessToken: vi.fn(),
   findUserById: vi.fn(),
+  findTenantById: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -39,8 +40,11 @@ vi.mock("../../../../server/auth/jwt", () => ({
   verifyAccessToken: sessionMocks.verifyAccessToken,
   getAccessTokenMaxAge: vi.fn(),
 }));
-vi.mock("../../../../server/repositories/user.repo", () => ({
+vi.mock("../../../../server/repositories/core/user.repo", () => ({
   findUserById: sessionMocks.findUserById,
+}));
+vi.mock("../../../../server/repositories/core/tenant.repo", () => ({
+  findTenantById: sessionMocks.findTenantById,
 }));
 
 import {
@@ -89,6 +93,11 @@ describe("session lookup", () => {
       isActive: true,
       tenantId: "tenant-1",
       tenantRole: "ADMIN",
+    });
+    sessionMocks.findTenantById.mockResolvedValue({
+      id: "tenant-1",
+      isActive: true,
+      deletedAt: null,
     });
 
     await expect(getSession()).resolves.toEqual({
