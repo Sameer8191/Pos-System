@@ -1,9 +1,9 @@
 import "server-only";
-import { db } from "../prisma/db";
+import { db } from "../../prisma/db";
 import type {
   TenantInput,
   UpdateTenantInput,
-} from "../validators/core/tenant.schema";
+} from "../../validators/core/tenant.schema";
 
 export const findTenantById = async (id: string) => {
   return db.orm.public.Tenant.whereUnique({ id }).first();

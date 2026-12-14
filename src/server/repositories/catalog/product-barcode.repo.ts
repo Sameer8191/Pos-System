@@ -1,7 +1,7 @@
 import "server-only";
 
-import { db } from "../prisma/db";
-import type { Tx } from "../prisma/db";
+import { db } from "../../prisma/db";
+import type { Tx } from "../../prisma/db";
 
 const clientFor = (tx?: Tx) => tx ?? db;
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db, type DbClient } from "../prisma/db";
+import { db, type DbClient } from "../../prisma/db";
 
 export const findInvoiceSequence = (
   terminalId: string,

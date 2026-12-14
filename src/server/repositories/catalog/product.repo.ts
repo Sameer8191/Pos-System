@@ -1,13 +1,13 @@
 import "server-only";
 
-import { db } from "../prisma/db";
-import type { Tx } from "../prisma/db";
+import { db } from "../../prisma/db";
+import type { Tx } from "../../prisma/db";
 import { or } from "@prisma/orm-postgres/orm-client";
 
 import type {
   CreateProductInput,
   UpdateProductInput,
-} from "../validators/catalog/product.schema";
+} from "../../validators/catalog/product.schema";
 
 const clientFor = (tx?: Tx) => tx ?? db;
 

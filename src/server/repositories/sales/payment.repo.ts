@@ -1,8 +1,8 @@
 import "server-only";
 
-import { db, type DbClient } from "../prisma/db";
+import { db, type DbClient } from "../../prisma/db";
 
-import type { CreatePaymentInput } from "../validators/sales/payment.schema";
+import type { CreatePaymentInput } from "../../validators/sales/payment.schema";
 
 // Find payment using terminal-generated idempotency key.
 // clientId is globally unique in the Payment model, so the caller must

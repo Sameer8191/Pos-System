@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db, type DbClient, type Tx } from "../prisma/db";
+import { db, type DbClient, type Tx } from "../../prisma/db";
 
 type ExpenseCategoryClient = DbClient | Tx;
 

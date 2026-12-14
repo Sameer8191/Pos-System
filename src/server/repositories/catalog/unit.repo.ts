@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db } from "../prisma/db";
+import { db } from "../../prisma/db";
 
 export const findUnitById = async (id: string, tenantId: string) => {
   return db.orm.public.Unit.whereUnique({ id, tenantId }).first();

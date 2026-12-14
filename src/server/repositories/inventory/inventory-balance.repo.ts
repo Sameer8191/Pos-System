@@ -1,8 +1,8 @@
 import "server-only";
 
-import { db } from "../prisma/db";
-import type { Tx } from "../prisma/db";
-import { fromMilli, toMilli } from "../utils/decimal";
+import { db } from "../../prisma/db";
+import type { Tx } from "../../prisma/db";
+import { fromMilli, toMilli } from "../../utils/decimal";
 
 const clientFor = (tx?: Tx) => tx ?? db;
 

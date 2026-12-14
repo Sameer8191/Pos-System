@@ -1,12 +1,12 @@
 import "server-only";
-import { db } from "../prisma/db";
+import { db } from "../../prisma/db";
 
 import type {
   CreateTenantSettingInput,
   UpdateTenantSettingInput,
   CreateStoreSettingInput,
   UpdateStoreSettingInput,
-} from "../validators/core/settings.schema";
+} from "../../validators/core/settings.schema";
 
 export const findTenantSetting = async (tenantId: string, key: string) => {
   return db.orm.public.TenantSetting.whereUnique({ tenantId, key }).first();

@@ -1,7 +1,7 @@
 import "server-only";
 
-import type { Tx } from "../prisma/db";
-import type { CreateSaleInput } from "../validators/sales/sale.schema";
+import type { Tx } from "../../prisma/db";
+import type { CreateSaleInput } from "../../validators/sales/sale.schema";
 
 type SaleRecordInput = {
   tenantId: string;
@@ -15,6 +15,7 @@ type SaleRecordInput = {
   total: number;
   amountPaid: number;
   notes: string | null;
+  status: "HELD" | "COMPLETED";
 };
 
 type SaleLineRecordInput = {

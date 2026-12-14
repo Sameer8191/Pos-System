@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db } from "../prisma/db";
+import { db } from "../../prisma/db";
 
 export const findTaxRateById = async (id: string, tenantId: string) => {
   return db.orm.public.TaxRate.whereUnique({ id, tenantId }).first();

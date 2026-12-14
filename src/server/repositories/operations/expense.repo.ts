@@ -1,8 +1,8 @@
 import "server-only";
 
 import { or } from "@prisma/orm-postgres/orm-client";
-import { db, type DbClient, type Tx } from "../prisma/db";
-import type { Models } from "../prisma/contract.d";
+import { db, type DbClient, type Tx } from "../../prisma/db";
+import type { Models } from "../../prisma/contract.d";
 
 export type PaymentMode = Models.public_Expense["method"];
 

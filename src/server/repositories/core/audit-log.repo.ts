@@ -1,8 +1,8 @@
 import "server-only";
 
-import { db, type DbClient } from "../prisma/db";
-import type { Tx } from "../prisma/db";
-import type { FieldInputTypes } from "../prisma/contract.d";
+import { db, type DbClient } from "../../prisma/db";
+import type { Tx } from "../../prisma/db";
+import type { FieldInputTypes } from "../../prisma/contract.d";
 
 type AuditLogClient = DbClient | Tx;
 
