@@ -4,7 +4,7 @@ import "server-only";
 import type { NextRequest, NextResponse } from "next/server";
 
 import { requireAuth } from "../auth/guard";
-import { findTenantById } from "../repositories/tenant.repo";
+import { findTenantById } from "../repositories/core/tenant.repo";
 import AppError from "../utils/error";
 import { errorHandler } from "./error-handler";
 
