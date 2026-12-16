@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/src/server/services/auth.service", () => ({ logoutUser: vi.fn() }));
+vi.mock("@/src/server/services/core/auth.service", () => ({ logoutUser: vi.fn() }));
 vi.mock("@/src/server/middleware/csrf", () => ({ assertSafeOrigin: vi.fn() }));
 
 import { NextRequest } from "next/server";
-import { logoutUser } from "@/src/server/services/auth.service";
+import { logoutUser } from "@/src/server/services/core/auth.service";
 import { POST } from "@/src/app/api/auth/logout/route";
 
 describe("POST /api/auth/logout", () => {

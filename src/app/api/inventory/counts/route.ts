@@ -3,7 +3,7 @@ import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { rateLimiting } from "@/src/server/middleware/rate-limit";
-import { countStock } from "@/src/server/services/inventory.service";
+import { countStock } from "@/src/server/services/inventory/inventory.service";
 import { stockCountSchema } from "@/src/server/validators/inventory/inventory.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 

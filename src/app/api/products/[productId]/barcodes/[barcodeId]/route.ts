@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { removeProductBarcode } from "@/src/server/services/product.service";
+import { removeProductBarcode } from "@/src/server/services/catalog/product.service";
 import { parseCuid2Param } from "@/src/server/utils/request";
 
 type Context = { params: Promise<{ productId: string; barcodeId: string }> };

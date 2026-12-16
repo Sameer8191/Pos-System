@@ -1,9 +1,9 @@
 import "server-only";
 
-import { db } from "../prisma/db";
-import { findPaymentsBySaleId } from "../repositories/sales/payment.repo";
-import { findAuditLogs } from "../repositories/core/audit-log.repo";
-import AppError from "../utils/error";
+import { db } from "../../prisma/db";
+import { findPaymentsBySaleId } from "../../repositories/sales/payment.repo";
+import { findAuditLogs } from "../../repositories/core/audit-log.repo";
+import AppError from "../../utils/error";
 
 /** Load the immutable sale snapshots and payment history used to print a receipt. */
 export const getReceipt = async (

@@ -12,16 +12,16 @@ import {
   createStoreSetting,
   updateStoreSetting,
   deleteStoreSetting,
-} from "../repositories/core/setting.repo";
+} from "../../repositories/core/setting.repo";
 
 import {
   createTenantSettingSchema,
   updateTenantSettingSchema,
   createStoreSettingSchema,
   updateStoreSettingSchema,
-} from "../validators/core/settings.schema";
+} from "../../validators/core/settings.schema";
 
-import AppError from "../utils/error";
+import AppError from "../../utils/error";
 
 // ============================================
 // TENANT SETTINGS

@@ -37,7 +37,7 @@ import {
   loginUser,
   logoutUser,
   refreshUserSession,
-} from "../../../../server/services/auth.service";
+} from "../../../../server/services/core/auth.service";
 
 const user = {
   id: "user-1",

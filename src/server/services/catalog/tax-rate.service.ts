@@ -8,14 +8,14 @@ import {
   updateTaxRate as updateTaxRateRecord,
   deleteTaxRate as deleteTaxRateRecord,
   hasProductsUsingTaxRate,
-} from "../repositories/catalog/tax-rate.repo";
+} from "../../repositories/catalog/tax-rate.repo";
 
-import AppError from "../utils/error";
+import AppError from "../../utils/error";
 
 import type {
   CreateTaxRateInput,
   UpdateTaxRateInput,
-} from "../validators/catalog/tax-rate.schema";
+} from "../../validators/catalog/tax-rate.schema";
 
 export const getTaxRatesByTenantId = (tenantId: string) =>
   findTaxRatesByTenantId(tenantId);

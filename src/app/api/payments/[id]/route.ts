@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { getPayment } from "@/src/server/services/payment.service";
+import { getPayment } from "@/src/server/services/sales/payment.service";
 import { paymentIdSchema } from "@/src/server/validators/sales/payment.schema";
 
 type Context = { params: Promise<{ id: string }> };

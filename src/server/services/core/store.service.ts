@@ -1,6 +1,6 @@
 import "server-only";
 
-import AppError from "../utils/error";
+import AppError from "../../utils/error";
 
 import {
   createStore as createStoreRecord,
@@ -9,11 +9,11 @@ import {
   findStoresByTenantId,
   updateStore as updateStoreRecord,
   softDeleteStore as softDeleteStoreRecord,
-} from "../repositories/core/store.repo";
+} from "../../repositories/core/store.repo";
 
-import { getTenantById } from "./tenant.service";
+import { getTenantById } from "../core/tenant.service";
 
-import type { StoreInput, UpdateStoreInput } from "../validators/core/store.schema";
+import type { StoreInput, UpdateStoreInput } from "../../validators/core/store.schema";
 
 export const createStore = async (data: StoreInput, tenantId: string) => {
   await getTenantById(tenantId);

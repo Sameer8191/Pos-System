@@ -1,5 +1,5 @@
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { logoutUser } from "@/src/server/services/auth.service";
+import { logoutUser } from "@/src/server/services/core/auth.service";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";

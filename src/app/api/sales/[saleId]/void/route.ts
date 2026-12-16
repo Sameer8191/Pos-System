@@ -4,7 +4,7 @@ import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { rateLimiting } from "@/src/server/middleware/rate-limit";
-import { voidSale } from "@/src/server/services/sale-workflow.service";
+import { voidSale } from "@/src/server/services/sales/sale-workflow.service";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 const bodySchema = z.strictObject({ storeId: z.cuid2(), reason: z.string().trim().min(1).max(500) });

@@ -7,14 +7,14 @@ import {
   findSupplierByName,
   findSuppliers,
   updateSupplier as updateSupplierRecord,
-} from "../repositories/catalog/supplier.repo";
+} from "../../repositories/catalog/supplier.repo";
 import type {
   CreateSupplierInput,
   SupplierQueryInput,
   UpdateSupplierInput,
-} from "../validators/catalog/supplier.schema";
-import AppError from "../utils/error";
-import { withDbErrors } from "../utils/prisma-error";
+} from "../../validators/catalog/supplier.schema";
+import AppError from "../../utils/error";
+import { withDbErrors } from "../../utils/prisma-error";
 
 export const listSuppliers = (
   tenantId: string,

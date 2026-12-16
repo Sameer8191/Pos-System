@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { deleteTaxRate, getTaxRate, updateTaxRate } from "@/src/server/services/tax-rate.service";
+import { deleteTaxRate, getTaxRate, updateTaxRate } from "@/src/server/services/catalog/tax-rate.service";
 import { updateTaxRateSchema } from "@/src/server/validators/catalog/tax-rate.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 

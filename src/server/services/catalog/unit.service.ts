@@ -7,16 +7,16 @@ import {
   createUnit as createUnitRecord,
   updateUnit as updateUnitRecord,
   deleteUnit as deleteUnitRecord,
-} from "../repositories/catalog/unit.repo";
+} from "../../repositories/catalog/unit.repo";
 
-import { hasProductsUsingUnit } from "../repositories/catalog/unit.repo";
+import { hasProductsUsingUnit } from "../../repositories/catalog/unit.repo";
 
-import AppError from "../utils/error";
+import AppError from "../../utils/error";
 
 import type {
   CreateUnitInput,
   UpdateUnitInput,
-} from "../validators/catalog/unit.schema";
+} from "../../validators/catalog/unit.schema";
 
 export const getUnitsByTenantId = (tenantId: string) =>
   findUnitsByTenantId(tenantId);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { loginUser } from "@/src/server/services/auth.service";
+import { loginUser } from "@/src/server/services/core/auth.service";
 
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { loginSchema } from "@/src/server/validators/core/auth.schema";

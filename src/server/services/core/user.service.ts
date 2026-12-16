@@ -1,8 +1,8 @@
-import type { TenantRole } from "../auth/rbac";
+import type { TenantRole } from "../../auth/rbac";
 import "server-only";
 
-import AppError from "../utils/error";
-import { db } from "../prisma/db";
+import AppError from "../../utils/error";
+import { db } from "../../prisma/db";
 
 import {
   createUser as createUserRecord,
@@ -15,20 +15,20 @@ import {
   createUserStore,
   updateUserStoreRole,
   deleteUserStore,
-} from "../repositories/core/user.repo";
+} from "../../repositories/core/user.repo";
 
-import { findStoresByTenantId } from "../repositories/core/store.repo";
+import { findStoresByTenantId } from "../../repositories/core/store.repo";
 
-import { hashPassword } from "../auth/password";
+import { hashPassword } from "../../auth/password";
 
 import type {
   CreateUserInput,
   UpdateUserInput,
   UpdateUserStoresInput,
-} from "../validators/core/user.schema";
+} from "../../validators/core/user.schema";
 
-import { getTenantById } from "./tenant.service";
-import { withDbRetry } from "../utils/db-retry";
+import { getTenantById } from "../core/tenant.service";
+import { withDbRetry } from "../../utils/db-retry";
 
 // Remove password hash from responses
 const sanitizeUser = <T extends { passwordHash: string | null }>(user: T) => {

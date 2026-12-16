@@ -6,7 +6,7 @@ import {
   deleteProduct,
   getProduct,
   updateProduct,
-} from "@/src/server/services/product.service";
+} from "@/src/server/services/catalog/product.service";
 import { updateProductSchema } from "@/src/server/validators/catalog/product.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 

@@ -1,7 +1,7 @@
 import "server-only";
 
-import { calculatePercentage } from "../lib/money";
-import { removeGst } from "../lib/gst";
+import { calculatePercentage } from "../../lib/money";
+import { removeGst } from "../../lib/gst";
 
 export type TaxBreakdown = {
   taxableAmount: number;

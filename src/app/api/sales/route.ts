@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { createSale } from "@/src/server/services/sale.service";
+import { createSale } from "@/src/server/services/sales/sale.service";
 import { createSaleSchema } from "@/src/server/validators/sales/sale.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 import { rateLimiting } from "@/src/server/middleware/rate-limit";

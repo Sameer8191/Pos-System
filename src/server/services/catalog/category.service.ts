@@ -7,14 +7,14 @@ import {
   createCategory as createCategoryRecord,
   updateCategory as updateCategoryRecord,
   deleteCategory as deleteCategoryRecord,
-} from "../repositories/catalog/category.repo";
+} from "../../repositories/catalog/category.repo";
 
 import type {
   CreateCategoryInput,
   UpdateCategoryInput,
-} from "../validators/catalog/category.schema";
+} from "../../validators/catalog/category.schema";
 
-import AppError from "../utils/error";
+import AppError from "../../utils/error";
 
 export const getCategoriesByTenantId = (tenantId: string) =>
   findCategoriesByTenantId(tenantId);

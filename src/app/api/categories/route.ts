@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { createCategory, getCategoriesByTenantId } from "@/src/server/services/category.service";
+import { createCategory, getCategoriesByTenantId } from "@/src/server/services/catalog/category.service";
 import { createCategorySchema } from "@/src/server/validators/catalog/category.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 

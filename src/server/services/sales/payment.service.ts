@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db } from "../prisma/db";
+import { db } from "../../prisma/db";
 import {
   createPayment as createPaymentRecord,
   findPaymentByClientId,
@@ -8,10 +8,10 @@ import {
   findPaymentsBySaleId,
   findSaleForPayment,
   updateSaleAmountPaid,
-} from "../repositories/sales/payment.repo";
-import type { CreatePaymentInput } from "../validators/sales/payment.schema";
-import AppError from "../utils/error";
-import { withDbRetry } from "../utils/db-retry";
+} from "../../repositories/sales/payment.repo";
+import type { CreatePaymentInput } from "../../validators/sales/payment.schema";
+import AppError from "../../utils/error";
+import { withDbRetry } from "../../utils/db-retry";
 
 const PAYABLE_SALE_STATUSES = new Set(["COMPLETED"]);
 

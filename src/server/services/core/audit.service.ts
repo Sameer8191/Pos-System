@@ -1,6 +1,6 @@
 import "server-only";
 
-import AppError from "../utils/error";
+import AppError from "../../utils/error";
 
 import {
   createAuditLog,
@@ -8,9 +8,9 @@ import {
   findAuditLogs,
   type CreateAuditLogInput,
   type AuditLogFilters,
-} from "../repositories/core/audit-log.repo";
+} from "../../repositories/core/audit-log.repo";
 
-import { paginationSchema } from "../validators/common/pagination.schema";
+import { paginationSchema } from "../../validators/common/pagination.schema";
 
 // Create an immutable audit record.
 export const createAuditLogService = async (

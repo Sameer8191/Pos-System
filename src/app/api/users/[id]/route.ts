@@ -7,7 +7,7 @@ import {
   deleteUser,
   getUserById,
   updateUser,
-} from "@/src/server/services/user.service";
+} from "@/src/server/services/core/user.service";
 import { updateUserSchema } from "@/src/server/validators/core/user.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 

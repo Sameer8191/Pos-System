@@ -1,6 +1,6 @@
 import "server-only";
 
-import AppError from "../utils/error";
+import AppError from "../../utils/error";
 
 import {
   createTenant as createTenantRecord,
@@ -8,12 +8,12 @@ import {
   findTenantBySlug,
   updateTenant as updateTenantRecord,
   softDeleteTenant,
-} from "../repositories/core/tenant.repo";
+} from "../../repositories/core/tenant.repo";
 
 import type {
   TenantInput,
   UpdateTenantInput,
-} from "../validators/core/tenant.schema";
+} from "../../validators/core/tenant.schema";
 
 const RESERVED_TENANT_SLUGS = [
   "admin",

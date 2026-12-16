@@ -5,7 +5,7 @@ import { errorHandler } from "@/src/server/middleware/error-handler";
 import {
   createProduct,
   getProductsByTenantId,
-} from "@/src/server/services/product.service";
+} from "@/src/server/services/catalog/product.service";
 import {
   createProductSchema,
   productListQuerySchema,

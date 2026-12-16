@@ -18,7 +18,7 @@ import {
   createTenant,
   getTenantById,
   getTenantBySlug,
-} from "../../../../server/services/tenant.service";
+} from "../../../../server/services/core/tenant.service";
 
 const tenant = {
   id: "tenant-1",

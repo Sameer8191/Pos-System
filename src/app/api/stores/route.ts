@@ -6,7 +6,7 @@ import { errorHandler } from "@/src/server/middleware/error-handler";
 import {
   createStore,
   getStoresByTenantId,
-} from "@/src/server/services/store.service";
+} from "@/src/server/services/core/store.service";
 import { createStoreSchema } from "@/src/server/validators/core/store.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
 

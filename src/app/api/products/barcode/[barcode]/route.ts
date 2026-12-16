@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import AppError from "@/src/server/utils/error";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { getProductByBarcode } from "@/src/server/services/product.service";
+import { getProductByBarcode } from "@/src/server/services/catalog/product.service";
 
 type Context = { params: Promise<{ barcode: string }> };
 

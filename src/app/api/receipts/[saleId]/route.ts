@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { getReceipt } from "@/src/server/services/receipt.service";
+import { getReceipt } from "@/src/server/services/sales/receipt.service";
 
 type Context = { params: Promise<{ saleId: string }> };
 const paramsSchema = z.strictObject({ saleId: z.cuid2() });

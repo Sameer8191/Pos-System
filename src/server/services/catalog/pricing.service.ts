@@ -1,7 +1,7 @@
 import "server-only";
 
-import { calculateTaxBreakdown } from "./tax.service";
-import { paiseForQuantity } from "../utils/decimal";
+import { calculateTaxBreakdown } from "../catalog/tax.service";
+import { paiseForQuantity } from "../../utils/decimal";
 
 export type PricedLineInput = {
   productId: string;

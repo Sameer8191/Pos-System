@@ -6,15 +6,15 @@ import {
   findExpenseByStoreId,
   findExpensesByStoreId,
   updateExpense as updateExpenseRecord,
-} from "../repositories/operations/expense.repo";
-import { findExpenseCategoryByName } from "../repositories/operations/expense-category.repo";
-import { findActiveStoreByIdForTenant } from "../repositories/core/store.repo";
+} from "../../repositories/operations/expense.repo";
+import { findExpenseCategoryByName } from "../../repositories/operations/expense-category.repo";
+import { findActiveStoreByIdForTenant } from "../../repositories/core/store.repo";
 import type {
   CreateExpenseInput,
   ExpenseQueryInput,
   UpdateExpenseInput,
-} from "../validators/operations/expense.schema";
-import AppError from "../utils/error";
+} from "../../validators/operations/expense.schema";
+import AppError from "../../utils/error";
 
 const assertStore = async (storeId: string, tenantId: string) => {
   const store = await findActiveStoreByIdForTenant(storeId, tenantId);

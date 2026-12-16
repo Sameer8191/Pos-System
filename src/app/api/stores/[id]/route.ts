@@ -7,7 +7,7 @@ import {
   deactivateStore,
   getStoreById,
   updateStore,
-} from "@/src/server/services/store.service";
+} from "@/src/server/services/core/store.service";
 import { updateStoreSchema } from "@/src/server/validators/core/store.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 

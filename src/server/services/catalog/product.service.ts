@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db } from "../prisma/db";
+import { db } from "../../prisma/db";
 
 import {
   findProductById,
@@ -10,7 +10,7 @@ import {
   createProduct as createProductRecord,
   updateProduct as updateProductRecord,
   deleteProduct as deleteProductRecord,
-} from "../repositories/catalog/product.repo";
+} from "../../repositories/catalog/product.repo";
 
 import {
   createBarcode,
@@ -22,30 +22,30 @@ import {
   setPrimaryBarcode,
   deleteBarcodesByProductId,
   deleteBarcode,
-} from "../repositories/catalog/product-barcode.repo";
+} from "../../repositories/catalog/product-barcode.repo";
 
 import {
   findCategoryById,
   findCategoriesByIds,
-} from "../repositories/catalog/category.repo";
-import { findUnitById, findUnitsByIds } from "../repositories/catalog/unit.repo";
+} from "../../repositories/catalog/category.repo";
+import { findUnitById, findUnitsByIds } from "../../repositories/catalog/unit.repo";
 import {
   findTaxRateById,
   findTaxRatesByIds,
-} from "../repositories/catalog/tax-rate.repo";
+} from "../../repositories/catalog/tax-rate.repo";
 
 import type {
   CreateProductInput,
   UpdateProductInput,
-} from "../validators/catalog/product.schema";
-import type { ProductImportInput } from "../validators/catalog/product-import.schema";
+} from "../../validators/catalog/product.schema";
+import type { ProductImportInput } from "../../validators/catalog/product-import.schema";
 
-import AppError from "../utils/error";
-import { ImportValidationError } from "../utils/import-error";
-import type { ImportRowError } from "../utils/import-error";
-import { mapPrismaError, withDbErrors } from "../utils/prisma-error";
-import { logger } from "../utils/logger";
-import { withDbRetry } from "../utils/db-retry";
+import AppError from "../../utils/error";
+import { ImportValidationError } from "../../utils/import-error";
+import type { ImportRowError } from "../../utils/import-error";
+import { mapPrismaError, withDbErrors } from "../../utils/prisma-error";
+import { logger } from "../../utils/logger";
+import { withDbRetry } from "../../utils/db-retry";
 
 /* -------------------------------------------------------------------------- */
 /*  Types and constants                                                       */

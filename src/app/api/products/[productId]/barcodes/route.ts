@@ -5,7 +5,7 @@ import { errorHandler } from "@/src/server/middleware/error-handler";
 import {
   addProductBarcode,
   getProductBarcodes,
-} from "@/src/server/services/product.service";
+} from "@/src/server/services/catalog/product.service";
 import { addBarcodeSchema } from "@/src/server/validators/catalog/product.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 

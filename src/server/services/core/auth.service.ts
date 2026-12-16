@@ -1,21 +1,21 @@
 import "server-only";
 
-import { verifyPassword } from "../auth/password";
-import AppError from "../utils/error";
+import { verifyPassword } from "../../auth/password";
+import AppError from "../../utils/error";
 import {
   createSession,
   deleteSession,
   getSession,
   refreshSession,
-} from "../auth/session";
+} from "../../auth/session";
 import {
   findUserByEmail,
   findUserById,
   incrementFailedLoginAttempts,
   updateLastLogin,
-} from "../repositories/core/user.repo";
-import { findTenantById } from "../repositories/core/tenant.repo";
-import type { JWTPayload } from "../auth/jwt";
+} from "../../repositories/core/user.repo";
+import { findTenantById } from "../../repositories/core/tenant.repo";
+import type { JWTPayload } from "../../auth/jwt";
 
 export type LoginInput = {
   email: string;

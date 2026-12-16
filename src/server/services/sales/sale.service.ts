@@ -1,19 +1,19 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { db } from "../prisma/db";
-import type { CreateSaleInput } from "../validators/sales/sale.schema";
-import AppError from "../utils/error";
+import { db } from "../../prisma/db";
+import type { CreateSaleInput } from "../../validators/sales/sale.schema";
+import AppError from "../../utils/error";
 import {
   createSaleLineRecord,
   createSaleRecord,
-} from "../repositories/sales/sale.repo";
-import { createAuditLog } from "../repositories/core/audit-log.repo";
-import { createCustomerLedgerEntry } from "../repositories/sales/customer-ledger.repo";
-import { createCashTransaction } from "../repositories/operations/cash-transaction.repo";
-import { fromMilli, hasFraction, paiseForQuantity, toMilli } from "../utils/decimal";
-import { withDbRetry } from "../utils/db-retry";
-import { recordMovements } from "./inventory.service";
-import { priceSale } from "./pricing.service";
+} from "../../repositories/sales/sale.repo";
+import { createAuditLog } from "../../repositories/core/audit-log.repo";
+import { createCustomerLedgerEntry } from "../../repositories/sales/customer-ledger.repo";
+import { createCashTransaction } from "../../repositories/operations/cash-transaction.repo";
+import { fromMilli, hasFraction, paiseForQuantity, toMilli } from "../../utils/decimal";
+import { withDbRetry } from "../../utils/db-retry";
+import { recordMovements } from "../inventory/inventory.service";
+import { priceSale } from "../catalog/pricing.service";
 
 const MAX_PRISMA_INT = 2_147_483_647;
 

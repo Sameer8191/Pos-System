@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { refreshUserSession } from "@/src/server/services/auth.service";
+import { refreshUserSession } from "@/src/server/services/core/auth.service";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 
 export const POST = async (request: NextRequest) => {

@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/src/server/services/auth.service", () => ({ loginUser: vi.fn() }));
+vi.mock("@/src/server/services/core/auth.service", () => ({ loginUser: vi.fn() }));
 vi.mock("@/src/server/middleware/csrf", () => ({ assertSafeOrigin: vi.fn() }));
 vi.mock("@/src/server/middleware/rate-limit", () => ({
   loginRateLimiting: vi.fn(),
 }));
 
 import { NextRequest, NextResponse } from "next/server";
-import { loginUser } from "@/src/server/services/auth.service";
+import { loginUser } from "@/src/server/services/core/auth.service";
 import { loginRateLimiting } from "@/src/server/middleware/rate-limit";
 import { POST } from "@/src/app/api/auth/login/route";
 
