@@ -35,6 +35,11 @@ export const getReceipt = async (
     return sum + (metadata?.refundAmount ?? 0);
   }, 0);
 
+  const cashRefunded = returnAuditLogs.reduce((sum, row) => {
+    const metadata = row.metadata as { cashRefundAmount?: number } | null;
+    return sum + (metadata?.cashRefundAmount ?? 0);
+  }, 0);
+
   return {
     sale,
     store,
@@ -43,7 +48,7 @@ export const getReceipt = async (
     refundedAmount,
     balanceDue: Math.max(
       0,
-      sale.total - sale.amountPaid - refundedAmount,
+      sale.total - sale.amountPaid - (refundedAmount - cashRefunded),
     ),
     changeDue: payments.reduce(
       (change, payment) =>

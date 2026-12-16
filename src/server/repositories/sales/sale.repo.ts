@@ -5,6 +5,8 @@ import type { CreateSaleInput } from "../../validators/sales/sale.schema";
 
 type SaleRecordInput = {
   tenantId: string;
+  clientId: string;
+  requestHash: string;
   storeId: string;
   cashierId: string;
   customerId: string | null;

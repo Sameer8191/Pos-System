@@ -38,7 +38,7 @@ export const PATCH = async (request: NextRequest, { params }: RouteContext) => {
     const parsed = await parseJsonBody(request, updateUserSchema);
     if (!parsed.ok) return parsed.response;
 
-    const result = await updateUser(parsedId.data, user.organizationId, parsed.data);
+    const result = await updateUser(parsedId.data, user.organizationId, parsed.data, user.tenantRole);
     return NextResponse.json(
       { success: true, message: "User updated successfully", data: result },
       { status: 200 },
@@ -55,7 +55,7 @@ export const DELETE = async (request: NextRequest, { params }: RouteContext) => 
     const { id } = await params;
     const parsedId = parseCuid2Param(id, "user ID");
     if (!parsedId.ok) return parsedId.response;
-    const result = await deleteUser(parsedId.data, user.organizationId);
+    const result = await deleteUser(parsedId.data, user.organizationId, user.tenantRole);
 
     return NextResponse.json(
       { success: true, message: result.message },

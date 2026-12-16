@@ -29,7 +29,7 @@ export const POST = async (request: NextRequest) => {
     const parsed = await parseJsonBody(request, createUserSchema);
     if (!parsed.ok) return parsed.response;
 
-    const createdUser = await createUser(parsed.data, user.organizationId);
+    const createdUser = await createUser(parsed.data, user.organizationId, user.tenantRole);
     return NextResponse.json(
       { success: true, message: "User created successfully", data: createdUser },
       { status: 201 },

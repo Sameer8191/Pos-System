@@ -1,3 +1,4 @@
+import type { TenantRole } from "../auth/rbac";
 import "server-only";
 
 import AppError from "../utils/error";
@@ -73,8 +74,20 @@ const ensureNotLastOwner = async (
   }
 };
 
+// ADMINs have users:manage, so owner accounts need their own check.
+const assertOwnerAccess = (actorRole: TenantRole, ...roles: (TenantRole | undefined)[]) => {
+  if (actorRole !== "OWNER" && roles.includes("OWNER")) {
+    throw new AppError("Only an OWNER can manage OWNER accounts", 403);
+  }
+};
+
 // Create user and store assignments atomically
-export const createUser = async (data: CreateUserInput, tenantId: string) => {
+export const createUser = async (
+  data: CreateUserInput,
+  tenantId: string,
+  actorRole: TenantRole,
+) => {
+  assertOwnerAccess(actorRole, data.tenantRole);
   await getTenantById(tenantId);
 
   const user = await withDbRetry(() => db.transaction(
@@ -146,6 +159,7 @@ export const updateUser = async (
   userId: string,
   tenantId: string,
   data: UpdateUserInput,
+  actorRole: TenantRole,
 ) => {
   await getTenantById(tenantId);
 
@@ -156,6 +170,8 @@ export const updateUser = async (
       if (!user) {
         throw new AppError("User not found", 404);
       }
+
+      assertOwnerAccess(actorRole, user.tenantRole, data.tenantRole);
 
       if (data.email && data.email !== user.email) {
         const existingUser = await findUserByEmail(data.email, tx);
@@ -188,7 +204,11 @@ export const updateUser = async (
 };
 
 // Soft-delete user
-export const deleteUser = async (userId: string, tenantId: string) => {
+export const deleteUser = async (
+  userId: string,
+  tenantId: string,
+  actorRole: TenantRole,
+) => {
   await getTenantById(tenantId);
 
   await withDbRetry(() => db.transaction(
@@ -198,6 +218,8 @@ export const deleteUser = async (userId: string, tenantId: string) => {
       if (!user) {
         throw new AppError("User not found", 404);
       }
+
+      assertOwnerAccess(actorRole, user.tenantRole);
 
       if (user.tenantRole === "OWNER" && user.isActive) {
         await ensureNotLastOwner(userId, tenantId, tx);

@@ -1,3 +1,4 @@
+import { splitRefund } from "./refund";
 import "server-only";
 import { db, type Tx } from "../prisma/db";
 import AppError from "../utils/error";
@@ -244,7 +245,7 @@ export const voidSale = async (
           storeId,
           saleId,
           status: "COMPLETED",
-        }).update({ status: "VOIDED", voidedAt: new Date() });
+        }).updateAll({ status: "VOIDED", voidedAt: new Date() });
       }
       if (sale.customerId) {
         const ledgerEntries = await tx.orm.public.CustomerLedgerEntry.where({
@@ -357,12 +358,13 @@ export const returnSaleItems = async (
       const completedPayments = (
         await findPaymentsBySaleId(data.saleId, tenantId, storeId, tx)
       ).filter((payment) => payment.status === "COMPLETED");
+      // amountPaid includes later payments, so subtract them to get the checkout amount.
+      const laterPaid = completedPayments.reduce((sum, p) => sum + p.amount, 0);
       const cashPaid =
-        sale.paymentMethod === "CASH"
-          ? sale.amountPaid
-          : completedPayments
-              .filter((payment) => payment.method === "CASH")
-              .reduce((sum, payment) => sum + payment.amount, 0);
+        (sale.paymentMethod === "CASH" ? sale.amountPaid - laterPaid : 0) +
+        completedPayments
+          .filter((payment) => payment.method === "CASH")
+          .reduce((sum, payment) => sum + payment.amount, 0);
       const saleLines = await tx.orm.public.SaleLine.where({
         saleId: data.saleId,
         tenantId,
@@ -444,20 +446,41 @@ export const returnSaleItems = async (
           });
         processed.push({ ...item, amount });
       }
+      const previous = auditRows.reduce(
+        (totals, row) => {
+          const meta = row.metadata as {
+            refundAmount?: number;
+            cashRefundAmount?: number;
+          } | null;
+          totals.refund += meta?.refundAmount ?? 0;
+          totals.cash += meta?.cashRefundAmount ?? 0;
+          return totals;
+        },
+        { refund: 0, cash: 0 },
+      );
+      const { cashRefundAmount, ledgerCreditAmount } = splitRefund({
+        refundAmount,
+        saleTotal: sale.total,
+        amountPaid: sale.amountPaid,
+        cashPaid,
+        previousRefund: previous.refund,
+        previousCashRefund: previous.cash,
+        hasCustomer: Boolean(sale.customerId),
+      });
       const metadata = {
         clientId: data.clientId,
         reason: data.reason,
         items: processed,
         refundAmount,
-        cashRefundAmount: Math.min(refundAmount, cashPaid),
+        cashRefundAmount,
       };
-      if (sale.customerId && refundAmount > 0) {
+      if (sale.customerId && ledgerCreditAmount > 0) {
         await createCustomerLedgerEntry({
           tenantId,
           storeId,
           customerId: sale.customerId,
           actorId,
-          amount: -refundAmount,
+          amount: -ledgerCreditAmount,
           sourceType: "SALE_RETURN",
           sourceId: data.saleId,
           clientRef: `return:${data.clientId}:customer-ledger`,

@@ -11,7 +11,7 @@ export const getInventoryReport = async (
 ) => {
   await validateReportFilters(tenantId, filters);
 
-  let balanceQuery = db.orm.public.InventoryBalance.where({
+  const balanceQuery = db.orm.public.InventoryBalance.where({
     tenantId,
     ...(filters.storeId && { storeId: filters.storeId }),
   });

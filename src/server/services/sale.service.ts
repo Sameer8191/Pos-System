@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { db } from "../prisma/db";
 import type { CreateSaleInput } from "../validators/sales/sale.schema";
 import AppError from "../utils/error";
@@ -16,6 +17,24 @@ import { priceSale } from "./pricing.service";
 
 const MAX_PRISMA_INT = 2_147_483_647;
 
+const hashSaleRequest = (data: CreateSaleInput, held: boolean) =>
+  createHash("sha256")
+    .update(
+      JSON.stringify([
+        data.storeId,
+        data.customerId ?? null,
+        data.discount,
+        data.paymentMethod,
+        data.amountPaid,
+        data.notes ?? null,
+        held,
+        data.items
+          .map((item) => [item.productId, String(toMilli(item.quantity))])
+          .sort(([a], [b]) => a.localeCompare(b)),
+      ]),
+    )
+    .digest("hex");
+
 /** Prices and totals are integer paise; the server never trusts client prices. */
 export const createSale = async (
   data: CreateSaleInput,
@@ -25,6 +44,23 @@ export const createSale = async (
 ) =>
   withDbRetry(() => db.transaction(
     async (tx) => {
+      // A retried request returns the sale that was already saved.
+      const requestHash = hashSaleRequest(data, held);
+      const existing = await tx.orm.public.Sale.where({
+        tenantId,
+        clientId: data.clientId,
+      }).first();
+      if (existing) {
+        if (existing.requestHash !== requestHash) {
+          throw new AppError("Sale client ID has already been used", 409);
+        }
+        const items = await tx.orm.public.SaleLine.where({
+          saleId: existing.id,
+          tenantId,
+        }).all();
+        return { ...existing, items };
+      }
+
       const store = await tx.orm.public.Store.where({
         id: data.storeId,
         tenantId,
@@ -132,6 +168,8 @@ export const createSale = async (
 
       const sale = await createSaleRecord(tx, {
         tenantId,
+        clientId: data.clientId,
+        requestHash,
         storeId: store.id,
         cashierId,
         customerId: data.customerId ?? null,

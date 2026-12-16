@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'9264ab78447dcbd0a96124627a3ab0b8a1ad269fcc2e2957ba6b179c88f661db'>;
+  StorageHashBase<'9fb38df4664045416e09f5fe179efedf953ff677980629100108f086d6bdc3b2'>;
 export type ExecutionHash =
   ExecutionHashBase<'df80ff5b3577bb12a01b97cba413718d56152d85fdd39611f9c76b9ac0c1548f'>;
 export type ProfileHash =
@@ -898,12 +898,14 @@ export namespace Models {
   export type public_Sale = {
     amountPaid: FieldOutputTypes['public']['Sale']['amountPaid'];
     cashierId: FieldOutputTypes['public']['Sale']['cashierId'];
+    clientId: FieldOutputTypes['public']['Sale']['clientId'];
     createdAt: FieldOutputTypes['public']['Sale']['createdAt'];
     customerId: FieldOutputTypes['public']['Sale']['customerId'];
     discount: FieldOutputTypes['public']['Sale']['discount'];
     id: FieldOutputTypes['public']['Sale']['id'];
     notes: FieldOutputTypes['public']['Sale']['notes'];
     paymentMethod: FieldOutputTypes['public']['Sale']['paymentMethod'];
+    requestHash: FieldOutputTypes['public']['Sale']['requestHash'];
     status: FieldOutputTypes['public']['Sale']['status'];
     storeId: FieldOutputTypes['public']['Sale']['storeId'];
     subtotal: FieldOutputTypes['public']['Sale']['subtotal'];
@@ -4044,6 +4046,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly clientId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -4084,6 +4092,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly requestHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly status: {
@@ -4131,6 +4145,7 @@ type ContractBase = Omit<
               uniques: readonly [
                 { readonly columns: readonly ['id', 'tenantId'] },
                 { readonly columns: readonly ['id', 'tenantId', 'storeId'] },
+                { readonly columns: readonly ['tenantId', 'clientId'] },
               ];
               indexes: readonly [
                 {
@@ -8707,6 +8722,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly clientId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -8733,6 +8752,10 @@ type ContractBase = Omit<
               };
               readonly paymentMethod: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly requestHash: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly status: {
@@ -8846,12 +8869,14 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly amountPaid: { readonly column: 'amountPaid' };
                 readonly cashierId: { readonly column: 'cashierId' };
+                readonly clientId: { readonly column: 'clientId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly customerId: { readonly column: 'customerId' };
                 readonly discount: { readonly column: 'discount' };
                 readonly id: { readonly column: 'id' };
                 readonly notes: { readonly column: 'notes' };
                 readonly paymentMethod: { readonly column: 'paymentMethod' };
+                readonly requestHash: { readonly column: 'requestHash' };
                 readonly status: { readonly column: 'status' };
                 readonly storeId: { readonly column: 'storeId' };
                 readonly subtotal: { readonly column: 'subtotal' };

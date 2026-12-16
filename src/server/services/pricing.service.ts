@@ -21,7 +21,7 @@ export type PricedLine = PricedLineInput & {
   lineTotal: number;
 };
 
-/** Apply a sale-level discount proportionally, assigning rounding remainder to the last line. */
+/** Apply a sale-level discount proportionally, spreading rounding across lines. */
 export const priceSale = (items: PricedLineInput[], discount: number) => {
   if (!Number.isSafeInteger(discount) || discount < 0) {
     throw new RangeError("Discount must be a non-negative integer number of paise");
@@ -42,17 +42,18 @@ export const priceSale = (items: PricedLineInput[], discount: number) => {
     throw new RangeError("Discount cannot exceed subtotal");
   }
 
+  // Cumulative allocation: shares always add up to the discount and no line's
+  // share can exceed its own gross.
+  let runningGross = 0n;
   let allocatedDiscount = 0;
-  const lines = grossLines.map((line, index): PricedLine => {
-    const discountAmount =
-      index === grossLines.length - 1
-        ? discount - allocatedDiscount
-        : subtotal === 0
-          ? 0
-          : Number(
-              (BigInt(discount) * BigInt(line.gross)) / BigInt(subtotal),
-            );
-    allocatedDiscount += discountAmount;
+  const lines = grossLines.map((line): PricedLine => {
+    runningGross += BigInt(line.gross);
+    const allocatedUpToHere =
+      subtotal === 0
+        ? 0
+        : Number((BigInt(discount) * runningGross) / BigInt(subtotal));
+    const discountAmount = allocatedUpToHere - allocatedDiscount;
+    allocatedDiscount = allocatedUpToHere;
     const net = line.gross - discountAmount;
     const tax = calculateTaxBreakdown(net, line.taxRateBps, line.taxInclusive);
     return {

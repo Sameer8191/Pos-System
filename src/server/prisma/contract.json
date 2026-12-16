@@ -4169,6 +4169,13 @@
                   "kind": "scalar"
                 }
               },
+              "clientId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -4218,6 +4225,13 @@
                   "entityName": "PaymentMode",
                   "namespaceId": "public",
                   "plane": "domain"
+                }
+              },
+              "requestHash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "status": {
@@ -4402,6 +4416,9 @@
                 "cashierId": {
                   "column": "cashierId"
                 },
+                "clientId": {
+                  "column": "clientId"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -4419,6 +4436,9 @@
                 },
                 "paymentMethod": {
                   "column": "paymentMethod"
+                },
+                "requestHash": {
+                  "column": "requestHash"
                 },
                 "status": {
                   "column": "status"
@@ -11751,6 +11771,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "clientId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -11797,6 +11822,11 @@
                     "namespaceId": "public",
                     "plane": "storage"
                   }
+                },
+                "requestHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "status": {
                   "codecId": "pg/text@1",
@@ -12001,6 +12031,12 @@
                     "id",
                     "tenantId",
                     "storeId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "clientId"
                   ]
                 }
               ]
@@ -14861,7 +14897,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9264ab78447dcbd0a96124627a3ab0b8a1ad269fcc2e2957ba6b179c88f661db"
+    "storageHash": "9fb38df4664045416e09f5fe179efedf953ff677980629100108f086d6bdc3b2"
   },
   "execution": {
     "executionHash": "df80ff5b3577bb12a01b97cba413718d56152d85fdd39611f9c76b9ac0c1548f",

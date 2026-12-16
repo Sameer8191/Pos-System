@@ -13,6 +13,8 @@ model Sale {
   amountPaid    Int
   notes         String?
   createdAt     DateTime   @default(now())
+  clientId      String?    // idempotency key from the terminal
+  requestHash   String?    // detects a reused clientId with a different cart
 
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
@@ -29,6 +31,7 @@ model Sale {
 
   @@unique([id, tenantId])
   @@unique([id, tenantId, storeId])
+  @@unique([tenantId, clientId])
   @@index([tenantId, storeId, createdAt])
   @@index([tenantId, cashierId, createdAt])
 }

@@ -11,6 +11,7 @@ export const saleItemSchema = z.strictObject({
 export type SaleItemInput = z.infer<typeof saleItemSchema>;
 
 export const createSaleSchema = z.strictObject({
+  clientId: z.string().trim().min(1, "Client ID is required").max(100),
   storeId: z.cuid2("Invalid store ID"),
   items: z
     .array(saleItemSchema)

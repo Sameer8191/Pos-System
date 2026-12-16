@@ -54,5 +54,5 @@ export const deletePurchaseLines = (
   purchaseId: string,
   tenantId: string,
   client: Client = db,
-) => client.orm.public.PurchaseLine.where({ purchaseId, tenantId }).delete();
+) => client.orm.public.PurchaseLine.where({ purchaseId, tenantId }).deleteAll();
 export type PurchaseLine = Models.public_PurchaseLine;
