@@ -11,13 +11,15 @@
     "contract:emit": "prisma contract emit",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "worker": "tsx watch --env-file=.env.local worker/index.ts"
   },
   "dependencies": {
     "@prisma/orm-postgres": "^8.0.0-rc.24",
     "bcryptjs": "^3.0.3",
+    "bullmq": "^6.7.15",
     "dotenv": "^18.0.10",
-    "ioredis": "^6.0.0",
+    "ioredis": "^6.2.0",
     "jose": "^6.2.18",
     "next": "16.4.5",
     "pino": "^10.4.0",
@@ -38,6 +40,7 @@
     "eslint-config-next": "16.4.5",
     "prisma": "^8.0.0-rc.34",
     "tailwindcss": "^4",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^3.2.7"
   }
