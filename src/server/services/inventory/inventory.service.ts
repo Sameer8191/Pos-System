@@ -105,9 +105,28 @@ const assertQuantityAllowed = (
 
 // Returns ledger rows already stored for these idempotency keys, if any.
 // A batch is written in one transaction, so if one key exists they all do.
-const findDuplicate = async (clientRefs: string[], tenantId: string) => {
+const findDuplicate = async (
+  clientRefs: string[],
+  tenantId: string,
+  movements: MovementInput[],
+) => {
   const existing = await findLedgerByClientRefs(clientRefs, tenantId);
-  return existing.length > 0 ? existing : null;
+  if (existing.length === 0) return null;
+  const byRef = new Map(existing.map((entry) => [entry.clientRef, entry]));
+  const matches = existing.length === clientRefs.length && movements.every((movement) => {
+    if (!movement.clientRef) return false;
+    const saved = byRef.get(movement.clientRef);
+    return saved && saved.storeId === movement.storeId &&
+      saved.productId === movement.productId &&
+      saved.quantityDelta === movement.quantityDelta &&
+      saved.reason === movement.reason &&
+      (saved.note ?? null) === (movement.note ?? null) &&
+      (saved.unitCost ?? null) === (movement.unitCost ?? null) &&
+      (movement.occurredAt === undefined ||
+        saved.occurredAt.getTime() === movement.occurredAt.getTime());
+  });
+  if (!matches) throw new AppError("Inventory client reference has already been used with a different payload", 409);
+  return existing;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -182,14 +201,6 @@ const addStock = async (
   const refFor = (index: number) =>
     data.clientRef ? `${data.clientRef}-${index}` : undefined;
 
-  if (data.clientRef) {
-    const duplicate = await findDuplicate(
-      data.items.map((_, i) => refFor(i) as string),
-      tenantId,
-    );
-    if (duplicate) return { entries: duplicate, duplicate: true };
-  }
-
   const { productMap, unitMap } = await loadStockable(
     data.items.map((i) => i.productId),
     tenantId,
@@ -211,6 +222,13 @@ const addStock = async (
       label: product.name,
     };
   });
+
+  if (data.clientRef) {
+    const duplicate = await findDuplicate(
+      data.items.map((_, i) => refFor(i) as string), tenantId, movements,
+    );
+    if (duplicate) return { entries: duplicate, duplicate: true };
+  }
 
   const entries = await withDbErrors(() =>
     withDbRetry(() =>
@@ -246,17 +264,22 @@ export const adjustStock = async (
 ) => {
   await assertStore(data.storeId, tenantId);
 
-  if (data.clientRef) {
-    const duplicate = await findDuplicate([data.clientRef], tenantId);
-    if (duplicate) return { entries: duplicate, duplicate: true };
-  }
-
   const { productMap, unitMap } = await loadStockable(
     [data.productId],
     tenantId,
   );
   const product = productMap.get(data.productId)!;
   assertQuantityAllowed(product, unitMap, data.quantityDelta);
+  const movement: MovementInput = {
+    storeId: data.storeId, productId: data.productId,
+    quantityDelta: data.quantityDelta, reason: data.reason,
+    note: data.note, clientRef: data.clientRef, occurredAt: data.occurredAt,
+    label: product.name,
+  };
+  if (data.clientRef) {
+    const duplicate = await findDuplicate([data.clientRef], tenantId, [movement]);
+    if (duplicate) return { entries: duplicate, duplicate: true };
+  }
 
   // Manual removals can't take stock below zero.
   const entries = await withDbErrors(() =>
@@ -264,16 +287,7 @@ export const adjustStock = async (
       db.transaction((tx) =>
         recordMovements(
         [
-          {
-            storeId: data.storeId,
-            productId: data.productId,
-            quantityDelta: data.quantityDelta,
-            reason: data.reason,
-            note: data.note,
-            clientRef: data.clientRef,
-            occurredAt: data.occurredAt,
-            label: product.name,
-          },
+          movement,
         ],
         tenantId,
         actorId,
@@ -295,18 +309,32 @@ export const countStock = async (
 ) => {
   await assertStore(data.storeId, tenantId);
 
-  if (data.clientRef) {
-    const duplicate = await findDuplicate([data.clientRef], tenantId);
-    if (duplicate)
-      return { entries: duplicate, duplicate: true, unchanged: false };
-  }
-
   const { productMap, unitMap } = await loadStockable(
     [data.productId],
     tenantId,
   );
   const product = productMap.get(data.productId)!;
   assertQuantityAllowed(product, unitMap, data.countedQuantity);
+
+  if (data.clientRef) {
+    const duplicate = await findLedgerByClientRefs([data.clientRef], tenantId);
+    if (duplicate.length) {
+      const saved = duplicate[0];
+      const history = await findLedgerEntries(tenantId, {
+        storeId: data.storeId, productId: data.productId,
+      });
+      const priorOnHand = history
+        .filter((entry) => entry.createdAt < saved.createdAt)
+        .reduce((sum, entry) => sum + toMilli(entry.quantityDelta), 0n);
+      if (saved.storeId !== data.storeId || saved.productId !== data.productId ||
+          saved.reason !== "STOCK_COUNT_ADJUSTMENT" ||
+          (saved.note ?? null) !== (data.note ?? null) ||
+          toMilli(saved.quantityDelta) !== toMilli(data.countedQuantity) - priorOnHand) {
+        throw new AppError("Inventory client reference has already been used with a different payload", 409);
+      }
+      return { entries: duplicate, duplicate: true, unchanged: false };
+    }
+  }
 
   return withDbErrors(() =>
     withDbRetry(() => db.transaction(async (tx) => {

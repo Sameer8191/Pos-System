@@ -467,6 +467,12 @@ export const returnSaleItems = async (
         previousCashRefund: previous.cash,
         hasCustomer: Boolean(sale.customerId),
       });
+      if (cashRefundAmount + ledgerCreditAmount !== refundAmount) {
+        throw new AppError(
+          "Refund exceeds the amount available through the original cash tender or customer credit",
+          409,
+        );
+      }
       const metadata = {
         clientId: data.clientId,
         reason: data.reason,

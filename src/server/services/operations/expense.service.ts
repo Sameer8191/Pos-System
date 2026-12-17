@@ -15,6 +15,9 @@ import type {
   UpdateExpenseInput,
 } from "../../validators/operations/expense.schema";
 import AppError from "../../utils/error";
+import { db } from "../../prisma/db";
+import { createCashTransaction } from "../../repositories/operations/cash-transaction.repo";
+import { withDbRetry } from "../../utils/db-retry";
 
 const assertStore = async (storeId: string, tenantId: string) => {
   const store = await findActiveStoreByIdForTenant(storeId, tenantId);
@@ -80,14 +83,24 @@ export const createExpense = async (
   await assertStore(storeId, tenantId);
   const categoryId = await resolveCategory(data.category, tenantId);
 
-  return createExpenseRecord({
-    tenantId,
-    storeId,
-    createdById: actorId,
-    ...data,
-    categoryId,
-    spentAt: data.spentAt ? new Date(data.spentAt) : undefined,
-  });
+  return withDbRetry(() => db.transaction(async (tx) => {
+    const expense = await createExpenseRecord({
+      tenantId,
+      storeId,
+      createdById: actorId,
+      ...data,
+      categoryId,
+      spentAt: data.spentAt ? new Date(data.spentAt) : undefined,
+    }, tx);
+    if ((data.method ?? "CASH") === "CASH") {
+      await createCashTransaction({
+        tenantId, storeId, actorId, amount: -data.amount, method: "CASH",
+        sourceType: "EXPENSE", sourceId: expense.id,
+        idempotencyKey: `expense:${expense.id}:cash`, note: data.description,
+      }, tx);
+    }
+    return expense;
+  }));
 };
 
 export const updateExpense = async (
@@ -95,9 +108,9 @@ export const updateExpense = async (
   tenantId: string,
   storeId: string,
   data: UpdateExpenseInput,
+  actorId: string,
 ) => {
   await assertStore(storeId, tenantId);
-  await getExpense(id, tenantId, storeId);
 
   const { spentAt, ...fields } = data;
   const updateData = {
@@ -107,18 +120,46 @@ export const updateExpense = async (
     }),
     ...(spentAt !== undefined && { spentAt: new Date(spentAt) }),
   };
-  const updated = await updateExpenseRecord(id, tenantId, storeId, updateData);
-  if (!updated) throw new AppError("Expense not found", 404);
-  return updated;
+  return withDbRetry(() => db.transaction(async (tx) => {
+    const existing = await findExpenseByStoreId(id, tenantId, storeId, tx);
+    if (!existing) throw new AppError("Expense not found", 404);
+    const updated = await updateExpenseRecord(id, tenantId, storeId, updateData, tx);
+    if (!updated) throw new AppError("Expense not found", 404);
+    const oldCash = existing.method === "CASH" ? existing.amount : 0;
+    const newCash = updated.method === "CASH" ? updated.amount : 0;
+    const delta = oldCash - newCash;
+    if (delta !== 0) {
+      await createCashTransaction({
+        tenantId, storeId, actorId, amount: delta,
+        method: "CASH", sourceType: "EXPENSE", sourceId: id,
+        idempotencyKey: `expense:${id}:edit:${crypto.randomUUID()}`,
+        note: "Expense cash reconciliation",
+      }, tx);
+    }
+    return updated;
+  }));
 };
 
 export const deleteExpense = async (
   id: string,
   tenantId: string,
   storeId: string,
+  actorId: string,
 ) => {
   await assertStore(storeId, tenantId);
-  const deleted = await deleteExpenseRecord(id, tenantId, storeId);
-  if (!deleted) throw new AppError("Expense not found", 404);
-  return deleted;
+  return withDbRetry(() => db.transaction(async (tx) => {
+    const existing = await findExpenseByStoreId(id, tenantId, storeId, tx);
+    if (!existing) throw new AppError("Expense not found", 404);
+    const deleted = await deleteExpenseRecord(id, tenantId, storeId, tx);
+    if (!deleted) throw new AppError("Expense not found", 404);
+    if (existing.method === "CASH") {
+      await createCashTransaction({
+        tenantId, storeId, actorId,
+        amount: existing.amount, method: "CASH", sourceType: "EXPENSE",
+        sourceId: id, idempotencyKey: `expense:${id}:delete:${crypto.randomUUID()}`,
+        note: "Reverse deleted cash expense",
+      }, tx);
+    }
+    return deleted;
+  }));
 };
