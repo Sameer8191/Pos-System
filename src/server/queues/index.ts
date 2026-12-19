@@ -2,7 +2,10 @@
 import "server-only";
 
 import { Queue } from "bullmq";
-import { redis } from "../redis/connection";
+import { getBullMQRedis } from "../redis/connection";
+import type { NotificationJobData, ReportJobData } from "./types";
+
+export { WORKER_JOB_NAMES } from "./types";
 
 // Central queue names
 export const QUEUE_NAMES = {
@@ -34,20 +37,22 @@ const defaultJobOptions = {
   },
 };
 
+const connection = getBullMQRedis();
+
 // Notification queue
-export const notificationQueue = new Queue(
+export const notificationQueue = new Queue<NotificationJobData>(
   QUEUE_NAMES.NOTIFICATIONS,
   {
-    connection: redis,
+    connection,
     defaultJobOptions,
   },
 );
 
 // Report queue
-export const reportQueue = new Queue(
+export const reportQueue = new Queue<ReportJobData>(
   QUEUE_NAMES.REPORTS,
   {
-    connection: redis,
+    connection,
     defaultJobOptions,
   },
 );
@@ -56,7 +61,7 @@ export const reportQueue = new Queue(
 export const syncQueue = new Queue(
   QUEUE_NAMES.SYNC,
   {
-    connection: redis,
+    connection,
     defaultJobOptions,
   },
 );
@@ -65,7 +70,7 @@ export const syncQueue = new Queue(
 export const maintenanceQueue = new Queue(
   QUEUE_NAMES.MAINTENANCE,
   {
-    connection: redis,
+    connection,
     defaultJobOptions,
   },
 );

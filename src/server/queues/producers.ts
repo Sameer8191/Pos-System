@@ -1,46 +1,36 @@
 import "server-only";
 
 import type { JobsOptions } from "bullmq";
+import { notificationQueue, reportQueue } from "./index";
+import type {
+  NotificationJobName,
+  NotificationJobs,
+  ReportJobName,
+  ReportJobs,
+} from "./types";
 
-import {
-  notificationQueue,
-  reportQueue,
-  syncQueue,
-  maintenanceQueue,
-} from "./index";
-
-// Notification producer
-export const addNotificationJob = async <T>(
-  name: string,
-  data: T,
-  options?: JobsOptions,
-) => {
-  return notificationQueue.add(name, data, options);
+/** A stable ID is required so BullMQ can ignore duplicate submissions. */
+export type EnqueueOptions = Omit<JobsOptions, "jobId"> & {
+  jobId: string;
 };
 
-// Report producer
-export const addReportJob = async <T>(
-  name: string,
-  data: T,
-  options?: JobsOptions,
-) => {
-  return reportQueue.add(name, data, options);
+const withJobId = (options: EnqueueOptions): JobsOptions => {
+  const jobId = options.jobId.trim();
+  if (!jobId) throw new Error("Queue jobId cannot be empty");
+  if (jobId.includes(":")) {
+    throw new Error("Queue jobId cannot contain ':'");
+  }
+  return { ...options, jobId };
 };
 
-// Sync producer
-export const addSyncJob = async <T>(
-  name: string,
-  data: T,
-  options?: JobsOptions,
-) => {
-  return syncQueue.add(name, data, options);
-};
+export const addNotificationJob = <Name extends NotificationJobName>(
+  name: Name,
+  data: NotificationJobs[Name],
+  options: EnqueueOptions,
+) => notificationQueue.add(name, data, withJobId(options));
 
-// Maintenance producer
-export const addMaintenanceJob = async <T>(
-  name: string,
-  data: T,
-  options?: JobsOptions,
-) => {
-  return maintenanceQueue.add(name, data, options);
-};
+export const addReportJob = <Name extends ReportJobName>(
+  name: Name,
+  data: ReportJobs[Name],
+  options: EnqueueOptions,
+) => reportQueue.add(name, data, withJobId(options));
