@@ -29,6 +29,7 @@ model Tenant {
   expenseCategories ExpenseCategory[]
   shifts Shift[]
   settings TenantSetting[]
+  syncChanges SyncChange[]
 }
 
 model Store {
@@ -72,6 +73,7 @@ model Store {
   expenses Expense[]
   shifts Shift[]
   settings StoreSetting[]
+  syncChanges SyncChange[]
 
   @@unique([tenantId, code])
   // Target for composite FKs so children can't point at another tenant's store.

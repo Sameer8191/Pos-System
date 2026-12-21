@@ -287,6 +287,14 @@ export const voidSale = async (
       if (!updated) {
         throw new AppError("Sale changed concurrently", 409);
       }
+      await tx.orm.public.SyncChange.create({
+        tenantId,
+        storeId,
+        entityType: "SALE",
+        entityId: saleId,
+        operation: "UPDATE",
+        payload: { id: saleId, status: "VOIDED", updatedAt: new Date().toISOString() },
+      });
       await createAuditLog({
         tenantId,
         storeId,
@@ -521,12 +529,21 @@ export const returnSaleItems = async (
       const fullyReturned = saleLines.every(
         (line) => (returned.get(line.id) ?? 0n) >= toMilli(line.quantity),
       );
-      await tx.orm.public.Sale.where({
+      const updated = await tx.orm.public.Sale.where({
         id: data.saleId,
         tenantId,
         storeId,
         status: sale.status,
       }).update({ status: fullyReturned ? "REFUNDED" : "PARTIALLY_REFUNDED" });
+      if (!updated) throw new AppError("Sale changed concurrently", 409);
+      await tx.orm.public.SyncChange.create({
+        tenantId,
+        storeId,
+        entityType: "SALE",
+        entityId: data.saleId,
+        operation: "UPDATE",
+        payload: { id: data.saleId, status: fullyReturned ? "REFUNDED" : "PARTIALLY_REFUNDED", updatedAt: new Date().toISOString() },
+      });
       return metadata;
     },
     { isolationLevel: "Serializable" },

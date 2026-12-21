@@ -124,6 +124,10 @@
       "model": "Supplier",
       "namespace": "public"
     },
+    "SyncChange": {
+      "model": "SyncChange",
+      "namespace": "public"
+    },
     "TaxRate": {
       "model": "TaxRate",
       "namespace": "public"
@@ -5754,6 +5758,23 @@
                   "namespace": "public"
                 }
               },
+              "syncChanges": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SyncChange",
+                  "namespace": "public"
+                }
+              },
               "tenant": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -6284,6 +6305,135 @@
               "table": "Supplier"
             }
           },
+          "SyncChange": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "entityId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "entityType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "operation": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "payload": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "storeId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "store": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "tenant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tenant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "entityId": {
+                  "column": "entityId"
+                },
+                "entityType": {
+                  "column": "entityType"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "operation": {
+                  "column": "operation"
+                },
+                "payload": {
+                  "column": "payload"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "SyncChange"
+            }
+          },
           "TaxRate": {
             "fields": {
               "createdAt": {
@@ -6706,6 +6856,21 @@
                 },
                 "to": {
                   "model": "Supplier",
+                  "namespace": "public"
+                }
+              },
+              "syncChanges": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SyncChange",
                   "namespace": "public"
                 }
               },
@@ -13639,6 +13804,148 @@
                 }
               ]
             },
+            "SyncChange": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "entityId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "entityType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "operation": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "payload": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": false
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "SyncChange_tenantId_idx_c93ed4f1"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SyncChange"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tenant"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "SyncChange_storeId_tenantId_idx_faf6d451"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "storeId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SyncChange"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "SyncChange_storeId_tenantId_idx_faf6d451",
+                  "prefix": "SyncChange_storeId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "entityType",
+                    "entityId",
+                    "createdAt"
+                  ],
+                  "name": "SyncChange_tenantId_entityType_entityId_createdAt_idx_29ab8b2c",
+                  "prefix": "SyncChange_tenantId_entityType_entityId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "SyncChange_tenantId_idx_c93ed4f1",
+                  "prefix": "SyncChange_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "storeId",
+                    "createdAt",
+                    "id"
+                  ],
+                  "name": "SyncChange_tenantId_storeId_createdAt_id_idx_f789944d",
+                  "prefix": "SyncChange_tenantId_storeId_createdAt_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "TaxRate": {
               "columns": {
                 "createdAt": {
@@ -14897,10 +15204,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9fb38df4664045416e09f5fe179efedf953ff677980629100108f086d6bdc3b2"
+    "storageHash": "a2663f04e36002364470987cb3d5db052fcb517a1c3431038299c46278dd3b4d"
   },
   "execution": {
-    "executionHash": "df80ff5b3577bb12a01b97cba413718d56152d85fdd39611f9c76b9ac0c1548f",
+    "executionHash": "b7605322852fd122372a8dc25889197e89a584a8193c9aa9cea364d6dcf5e0ec",
     "mutations": {
       "defaults": [
         {
@@ -15503,6 +15810,17 @@
           "ref": {
             "entry": "Supplier",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "SyncChange",
+            "field": "id",
             "namespace": "public"
           }
         },

@@ -1,0 +1,21 @@
+// use prisma-8
+
+// Append-only records consumed by offline clients. Business workflows write
+// these rows in the same transaction as the corresponding business change.
+model SyncChange {
+  id         String   @id @onCreate(cuid(2))
+  entityType String
+  entityId   String
+  operation  String
+  payload    Json
+  createdAt  DateTime @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  storeId String?
+  store   Store? @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@index([tenantId, storeId, createdAt, id])
+  @@index([tenantId, entityType, entityId, createdAt])
+}

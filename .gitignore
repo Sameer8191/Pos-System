@@ -20,6 +20,9 @@
 # production
 /build
 
+# Serwist generated service worker
+/public/sw*
+
 # misc
 .DS_Store
 *.pem

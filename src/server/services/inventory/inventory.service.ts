@@ -162,8 +162,7 @@ export const recordMovements = async (
       );
     }
 
-    results.push(
-      await createLedgerEntry(
+    const ledgerEntry = await createLedgerEntry(
         {
           storeId: entry.storeId,
           productId: entry.productId,
@@ -178,8 +177,27 @@ export const recordMovements = async (
         },
         tenantId,
         tx,
-      ),
-    );
+      );
+    results.push(ledgerEntry);
+    await tx.orm.public.SyncChange.create({
+      tenantId,
+      storeId: entry.storeId,
+      entityType: "INVENTORY",
+      entityId: ledgerEntry.id,
+      operation: "APPEND",
+      payload: {
+        id: ledgerEntry.id,
+        tenantId,
+        storeId: ledgerEntry.storeId,
+        productId: ledgerEntry.productId,
+        quantityDelta: ledgerEntry.quantityDelta,
+        reason: ledgerEntry.reason,
+        note: ledgerEntry.note,
+        clientRef: ledgerEntry.clientRef,
+        occurredAt: ledgerEntry.occurredAt.toISOString(),
+        createdAt: ledgerEntry.createdAt.toISOString(),
+      },
+    });
   }
 
   return results;

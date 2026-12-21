@@ -131,6 +131,22 @@ export const createPayment = async (
           },
           ipAddress: null,
         });
+        await tx.orm.public.SyncChange.create({
+          tenantId,
+          storeId,
+          entityType: "PAYMENT",
+          entityId: payment.id,
+          operation: "APPEND",
+          payload: {
+            id: payment.id,
+            saleId: payment.saleId,
+            method: payment.method,
+            amount: payment.amount,
+            tendered: payment.tendered,
+            reference: payment.reference,
+            createdAt: payment.createdAt,
+          },
+        });
         return payment;
       },
       { isolationLevel: "Serializable" },

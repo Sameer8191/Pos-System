@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'9fb38df4664045416e09f5fe179efedf953ff677980629100108f086d6bdc3b2'>;
+  StorageHashBase<'a2663f04e36002364470987cb3d5db052fcb517a1c3431038299c46278dd3b4d'>;
 export type ExecutionHash =
-  ExecutionHashBase<'df80ff5b3577bb12a01b97cba413718d56152d85fdd39611f9c76b9ac0c1548f'>;
+  ExecutionHashBase<'b7605322852fd122372a8dc25889197e89a584a8193c9aa9cea364d6dcf5e0ec'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -1037,6 +1037,7 @@ export namespace Models {
     shifts: public_Shift[];
     stockLedger: public_StockLedger[];
     storeProducts: public_StoreProduct[];
+    syncChanges: public_SyncChange[];
     tenant: public_Tenant;
     terminals: public_Terminal[];
     users: public_UserStore[];
@@ -1056,6 +1057,7 @@ export namespace Models {
       | 'shifts'
       | 'stockLedger'
       | 'storeProducts'
+      | 'syncChanges'
       | 'tenant'
       | 'terminals'
       | 'users';
@@ -1101,6 +1103,19 @@ export namespace Models {
     tenant: public_Tenant;
     readonly [RelationKeys]?: 'purchases' | 'tenant';
   };
+  export type public_SyncChange = {
+    createdAt: FieldOutputTypes['public']['SyncChange']['createdAt'];
+    entityId: FieldOutputTypes['public']['SyncChange']['entityId'];
+    entityType: FieldOutputTypes['public']['SyncChange']['entityType'];
+    id: FieldOutputTypes['public']['SyncChange']['id'];
+    operation: FieldOutputTypes['public']['SyncChange']['operation'];
+    payload: FieldOutputTypes['public']['SyncChange']['payload'];
+    storeId: FieldOutputTypes['public']['SyncChange']['storeId'];
+    tenantId: FieldOutputTypes['public']['SyncChange']['tenantId'];
+    store: public_Store | null;
+    tenant: public_Tenant;
+    readonly [RelationKeys]?: 'store' | 'tenant';
+  };
   export type public_TaxRate = {
     createdAt: FieldOutputTypes['public']['TaxRate']['createdAt'];
     id: FieldOutputTypes['public']['TaxRate']['id'];
@@ -1137,6 +1152,7 @@ export namespace Models {
     stockLedger: public_StockLedger[];
     stores: public_Store[];
     suppliers: public_Supplier[];
+    syncChanges: public_SyncChange[];
     taxRates: public_TaxRate[];
     units: public_Unit[];
     users: public_User[];
@@ -1158,6 +1174,7 @@ export namespace Models {
       | 'stockLedger'
       | 'stores'
       | 'suppliers'
+      | 'syncChanges'
       | 'taxRates'
       | 'units'
       | 'users';
@@ -1323,6 +1340,7 @@ export declare const models: {
     StoreProduct: Models.public_StoreProduct;
     StoreSetting: Models.public_StoreSetting;
     Supplier: Models.public_Supplier;
+    SyncChange: Models.public_SyncChange;
     TaxRate: Models.public_TaxRate;
     Tenant: Models.public_Tenant;
     TenantSetting: Models.public_TenantSetting;
@@ -5436,6 +5454,114 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly SyncChange: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly entityId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly entityType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly operation: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly payload: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly storeId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly tenantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'SyncChange_storeId_tenantId_idx_faf6d451';
+                  readonly prefix: 'SyncChange_storeId_tenantId_idx';
+                  readonly columns: readonly ['storeId', 'tenantId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'SyncChange_tenantId_entityType_entityId_createdAt_idx_29ab8b2c';
+                  readonly prefix: 'SyncChange_tenantId_entityType_entityId_createdAt_idx';
+                  readonly columns: readonly ['tenantId', 'entityType', 'entityId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'SyncChange_tenantId_idx_c93ed4f1';
+                  readonly prefix: 'SyncChange_tenantId_idx';
+                  readonly columns: readonly ['tenantId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'SyncChange_tenantId_storeId_createdAt_id_idx_f789944d';
+                  readonly prefix: 'SyncChange_tenantId_storeId_createdAt_id_idx';
+                  readonly columns: readonly ['tenantId', 'storeId', 'createdAt', 'id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'SyncChange';
+                    readonly columns: readonly ['tenantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Tenant';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'SyncChange';
+                    readonly columns: readonly ['storeId', 'tenantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Store';
+                    readonly columns: readonly ['id', 'tenantId'];
+                  };
+                },
+              ];
+            };
             readonly TaxRate: {
               columns: {
                 readonly createdAt: {
@@ -6442,6 +6568,10 @@ type ContractBase = Omit<
       readonly model: 'StoreSetting';
     };
     readonly Supplier: { readonly namespace: 'public' & NamespaceId; readonly model: 'Supplier' };
+    readonly SyncChange: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'SyncChange';
+    };
     readonly TaxRate: { readonly namespace: 'public' & NamespaceId; readonly model: 'TaxRate' };
     readonly Tenant: { readonly namespace: 'public' & NamespaceId; readonly model: 'Tenant' };
     readonly TenantSetting: {
@@ -9655,6 +9785,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['storeId', 'tenantId'];
                 };
               };
+              readonly syncChanges: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'SyncChange';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id', 'tenantId'];
+                  readonly targetFields: readonly ['storeId', 'tenantId'];
+                };
+              };
               readonly tenant: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -9980,6 +10121,86 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly SyncChange: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly entityId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly entityType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly operation: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly payload: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly storeId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly tenantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly store: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Store';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['storeId', 'tenantId'];
+                  readonly targetFields: readonly ['id', 'tenantId'];
+                };
+              };
+              readonly tenant: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Tenant';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['tenantId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'SyncChange';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly entityId: { readonly column: 'entityId' };
+                readonly entityType: { readonly column: 'entityType' };
+                readonly id: { readonly column: 'id' };
+                readonly operation: { readonly column: 'operation' };
+                readonly payload: { readonly column: 'payload' };
+                readonly storeId: { readonly column: 'storeId' };
+                readonly tenantId: { readonly column: 'tenantId' };
+              };
+            };
+          };
           readonly TaxRate: {
             readonly fields: {
               readonly createdAt: {
@@ -10270,6 +10491,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'Supplier';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['tenantId'];
+                };
+              };
+              readonly syncChanges: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'SyncChange';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -11796,6 +12028,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Supplier';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'cuid2'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'SyncChange';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

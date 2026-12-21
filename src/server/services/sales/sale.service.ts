@@ -293,6 +293,39 @@ export const createSale = async (
         );
       }
 
+      await tx.orm.public.SyncChange.create({
+        tenantId,
+        storeId: store.id,
+        entityType: "SALE",
+        entityId: sale.id,
+        operation: "UPSERT",
+        payload: {
+          id: sale.id,
+          tenantId,
+          storeId: store.id,
+          invoiceNumber: null,
+          items: lines.map((line) => ({
+            productId: line.product.id,
+            productName: line.product.name,
+            sku: line.product.sku,
+            quantity: line.quantity,
+            unitPrice: line.product.sellingPrice,
+            taxRateBps: line.taxRateBps,
+            taxInclusive: line.product.taxInclusive,
+            discountAmount: line.discountAmount,
+            taxAmount: line.taxAmount,
+            lineTotal: line.lineTotal,
+          })),
+          subtotal,
+          discount: data.discount,
+          taxAmount: taxTotal,
+          totalAmount: total,
+          status: held ? "HELD" : "COMPLETED",
+          createdAt: sale.createdAt.getTime(),
+          syncedAt: sale.createdAt.getTime(),
+        },
+      });
+
       return {
         ...sale,
         items: lines.map((line) => ({
