@@ -5,6 +5,7 @@ import {
   localDb,
   type LocalSale,
   type LocalOutbox,
+  type OfflineSaleSyncInput,
 } from "../db/local-db";
 
 // ============================================
@@ -18,7 +19,7 @@ export type CreateOfflineSaleInput = Omit<
   | "status"
   | "createdAt"
   | "syncedAt"
->;
+> & { syncInput: OfflineSaleSyncInput };
 
 export interface CreateOfflineSaleResult {
   sale: LocalSale;
@@ -105,8 +106,9 @@ export async function createOfflineSale(
   const invoiceNumber =
     generateOfflineInvoiceReference(saleId);
 
+  const { syncInput, ...localSaleInput } = input;
   const sale: LocalSale = {
-    ...input,
+    ...localSaleInput,
 
     id: saleId,
     invoiceNumber,
@@ -128,7 +130,10 @@ export async function createOfflineSale(
     entityType: "SALE",
     entityId: sale.id,
 
-    payload: sale,
+    payload: {
+      ...syncInput,
+      storeId: sale.storeId,
+    },
 
     status: "PENDING",
     attempts: 0,

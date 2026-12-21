@@ -30,6 +30,15 @@ export type LocalSale = {
   syncedAt: number | null;
 };
 
+export type OfflineSaleSyncInput = {
+  items: { productId: string; quantity: string }[];
+  customerId?: string;
+  discount: number;
+  paymentMethod: "CASH" | "CARD" | "UPI" | "CREDIT" | "WALLET" | "OTHER";
+  amountPaid: number;
+  notes?: string;
+};
+
 export type LocalOutbox = {
   id: string;
   tenantId: string;
