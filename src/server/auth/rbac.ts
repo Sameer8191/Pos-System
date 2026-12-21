@@ -1,3 +1,4 @@
+import "server-only";
 import type { Models } from "../prisma/contract.d"; // Adjust path to your contract.d.ts
 
 export type TenantRole = NonNullable<

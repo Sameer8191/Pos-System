@@ -1,3 +1,4 @@
+import "server-only";
 import AppError from "./error";
 
 // Turns database constraint errors into clean AppErrors.

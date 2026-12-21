@@ -1,3 +1,4 @@
+import "server-only";
 import { ID, Timestamp } from "./domain";
 
 export type SyncStatus = "pending" | "syncing" | "synced" | "failed";

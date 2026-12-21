@@ -1,3 +1,4 @@
+import "server-only";
 import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import AppError from "../utils/error";

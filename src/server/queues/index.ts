@@ -37,50 +37,24 @@ const defaultJobOptions = {
   },
 };
 
-const connection = getBullMQRedis();
+const queues = new Map<string, Queue>();
+const getQueue = <T = unknown>(name: string): Queue<T> => {
+  let queue = queues.get(name);
+  if (!queue) {
+    queue = new Queue<T>(name, { connection: getBullMQRedis(), defaultJobOptions });
+    queues.set(name, queue);
+  }
+  return queue as Queue<T>;
+};
 
-// Notification queue
-export const notificationQueue = new Queue<NotificationJobData>(
-  QUEUE_NAMES.NOTIFICATIONS,
-  {
-    connection,
-    defaultJobOptions,
-  },
-);
-
-// Report queue
-export const reportQueue = new Queue<ReportJobData>(
-  QUEUE_NAMES.REPORTS,
-  {
-    connection,
-    defaultJobOptions,
-  },
-);
-
-// Synchronization queue
-export const syncQueue = new Queue(
-  QUEUE_NAMES.SYNC,
-  {
-    connection,
-    defaultJobOptions,
-  },
-);
-
-// Maintenance queue
-export const maintenanceQueue = new Queue(
-  QUEUE_NAMES.MAINTENANCE,
-  {
-    connection,
-    defaultJobOptions,
-  },
-);
+export const notificationQueue = { add: (...args: Parameters<Queue<NotificationJobData>["add"]>) => getQueue<NotificationJobData>(QUEUE_NAMES.NOTIFICATIONS).add(...args) };
+export const reportQueue = { add: (...args: Parameters<Queue<ReportJobData>["add"]>) => getQueue<ReportJobData>(QUEUE_NAMES.REPORTS).add(...args) };
+export const syncQueue = { add: (...args: Parameters<Queue["add"]>) => getQueue(QUEUE_NAMES.SYNC).add(...args) };
+export const maintenanceQueue = { add: (...args: Parameters<Queue["add"]>) => getQueue(QUEUE_NAMES.MAINTENANCE).add(...args) };
 
 // Graceful queue shutdown
 export const closeQueues = async (): Promise<void> => {
-  await Promise.all([
-    notificationQueue.close(),
-    reportQueue.close(),
-    syncQueue.close(),
-    maintenanceQueue.close(),
-  ]);
+  const activeQueues = [...queues.values()];
+  queues.clear();
+  await Promise.all(activeQueues.map((queue) => queue.close()));
 };

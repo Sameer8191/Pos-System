@@ -1,3 +1,4 @@
+import "server-only";
 import AppError from "./error";
 
 export type ImportRowError = { row: number; field: string; message: string };

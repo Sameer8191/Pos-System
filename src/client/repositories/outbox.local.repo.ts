@@ -69,7 +69,7 @@ export async function findPendingOutboxOperations(
 ): Promise<LocalOutbox[]> {
   const { limit } = options;
 
-  let query = localDb.outbox
+  const query = localDb.outbox
     .where("tenantId")
     .equals(tenantId)
     .filter(

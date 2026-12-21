@@ -1,3 +1,4 @@
+import "server-only";
 import { RateLimiterRedis, RateLimiterRes } from "rate-limiter-flexible";
 import { isIP } from "node:net";
 import { redis } from "../lib/redis";

@@ -1,3 +1,4 @@
+import "server-only";
 export type CreatePaymentGatewayOrder = {
   /** Integer amount in the smallest currency unit (paise for INR). */
   amount: number;

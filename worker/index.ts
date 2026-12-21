@@ -1,5 +1,3 @@
-import "server-only";
-
 import { Worker, type Job } from "bullmq";
 import type Redis from "ioredis";
 

@@ -12,7 +12,11 @@ const globalForRedis = globalThis as typeof globalThis & {
   redisConnections?: RedisConnections;
 };
 
-const redisUrl = process.env.REDIS_URL || "redis://127.0.0.1:6379";
+const getRedisUrl = (): string => {
+  const url = process.env.REDIS_URL?.trim();
+  if (!url) throw new Error("REDIS_URL is required");
+  return url;
+};
 
 const attachRedisLogging = (client: Redis, role: string): Redis => {
   client.on("error", (error: Error) => {
@@ -30,7 +34,7 @@ const attachRedisLogging = (client: Redis, role: string): Redis => {
 /** Creates a Redis client for short, request-oriented cache operations. */
 export const createCacheRedis = (): Redis =>
   attachRedisLogging(
-    new Redis(redisUrl, {
+    new Redis(getRedisUrl(), {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
       connectTimeout: 10000,
@@ -43,7 +47,7 @@ export const createCacheRedis = (): Redis =>
 /** Creates a Redis client with the retry behavior BullMQ requires. */
 export const createBullMQRedis = (options: RedisOptions = {}): Redis =>
   attachRedisLogging(
-    new Redis(redisUrl, {
+    new Redis(getRedisUrl(), {
       ...options,
       lazyConnect: options.lazyConnect ?? true,
       maxRetriesPerRequest: null,
@@ -54,7 +58,7 @@ export const createBullMQRedis = (options: RedisOptions = {}): Redis =>
 /** Creates a dedicated connection for a Pub/Sub publisher or subscriber. */
 export const createPubSubRedis = (options: RedisOptions = {}): Redis =>
   attachRedisLogging(
-    new Redis(redisUrl, {
+    new Redis(getRedisUrl(), {
       ...options,
       lazyConnect: options.lazyConnect ?? true,
       maxRetriesPerRequest: null,
@@ -77,7 +81,13 @@ export const getBullMQRedis = (): Redis => {
 };
 
 // Existing cache and health-check call sites use this alias.
-export const redis = getCacheRedis();
+// Preserve the Redis instance API without connecting or creating a client on import.
+export const redis = new Proxy({} as Redis, {
+  get(_target, property) {
+    const value = Reflect.get(getCacheRedis(), property);
+    return typeof value === "function" ? value.bind(getCacheRedis()) : value;
+  },
+});
 
 export const connectRedis = async (): Promise<void> => {
   if (redis.status === "wait") {

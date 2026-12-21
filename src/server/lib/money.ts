@@ -1,3 +1,4 @@
+import "server-only";
 const toMinorUnits = (amount: number): number => {
   if (!Number.isFinite(amount)) {
     throw new RangeError("Money amounts must be finite numbers");

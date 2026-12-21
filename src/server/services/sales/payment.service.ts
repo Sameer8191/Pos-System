@@ -144,7 +144,7 @@ export const createPayment = async (
             amount: payment.amount,
             tendered: payment.tendered,
             reference: payment.reference,
-            createdAt: payment.createdAt,
+            createdAt: payment.createdAt.toISOString(),
           },
         });
         return payment;

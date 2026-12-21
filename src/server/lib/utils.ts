@@ -1,3 +1,4 @@
+import "server-only";
 export const capitalize = (word: string) => {
   const capitalLetter = word.charAt(0).toUpperCase() + word.slice(1);
 

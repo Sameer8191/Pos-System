@@ -1,3 +1,4 @@
+import "server-only";
 import { z } from "zod";
 
 const MAX_VALUE_BYTES = 10_000;

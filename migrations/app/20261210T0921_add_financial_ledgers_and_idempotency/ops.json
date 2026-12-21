@@ -1999,9 +1999,8 @@
     ]
   },
   {
-    "id": "column.User.tenantId",
-    "label": "Add column tenantId to User",
-    "summary": "Adds column tenantId to table User",
+    "id": "column.public.User.tenantId",
+    "label": "Add column \"tenantId\" to \"User\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
@@ -2025,24 +2024,12 @@
           "expects": "absent",
           "object": "column \"tenantId\" on \"User\""
         }
-      },
-      {
-        "description": "ensure table \"User\" is empty before adding NOT NULL column without default",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"User\" LIMIT 1) AS \"result\"",
-        "params": [],
-        "meta": {
-          "requiredColumn": {
-            "table": "User",
-            "column": "tenantId",
-            "reason": "newField"
-          }
-        }
       }
     ],
     "execute": [
       {
         "description": "add column \"tenantId\"",
-        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"tenantId\" text NOT NULL"
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"tenantId\" text"
       }
     ],
     "postcheck": [
@@ -2060,16 +2047,6 @@
         }
       },
       {
-        "description": "verify column \"tenantId\" is NOT NULL",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
-        "params": [
-          "public",
-          "User",
-          "tenantId",
-          "NO"
-        ]
-      },
-      {
         "description": "verify column \"tenantId\" has type \"text\"",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
         "params": [
@@ -2077,6 +2054,120 @@
           "User",
           "tenantId",
           "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-User-tenantId",
+    "label": "Data transform: backfill-User-tenantId",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "tenantId",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-User-tenantId has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"User\" WHERE \"tenantId\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-User-tenantId",
+        "sql": "INSERT INTO \"public\".\"Tenant\" (\"id\", \"name\", \"slug\", \"updatedAt\") VALUES ($1, $2, $3, $4)",
+        "params": [
+          "legacy-default-tenant",
+          "Default tenant",
+          "default",
+          "2026-12-21T12:45:33.124Z"
+        ]
+      },
+      {
+        "description": "Run backfill-User-tenantId",
+        "sql": "UPDATE \"public\".\"User\" SET \"tenantId\" = $1, \"updatedAt\" = $2 WHERE \"tenantId\" IS NULL",
+        "params": [
+          "legacy-default-tenant",
+          "2026-12-21T12:45:33.126Z"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-User-tenantId resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"User\" WHERE \"tenantId\" IS NULL LIMIT 1) AS ok",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "User",
+            "column": "tenantId",
+            "reason": "backfillMissedRows"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.User.tenantId",
+    "label": "Set NOT NULL on \"User\".\"tenantId\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "tenantId",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"tenantId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "tenantId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"tenantId\" on \"User\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"tenantId\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"User\" WHERE \"tenantId\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "User",
+            "column": "tenantId",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"tenantId\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ALTER COLUMN \"tenantId\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"tenantId\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "tenantId",
+          "NO"
         ]
       }
     ]

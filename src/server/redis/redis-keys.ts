@@ -1,3 +1,4 @@
+import "server-only";
 
 const PREFIX = "pos";
 const VERSION = "v1";

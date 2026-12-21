@@ -1,3 +1,4 @@
+import "server-only";
 import { z } from "zod";
 import { paiseSchema } from "../common/money.schema";
 import { positiveQuantitySchema } from "../common/quantity.schema";

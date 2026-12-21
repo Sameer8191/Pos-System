@@ -1,3 +1,4 @@
+import "server-only";
 class AppError extends Error {
   public readonly statusCode: number;
   public readonly status: "fail" | "error";

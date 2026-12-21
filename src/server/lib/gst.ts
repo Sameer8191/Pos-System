@@ -1,3 +1,4 @@
+import "server-only";
 import { calculatePercentage, roundMoney } from "./money";
 
 export const calculateGst = (amountPaise: number, gstRateBps: number) => {

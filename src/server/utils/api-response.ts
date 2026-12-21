@@ -1,3 +1,4 @@
+import "server-only";
 class ApiResponse<T> {
   public readonly success = true as const;
   public readonly message: string;

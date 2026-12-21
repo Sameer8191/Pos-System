@@ -1,3 +1,4 @@
+import "server-only";
 const RETRYABLE_CODES = new Set(["40001", "40P01", "23505", "P2034", "P2002"]);
 
 const errorCode = (error: unknown): string | undefined => {

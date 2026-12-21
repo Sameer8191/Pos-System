@@ -1,3 +1,4 @@
+import "server-only";
 export const APP_NAME = "Pos-System";
 
 export const API_VERSION = "v1";

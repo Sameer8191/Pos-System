@@ -1,3 +1,4 @@
+import "server-only";
 export type RefundInput = {
   refundAmount: number;
   saleTotal: number;

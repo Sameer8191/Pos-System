@@ -1,3 +1,4 @@
+import "server-only";
 type CalendarDate = {
   year: number;
   month: number;

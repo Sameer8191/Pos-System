@@ -12,12 +12,13 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:watch": "vitest",
-    "worker": "tsx watch --env-file=.env.local worker/index.ts"
+    "worker": "node --conditions=react-server --env-file=.env --import tsx --watch worker/main.ts"
   },
   "dependencies": {
     "@prisma/orm-postgres": "^8.0.0-rc.24",
     "@zxing/browser": "^0.2.1",
     "bcryptjs": "^3.0.3",
+    "client-only": "0.0.1",
     "bullmq": "^6.7.15",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",

@@ -1,3 +1,4 @@
+import "server-only";
 import { z } from "zod";
 import { positivePaiseSchema } from "../common/money.schema";
 import { paymentMethodSchema } from "../sales/payment.schema";

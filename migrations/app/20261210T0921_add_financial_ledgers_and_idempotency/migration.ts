@@ -3,6 +3,8 @@ import type { Contract as End } from '../../snapshots/4e09b96541882b0929d4792b12
 import endContract from '../../snapshots/4e09b96541882b0929d4792b12849667da993fa89c2dbdddbbddd11a6512517b/contract.json' with { type: 'json' };
 import type { Contract as Start } from '../../snapshots/b1a8734d842613d3d915317b86bc81b64860da5e03da7b86bddddebe2b74818e/contract';
 import startContract from '../../snapshots/b1a8734d842613d3d915317b86bc81b64860da5e03da7b86bddddebe2b74818e/contract.json' with { type: 'json' };
+import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
 import {
   Migration,
   MigrationCLI,
@@ -13,6 +15,10 @@ import {
   primaryKey,
   sql,
 } from '@prisma/orm-postgres/migration';
+
+const { sql: backfillSql, contract: backfillContract } = postgres({
+  contract: contractFromJson<End>(endContract),
+});
 
 export default class M extends Migration<Start, End> {
   override readonly startContractJson = startContract;
@@ -884,12 +890,29 @@ export default class M extends Migration<Start, End> {
         operationClass: 'widening',
       }),
       this.setNotNull({ schema: 'public', table: 'User', column: 'name' }),
-      this.addRequiredColumnToEmptyTable({
+      this.addColumn({
         schema: 'public',
         table: 'User',
-        column: 'tenantId',
-        type: 'text',
+        column: col('tenantId', 'text', { codecRef: { codecId: 'pg/text@1' } }),
       }),
+      this.dataTransform(backfillContract, 'backfill-User-tenantId', {
+        backfillsColumn: { schema: 'public', table: 'User', column: 'tenantId' },
+        check: () => backfillSql.public.User
+          .select('id')
+          .where((fields, fns) => fns.eq(fields.tenantId, null))
+          .limit(1),
+        run: [
+          () => backfillSql.public.Tenant.insert([{
+            id: 'legacy-default-tenant',
+            name: 'Default tenant',
+            slug: 'default',
+          }]),
+          () => backfillSql.public.User
+            .update({ tenantId: 'legacy-default-tenant' })
+            .where((fields, fns) => fns.eq(fields.tenantId, null)),
+        ],
+      }),
+      this.setNotNull({ schema: 'public', table: 'User', column: 'tenantId' }),
       this.addUnique({
         schema: 'public',
         table: 'Account',
