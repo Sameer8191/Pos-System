@@ -13,6 +13,7 @@ import {
 } from "../../repositories/sales/payment.repo";
 import { withDbRetry } from "../../utils/db-retry";
 import { recordMovements, type MovementInput } from "../inventory/inventory.service";
+import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
 
 const restoreStock = async (
   tx: Tx,
@@ -61,6 +62,8 @@ export const resumeSale = async (
       }).first();
       if (!sale || sale.status !== "HELD")
         throw new AppError("Held sale not found", 404);
+      const shift = await lockOpenShiftByStore(tenantId, storeId, tx);
+      if (!shift) throw new AppError("An open shift is required to resume sales", 409);
       if (
         amountPaid > sale.total ||
         (paymentMethod === "CREDIT" && amountPaid !== 0) ||
@@ -144,6 +147,7 @@ export const resumeSale = async (
           tenantId,
           storeId,
           actorId,
+          shiftId: shift.id,
           amount: amountPaid,
           method: "CASH",
           sourceType: "SALE",
@@ -172,6 +176,7 @@ export const resumeSale = async (
         status: "COMPLETED",
         paymentMethod,
         amountPaid,
+        shiftId: shift.id,
       });
       if (!updated) {
         throw new AppError("Held sale changed concurrently", 409);
@@ -211,6 +216,8 @@ export const voidSale = async (
       }).first();
       if (!sale || !["COMPLETED", "HELD"].includes(String(sale.status)))
         throw new AppError("Sale cannot be voided", 409);
+      const shift = await lockOpenShiftByStore(tenantId, storeId, tx);
+      if (!shift) throw new AppError("An open shift is required to void sales", 409);
       const completedPayments = await tx.orm.public.Payment.where({
         tenantId,
         storeId,
@@ -242,6 +249,7 @@ export const voidSale = async (
             tenantId,
             storeId,
             actorId,
+            shiftId: shift.id,
             amount: -sale.amountPaid,
             method: "CASH",
             sourceType: "SALE_VOID",
@@ -256,6 +264,7 @@ export const voidSale = async (
             tenantId,
             storeId,
             actorId,
+            shiftId: shift.id,
             amount: -payment.amount,
             method: "CASH",
             sourceType: "PAYMENT_VOID",
@@ -353,6 +362,8 @@ export const returnSaleItems = async (
         !["COMPLETED", "PARTIALLY_REFUNDED"].includes(String(sale.status))
       )
         throw new AppError("Sale cannot be returned", 409);
+      const shift = await lockOpenShiftByStore(tenantId, storeId, tx);
+      if (!shift) throw new AppError("An open shift is required to process returns", 409);
       const auditRows = await tx.orm.public.AuditLog.where({
         tenantId,
         storeId,
@@ -544,6 +555,7 @@ export const returnSaleItems = async (
           tenantId,
           storeId,
           actorId,
+          shiftId: shift.id,
           amount: -metadata.cashRefundAmount,
           method: "CASH",
           sourceType: "SALE_RETURN",

@@ -15,6 +15,7 @@ import type {
 import AppError from "../../utils/error";
 import { withDbErrors } from "../../utils/prisma-error";
 import { withDbRetry } from "../../utils/db-retry";
+import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
 
 const assertStore = async (storeId: string, tenantId: string) => {
   if (!(await findActiveStoreByIdForTenant(storeId, tenantId))) {
@@ -70,7 +71,7 @@ export const recordCustomerPayment = async (
               existing.customerId === data.customerId &&
               existing.actorId === actorId &&
               existing.amount === -data.amount &&
-              existing.note === (data.note ?? null);
+              existing.note === `${data.method}${data.note ? `: ${data.note}` : ""}`;
             if (!matches) {
               throw new AppError(
                 "Payment reference has already been used",
@@ -80,6 +81,12 @@ export const recordCustomerPayment = async (
             return existing;
           }
 
+          const shift = data.method === "CASH"
+            ? await lockOpenShiftByStore(tenantId, data.storeId, tx)
+            : null;
+          if (data.method === "CASH" && !shift) {
+            throw new AppError("An open shift is required for cash collections", 409);
+          }
           const entry = await createCustomerLedgerEntry(
             {
               tenantId,
@@ -90,10 +97,18 @@ export const recordCustomerPayment = async (
               sourceType: "CUSTOMER_PAYMENT",
               sourceId: data.clientRef,
               clientRef: data.clientRef,
-              note: data.note,
+              note: `${data.method}${data.note ? `: ${data.note}` : ""}`,
             },
             tx,
           );
+          if (data.method === "CASH") {
+            await tx.orm.public.CashTransaction.create({
+              tenantId, storeId: data.storeId, actorId, shiftId: shift!.id,
+              amount: data.amount, method: "CASH", sourceType: "CUSTOMER_PAYMENT",
+              sourceId: entry.id, idempotencyKey: `customer-payment:${data.clientRef}:cash`,
+              note: data.note ?? "Customer payment received",
+            });
+          }
           await tx.orm.public.AuditLog.create({
             tenantId,
             storeId: data.storeId,
@@ -103,7 +118,7 @@ export const recordCustomerPayment = async (
             entityType: "CustomerLedgerEntry",
             entityId: entry.id,
             idempotencyKey: data.clientRef,
-            metadata: { customerId: data.customerId, amount: data.amount },
+            metadata: { customerId: data.customerId, amount: data.amount, method: data.method },
             ipAddress: null,
           });
           return entry;

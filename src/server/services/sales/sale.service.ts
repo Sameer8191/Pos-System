@@ -15,6 +15,7 @@ import { fromMilli, hasFraction, paiseForQuantity, toMilli } from "../../utils/d
 import { withDbRetry } from "../../utils/db-retry";
 import { recordMovements } from "../inventory/inventory.service";
 import { priceSale } from "../catalog/pricing.service";
+import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
 
 const MAX_PRISMA_INT = 2_147_483_647;
 
@@ -70,6 +71,8 @@ export const createSale = async (
         deletedAt: null,
       }).first();
       if (!store) throw new AppError("Store not found", 404);
+      const shift = await lockOpenShiftByStore(tenantId, store.id, tx);
+      if (!shift) throw new AppError("An open shift is required to process sales", 409);
 
       if (data.customerId) {
         const customer = await tx.orm.public.Customer.where({
@@ -178,6 +181,7 @@ export const createSale = async (
         clientId: data.clientId,
         requestHash,
         storeId: store.id,
+        shiftId: shift.id,
         cashierId,
         customerId: data.customerId ?? null,
         paymentMethod: data.paymentMethod,
@@ -250,6 +254,7 @@ export const createSale = async (
           tenantId,
           storeId: store.id,
           actorId: cashierId,
+          shiftId: shift.id,
           amount: data.amountPaid,
           method: "CASH",
           sourceType: "SALE",

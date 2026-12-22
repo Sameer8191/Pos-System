@@ -8,6 +8,7 @@ type SaleRecordInput = {
   clientId: string;
   requestHash: string;
   storeId: string;
+  shiftId: string;
   cashierId: string;
   customerId: string | null;
   paymentMethod: CreateSaleInput["paymentMethod"];

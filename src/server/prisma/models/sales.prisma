@@ -25,6 +25,8 @@ model Sale {
   cashier   User @relation(fields: [cashierId, tenantId], references: [id, tenantId], onDelete: Restrict)
   customerId String?
   customer   Customer? @relation(fields: [customerId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  shiftId String?
+  shift Shift? @relation(fields: [shiftId, tenantId], references: [id, tenantId], onDelete: Restrict)
 
   items SaleLine[]
   stockEntries StockLedger[]

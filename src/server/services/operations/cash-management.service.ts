@@ -15,6 +15,7 @@ import type {
 import AppError from "../../utils/error";
 import { withDbErrors } from "../../utils/prisma-error";
 import { withDbRetry } from "../../utils/db-retry";
+import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
 
 const assertStore = async (storeId: string, tenantId: string) => {
   if (!(await findActiveStoreByIdForTenant(storeId, tenantId))) {
@@ -70,11 +71,15 @@ export const recordCashMovement = async (
             return existing;
           }
 
+          const shift = await lockOpenShiftByStore(tenantId, data.storeId, tx);
+          if (!shift) throw new AppError("An open shift is required for cash movements", 409);
+
           const transaction = await createCashTransaction(
             {
               tenantId,
               storeId: data.storeId,
               actorId,
+              shiftId: shift.id,
               amount,
               method: data.method,
               sourceType: "MANUAL_CASH_MOVEMENT",

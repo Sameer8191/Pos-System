@@ -20,6 +20,9 @@ model Shift {
   closedById String?
   closedBy User? @relation("ShiftCloser", fields: [closedById, tenantId], references: [id, tenantId], onDelete: Restrict)
 
+  sales Sale[]
+  cashTransactions CashTransaction[]
+
   @@unique([id, tenantId])
   @@index([tenantId, storeId, openedAt])
   @@index([tenantId, openedById, openedAt])

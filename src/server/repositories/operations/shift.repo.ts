@@ -30,6 +30,11 @@ export const findOpenShiftByStore = (
   client: Client = db,
 ) =>
   client.orm.public.Shift.where({ tenantId, storeId, status: "OPEN" }).first();
+export const lockOpenShiftByStore = (
+  tenantId: string,
+  storeId: string,
+  client: Tx,
+) => client.orm.public.Shift.where({ tenantId, storeId, status: "OPEN" }).forNoKeyUpdate().first();
 export const findShifts = (
   tenantId: string,
   filters: ShiftFilters = {},

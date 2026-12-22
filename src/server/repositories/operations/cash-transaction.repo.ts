@@ -9,6 +9,7 @@ export type CreateCashTransactionData = {
   tenantId: string;
   storeId: string;
   actorId: string;
+  shiftId?: string | null;
   amount: number;
   method: Models.public_CashTransaction["method"];
   sourceType: string;
@@ -19,6 +20,7 @@ export type CreateCashTransactionData = {
 
 export type CashTransactionQuery = {
   storeId?: string;
+  shiftId?: string;
   method?: Models.public_CashTransaction["method"];
   from?: Date;
   to?: Date;
@@ -73,6 +75,7 @@ export const findCashTransactions = (
     tenantId,
     ...(filters.storeId && { storeId: filters.storeId }),
     ...(filters.method && { method: filters.method }),
+    ...(filters.shiftId && { shiftId: filters.shiftId }),
   });
   if (filters.from)
     query = query.where((row) => row.createdAt.gte(filters.from!));

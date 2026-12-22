@@ -3,7 +3,7 @@ import { db } from "../../prisma/db";
 import { or } from "@prisma/orm-postgres/orm-client";
 import type { CreateCustomerInput } from "../../validators/sales/customer.schema";
 
-export const findCustomersByTenant = async (tenantId: string, search?: string) => {
+export const findCustomersByTenant = async (tenantId: string, search?: string, page = 1, limit = 10) => {
   let query = db.orm.public.Customer.where({ tenantId, deletedAt: null });
   if (search) {
     const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
@@ -13,8 +13,12 @@ export const findCustomersByTenant = async (tenantId: string, search?: string) =
       customer.phone.ilike(pattern),
     ));
   }
-  return query.orderBy([(customer) => customer.name.asc(), (customer) => customer.id.asc()])
-    .limit(100).all();
+  const [items, count] = await Promise.all([
+    query.orderBy([(customer) => customer.name.asc(), (customer) => customer.id.asc()])
+      .limit(limit).offset((page - 1) * limit).all(),
+    query.aggregate((aggregate) => ({ total: aggregate.count() })),
+  ]);
+  return { items, total: count.total };
 };
 
 export const createCustomerRecord = (

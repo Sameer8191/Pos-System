@@ -79,9 +79,7 @@ export const openShift = async (
 
 const calculateExpectedCash = async (
   tenantId: string,
-  storeId: string,
-  openedAt: Date,
-  closedAt: Date,
+  shiftId: string,
   tx: Tx,
 ) => {
   let page = 1;
@@ -89,7 +87,7 @@ const calculateExpectedCash = async (
   while (true) {
     const transactions = await findCashTransactions(
       tenantId,
-      { storeId, from: openedAt, to: closedAt, page, limit: 100 },
+      { shiftId, page, limit: 100 },
       tx,
     );
     for (const transaction of transactions) {
@@ -108,21 +106,23 @@ export const closeShift = async (
   data: CloseShiftInput,
 ) => {
   const shift = await getShift(id, tenantId);
-  if (shift.status !== "OPEN") throw new AppError("Shift is already closed", 409);
   await assertStore(shift.storeId, tenantId);
 
   return withDbErrors(() =>
     withDbRetry(() =>
       db.transaction(async (tx) => {
-        const closedAt = new Date();
+        const lockedShift = await tx.orm.public.Shift.where({ id, tenantId })
+          .forNoKeyUpdate()
+          .first();
+        if (!lockedShift || lockedShift.status !== "OPEN") {
+          throw new AppError("Shift is already closed", 409);
+        }
         const movementTotal = await calculateExpectedCash(
           tenantId,
-          shift.storeId,
-          shift.openedAt,
-          closedAt,
+          id,
           tx,
         );
-        const expectedCash = shift.openingCash + movementTotal;
+        const expectedCash = lockedShift.openingCash + movementTotal;
         if (!Number.isSafeInteger(expectedCash) || expectedCash < 0) {
           throw new AppError("Expected cash is outside the supported range", 409);
         }
@@ -138,7 +138,7 @@ export const closeShift = async (
         if (!closed) throw new AppError("Shift was already closed", 409);
         await tx.orm.public.AuditLog.create({
           tenantId,
-          storeId: shift.storeId,
+          storeId: lockedShift.storeId,
           userId: actorId,
           deviceId: null,
           action: "shift.closed",

@@ -11,6 +11,8 @@ import { parseJsonBody } from "@/src/server/utils/request";
 const querySchema = z.strictObject({
   storeId: z.cuid2(),
   search: z.string().trim().max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 const createSchema = z.strictObject({
   storeId: z.cuid2(),
@@ -22,8 +24,8 @@ export const GET = async (request: NextRequest) => {
     const query = querySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!query.success) return NextResponse.json({ success: false, message: "Invalid query", errors: query.error.flatten() }, { status: 400 });
     const user = await requireStorePermission(query.data.storeId, "sales:read");
-    const customers = await listCustomers(user.organizationId, query.data.search);
-    return NextResponse.json({ success: true, data: customers }, { status: 200 });
+    const result = await listCustomers(user.organizationId, query.data.search, query.data.page, query.data.limit);
+    return NextResponse.json({ success: true, data: result.items, pagination: { total: result.total, page: query.data.page, limit: query.data.limit, totalPages: Math.ceil(result.total / query.data.limit) } }, { status: 200 });
   } catch (error) {
     return errorHandler(error);
   }

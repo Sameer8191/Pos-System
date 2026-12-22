@@ -7,21 +7,16 @@ const expenseCategoryNameSchema = z
   .min(1, "Expense category name is required")
   .max(100, "Expense category name cannot exceed 100 characters");
 
-const expenseCategoryDescriptionSchema = z
-  .string()
-  .trim()
-  .max(500, "Description cannot exceed 500 characters")
-  .nullable()
-  .optional();
-
 export const createExpenseCategorySchema = z.strictObject({
   name: expenseCategoryNameSchema,
-  description: expenseCategoryDescriptionSchema,
+  isActive: z.boolean().optional(),
 });
 
 export const updateExpenseCategorySchema = z.strictObject({
   name: expenseCategoryNameSchema.optional(),
-  description: expenseCategoryDescriptionSchema,
+  isActive: z.boolean().optional(),
+}).refine((data) => Object.values(data).some((value) => value !== undefined), {
+  message: "At least one field must be provided for update",
 });
 
 export const expenseCategoryIdSchema = z.strictObject({

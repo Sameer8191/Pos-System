@@ -773,6 +773,13 @@
                   "kind": "scalar"
                 }
               },
+              "shiftId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "sourceId": {
                 "nullable": false,
                 "type": {
@@ -818,6 +825,24 @@
                 },
                 "to": {
                   "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "shift": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "shiftId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Shift",
                   "namespace": "public"
                 }
               },
@@ -878,6 +903,9 @@
                 },
                 "note": {
                   "column": "note"
+                },
+                "shiftId": {
+                  "column": "shiftId"
                 },
                 "sourceId": {
                   "column": "sourceId"
@@ -4245,6 +4273,13 @@
                   "kind": "scalar"
                 }
               },
+              "shiftId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "status": {
                 "nullable": false,
                 "type": {
@@ -4367,6 +4402,24 @@
                   "namespace": "public"
                 }
               },
+              "shift": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "shiftId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Shift",
+                  "namespace": "public"
+                }
+              },
               "stockEntries": {
                 "cardinality": "1:N",
                 "on": {
@@ -4453,6 +4506,9 @@
                 },
                 "requestHash": {
                   "column": "requestHash"
+                },
+                "shiftId": {
+                  "column": "shiftId"
                 },
                 "status": {
                   "column": "status"
@@ -4958,6 +5014,23 @@
               }
             },
             "relations": {
+              "cashTransactions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "shiftId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "CashTransaction",
+                  "namespace": "public"
+                }
+              },
               "closedBy": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -4991,6 +5064,23 @@
                 },
                 "to": {
                   "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "sales": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "shiftId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Sale",
                   "namespace": "public"
                 }
               },
@@ -8627,6 +8717,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "shiftId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "sourceId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -8712,6 +8807,28 @@
                     "namespaceId": "public",
                     "tableName": "User"
                   }
+                },
+                {
+                  "index": {
+                    "name": "CashTransaction_shiftId_tenantId_idx_8c79f343"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "shiftId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CashTransaction"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Shift"
+                  }
                 }
               ],
               "indexes": [
@@ -8722,6 +8839,15 @@
                   ],
                   "name": "CashTransaction_actorId_tenantId_idx_f1980a09",
                   "prefix": "CashTransaction_actorId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "shiftId",
+                    "tenantId"
+                  ],
+                  "name": "CashTransaction_shiftId_tenantId_idx_8c79f343",
+                  "prefix": "CashTransaction_shiftId_tenantId_idx",
                   "unique": false
                 },
                 {
@@ -12008,6 +12134,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "shiftId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "status": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -12135,6 +12266,28 @@
                     "namespaceId": "public",
                     "tableName": "Customer"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Sale_shiftId_tenantId_idx_8c79f343"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "shiftId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Sale"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Shift"
+                  }
                 }
               ],
               "indexes": [
@@ -12154,6 +12307,15 @@
                   ],
                   "name": "Sale_customerId_tenantId_idx_942b384b",
                   "prefix": "Sale_customerId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "shiftId",
+                    "tenantId"
+                  ],
+                  "name": "Sale_shiftId_tenantId_idx_8c79f343",
+                  "prefix": "Sale_shiftId_tenantId_idx",
                   "unique": false
                 },
                 {
@@ -15236,7 +15398,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1223aa0482778b50ee2fabd230e53785ff0902c7a4a78a6a93b34540764b2e21"
+    "storageHash": "ed9bcfaa943c00a4e4b66e44ce06d6595e27cfd829e7b1485c68c60291b2cabc"
   },
   "execution": {
     "executionHash": "b7605322852fd122372a8dc25889197e89a584a8193c9aa9cea364d6dcf5e0ec",

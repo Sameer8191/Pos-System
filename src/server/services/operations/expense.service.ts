@@ -7,7 +7,7 @@ import {
   findExpensesByStoreId,
   updateExpense as updateExpenseRecord,
 } from "../../repositories/operations/expense.repo";
-import { findExpenseCategoryByName } from "../../repositories/operations/expense-category.repo";
+import { createExpenseCategory as createExpenseCategoryRecord, findExpenseCategoriesByTenantId, findExpenseCategoryById, findExpenseCategoryByName, updateExpenseCategory as updateExpenseCategoryRecord } from "../../repositories/operations/expense-category.repo";
 import { findActiveStoreByIdForTenant } from "../../repositories/core/store.repo";
 import type {
   CreateExpenseInput,
@@ -18,11 +18,30 @@ import AppError from "../../utils/error";
 import { db } from "../../prisma/db";
 import { createCashTransaction } from "../../repositories/operations/cash-transaction.repo";
 import { withDbRetry } from "../../utils/db-retry";
+import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
+import type { CreateExpenseCategoryInput, UpdateExpenseCategoryInput } from "../../validators/operations/expense-category.schema";
 
 const assertStore = async (storeId: string, tenantId: string) => {
   const store = await findActiveStoreByIdForTenant(storeId, tenantId);
   if (!store) throw new AppError("Store not found", 404);
 };
+
+const expenseAuditSnapshot = (expense: {
+  id: string; category: string; categoryId: string | null; description: string;
+  amount: number; method: string; reference: string | null; spentAt: Date;
+  notes: string | null; deletedAt: Date | null;
+}) => ({
+  id: expense.id,
+  category: expense.category,
+  categoryId: expense.categoryId,
+  description: expense.description,
+  amount: expense.amount,
+  method: expense.method,
+  reference: expense.reference,
+  spentAt: expense.spentAt.toISOString(),
+  notes: expense.notes,
+  deletedAt: expense.deletedAt?.toISOString() ?? null,
+});
 
 // Attach a managed category when the entered label matches one in this tenant.
 const resolveCategory = async (category: string, tenantId: string) => {
@@ -32,6 +51,26 @@ const resolveCategory = async (category: string, tenantId: string) => {
   }
 
   return managedCategory?.id ?? null;
+};
+
+export const listExpenseCategories = async (tenantId: string) =>
+  (await findExpenseCategoriesByTenantId(tenantId))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+export const createExpenseCategory = async (data: CreateExpenseCategoryInput, tenantId: string) => {
+  if (await findExpenseCategoryByName(data.name, tenantId)) {
+    throw new AppError("Expense category already exists", 409);
+  }
+  return createExpenseCategoryRecord(data, tenantId);
+};
+
+export const updateExpenseCategory = async (id: string, data: UpdateExpenseCategoryInput, tenantId: string) => {
+  const category = await findExpenseCategoryById(id, tenantId);
+  if (!category) throw new AppError("Expense category not found", 404);
+  if (data.name && data.name !== category.name && await findExpenseCategoryByName(data.name, tenantId)) {
+    throw new AppError("Expense category already exists", 409);
+  }
+  return updateExpenseCategoryRecord(id, tenantId, data);
 };
 
 export const getExpense = async (
@@ -84,6 +123,12 @@ export const createExpense = async (
   const categoryId = await resolveCategory(data.category, tenantId);
 
   return withDbRetry(() => db.transaction(async (tx) => {
+    const shift = (data.method ?? "CASH") === "CASH"
+      ? await lockOpenShiftByStore(tenantId, storeId, tx)
+      : null;
+    if ((data.method ?? "CASH") === "CASH" && !shift) {
+      throw new AppError("An open shift is required for cash expenses", 409);
+    }
     const expense = await createExpenseRecord({
       tenantId,
       storeId,
@@ -94,7 +139,7 @@ export const createExpense = async (
     }, tx);
     if ((data.method ?? "CASH") === "CASH") {
       await createCashTransaction({
-        tenantId, storeId, actorId, amount: -data.amount, method: "CASH",
+        tenantId, storeId, actorId, shiftId: shift!.id, amount: -data.amount, method: "CASH",
         sourceType: "EXPENSE", sourceId: expense.id,
         idempotencyKey: `expense:${expense.id}:cash`, note: data.description,
       }, tx);
@@ -123,19 +168,35 @@ export const updateExpense = async (
   return withDbRetry(() => db.transaction(async (tx) => {
     const existing = await findExpenseByStoreId(id, tenantId, storeId, tx);
     if (!existing) throw new AppError("Expense not found", 404);
+    const oldCash = existing.method === "CASH" ? existing.amount : 0;
+    const nextMethod = fields.method ?? existing.method;
+    const nextAmount = fields.amount ?? existing.amount;
+    const newCash = nextMethod === "CASH" ? nextAmount : 0;
+    const needsCashReconciliation = oldCash !== newCash;
+    const shift = needsCashReconciliation
+      ? await lockOpenShiftByStore(tenantId, storeId, tx)
+      : null;
+    if (needsCashReconciliation && !shift) {
+      throw new AppError("An open shift is required to reconcile cash expenses", 409);
+    }
     const updated = await updateExpenseRecord(id, tenantId, storeId, updateData, tx);
     if (!updated) throw new AppError("Expense not found", 404);
-    const oldCash = existing.method === "CASH" ? existing.amount : 0;
-    const newCash = updated.method === "CASH" ? updated.amount : 0;
-    const delta = oldCash - newCash;
+    const updatedCash = updated.method === "CASH" ? updated.amount : 0;
+    const delta = oldCash - updatedCash;
     if (delta !== 0) {
       await createCashTransaction({
-        tenantId, storeId, actorId, amount: delta,
+        tenantId, storeId, actorId, shiftId: shift!.id, amount: delta,
         method: "CASH", sourceType: "EXPENSE", sourceId: id,
         idempotencyKey: `expense:${id}:edit:${crypto.randomUUID()}`,
         note: "Expense cash reconciliation",
       }, tx);
     }
+    await tx.orm.public.AuditLog.create({
+      tenantId, storeId, userId: actorId, deviceId: null,
+      action: "expense.updated", entityType: "Expense", entityId: id,
+      metadata: { before: expenseAuditSnapshot(existing), after: expenseAuditSnapshot(updated) },
+      ipAddress: null,
+    });
     return updated;
   }));
 };
@@ -150,16 +211,29 @@ export const deleteExpense = async (
   return withDbRetry(() => db.transaction(async (tx) => {
     const existing = await findExpenseByStoreId(id, tenantId, storeId, tx);
     if (!existing) throw new AppError("Expense not found", 404);
+    const shift = existing.method === "CASH"
+      ? await lockOpenShiftByStore(tenantId, storeId, tx)
+      : null;
+    if (existing.method === "CASH" && !shift) {
+      throw new AppError("An open shift is required to reconcile cash expenses", 409);
+    }
     const deleted = await deleteExpenseRecord(id, tenantId, storeId, tx);
     if (!deleted) throw new AppError("Expense not found", 404);
     if (existing.method === "CASH") {
       await createCashTransaction({
         tenantId, storeId, actorId,
+        shiftId: shift!.id,
         amount: existing.amount, method: "CASH", sourceType: "EXPENSE",
         sourceId: id, idempotencyKey: `expense:${id}:delete:${crypto.randomUUID()}`,
         note: "Reverse deleted cash expense",
       }, tx);
     }
+    await tx.orm.public.AuditLog.create({
+      tenantId, storeId, userId: actorId, deviceId: null,
+      action: "expense.deleted", entityType: "Expense", entityId: id,
+      metadata: { before: expenseAuditSnapshot(existing), after: null },
+      ipAddress: null,
+    });
     return deleted;
   }));
 };

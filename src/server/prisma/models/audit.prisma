@@ -77,6 +77,8 @@ model CashTransaction {
   store    Store  @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
   actorId  String
   actor    User   @relation(fields: [actorId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  shiftId String?
+  shift Shift? @relation(fields: [shiftId, tenantId], references: [id, tenantId], onDelete: Restrict)
 
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, storeId, createdAt])

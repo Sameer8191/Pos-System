@@ -12,6 +12,7 @@ import {
 import type { CreatePaymentInput } from "../../validators/sales/payment.schema";
 import AppError from "../../utils/error";
 import { withDbRetry } from "../../utils/db-retry";
+import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
 
 const PAYABLE_SALE_STATUSES = new Set(["COMPLETED"]);
 
@@ -61,6 +62,9 @@ export const createPayment = async (
           return existing;
         }
 
+        const shift = await lockOpenShiftByStore(tenantId, storeId, tx);
+        if (!shift) throw new AppError("An open shift is required to process payments", 409);
+
         const sale = await findSaleForPayment(data.saleId, tenantId, storeId, tx);
         if (!sale) throw new AppError("Sale not found", 404);
 
@@ -106,6 +110,7 @@ export const createPayment = async (
             tenantId,
             storeId,
             actorId,
+            shiftId: shift.id,
             amount: data.amount,
             method: "CASH",
             sourceType: "PAYMENT",

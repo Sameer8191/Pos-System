@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { positivePaiseSchema } from "../common/money.schema";
+import { collectedPaymentMethodSchema } from "./payment.schema";
 
 const clientRefSchema = z
   .string()
@@ -15,6 +16,7 @@ export const recordCustomerPaymentSchema = z.strictObject({
   storeId: z.cuid2("Invalid store ID"),
   customerId: z.cuid2("Invalid customer ID"),
   amount: positivePaiseSchema,
+  method: collectedPaymentMethodSchema,
   note: z
     .string()
     .trim()
