@@ -213,3 +213,19 @@ export const getEffectiveStoreSettingService = async <T = unknown>(
     source: "DEFAULT" as const,
   };
 };
+
+export const getEffectiveStoreSettingsService = async (tenantId: string, storeId: string) => {
+  const [tenantSettings, storeSettings] = await Promise.all([
+    findTenantSettings(tenantId),
+    findStoreSettings(tenantId, storeId),
+  ]);
+  const effective = new Map<string, { key: string; value: unknown; source: "TENANT" | "STORE" }>(tenantSettings.map((setting) => [setting.key, {
+    key: setting.key,
+    value: setting.value,
+    source: "TENANT" as const,
+  }]));
+  for (const setting of storeSettings) {
+    effective.set(setting.key, { key: setting.key, value: setting.value, source: "STORE" as const });
+  }
+  return [...effective.values()].sort((a, b) => a.key.localeCompare(b.key));
+};

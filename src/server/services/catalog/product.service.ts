@@ -46,6 +46,9 @@ import type { ImportRowError } from "../../utils/import-error";
 import { mapPrismaError, withDbErrors } from "../../utils/prisma-error";
 import { logger } from "../../utils/logger";
 import { withDbRetry } from "../../utils/db-retry";
+import { findStoreProducts, findUnavailableStoreProductIds, saveStoreProduct } from "../../repositories/catalog/store-product.repo";
+import type { StoreProductOverrideInput } from "../../validators/catalog/store-product.schema";
+import { findActiveStoreByIdForTenant } from "../../repositories/core/store.repo";
 
 /* -------------------------------------------------------------------------- */
 /*  Types and constants                                                       */
@@ -55,6 +58,7 @@ export type ProductListQuery = {
   page?: number;
   limit?: number;
   search?: string;
+  storeId?: string;
 };
 
 const IMPORT_CHUNK_SIZE = 500;
@@ -118,6 +122,9 @@ export const getProductsByTenantId = async (
   const page = Math.max(1, Math.floor(query.page ?? 1));
   const limit = Math.min(100, Math.max(1, Math.floor(query.limit ?? 20)));
   const search = query.search?.trim() || undefined;
+  if (query.storeId && !(await findActiveStoreByIdForTenant(query.storeId, tenantId))) {
+    throw new AppError("Store not found", 404);
+  }
 
   const { items, total } = await findProductsByTenantId(tenantId, {
     skip: (page - 1) * limit,
@@ -125,13 +132,36 @@ export const getProductsByTenantId = async (
     search,
   });
 
-  return { items, total, page, limit };
+  const overrides = query.storeId
+    ? await findStoreProducts(tenantId, query.storeId, items.map((product) => product.id))
+    : [];
+  const overrideMap = new Map(overrides.map((row) => [row.productId, row]));
+  const visible = query.storeId
+    ? items.filter((product) => overrideMap.get(product.id)?.isAvailable !== false)
+    : items;
+  const unavailableIds = query.storeId
+    ? await findUnavailableStoreProductIds(tenantId, query.storeId)
+    : [];
+  return {
+    items: visible.map((product) => ({
+      ...product,
+      sellingPrice: overrideMap.get(product.id)?.sellingPriceOverride ?? product.sellingPrice,
+      storeProduct: overrideMap.get(product.id) ?? null,
+    })),
+    total: query.storeId ? Math.max(0, total - unavailableIds.length) : total,
+    page,
+    limit,
+  };
 };
 
-export const getProduct = async (id: string, tenantId: string) => {
+export const getProduct = async (id: string, tenantId: string, storeId?: string) => {
   const product = await findProductById(id, tenantId);
   if (!product) throw new AppError("Product not found", 404);
-  return product;
+  if (!storeId) return product;
+  if (!(await findActiveStoreByIdForTenant(storeId, tenantId))) throw new AppError("Store not found", 404);
+  const [override] = await findStoreProducts(tenantId, storeId, [id]);
+  if (override?.isAvailable === false) throw new AppError("Product is unavailable at this store", 404);
+  return { ...product, sellingPrice: override?.sellingPriceOverride ?? product.sellingPrice, storeProduct: override ?? null };
 };
 
 export const getProductBySku = async (sku: string, tenantId: string) => {
@@ -140,10 +170,26 @@ export const getProductBySku = async (sku: string, tenantId: string) => {
   return product;
 };
 
-export const getProductByBarcode = async (code: string, tenantId: string) => {
+export const getProductByBarcode = async (code: string, tenantId: string, storeId?: string) => {
   const barcode = await findBarcodeByCode(code, tenantId);
   if (!barcode) throw new AppError("Product not found", 404);
-  return getProduct(barcode.productId, tenantId);
+  return getProduct(barcode.productId, tenantId, storeId);
+};
+
+export const updateStoreProductOverride = async (
+  storeId: string,
+  productId: string,
+  tenantId: string,
+  data: StoreProductOverrideInput,
+) => {
+  if (!(await findActiveStoreByIdForTenant(storeId, tenantId))) throw new AppError("Store not found", 404);
+  const product = await findProductById(productId, tenantId);
+  if (!product) throw new AppError("Product not found", 404);
+  const price = data.sellingPriceOverride;
+  if (price !== undefined && price !== null && price > product.mrp) {
+    throw new AppError("Store selling price cannot exceed product MRP", 400);
+  }
+  return withDbRetry(() => db.transaction((tx) => saveStoreProduct(tenantId, storeId, productId, data, tx)));
 };
 
 export const getProductBarcodes = async (

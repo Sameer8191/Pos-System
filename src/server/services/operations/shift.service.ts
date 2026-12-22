@@ -50,6 +50,13 @@ export const openShift = async (
   return withDbErrors(() =>
     withDbRetry(() =>
       db.transaction(async (tx) => {
+        const store = await tx.orm.public.Store.where({
+          id: data.storeId,
+          tenantId,
+          isActive: true,
+          deletedAt: null,
+        }).forNoKeyUpdate().first();
+        if (!store) throw new AppError("Store not found", 404);
         const open = await findOpenShiftByStore(tenantId, data.storeId, tx);
         if (open) throw new AppError("A shift is already open for this store", 409);
 

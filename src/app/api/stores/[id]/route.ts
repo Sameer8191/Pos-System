@@ -6,6 +6,7 @@ import { errorHandler } from "@/src/server/middleware/error-handler";
 import {
   deactivateStore,
   getStoreById,
+  reactivateStore,
   updateStore,
 } from "@/src/server/services/core/store.service";
 import { updateStoreSchema } from "@/src/server/validators/core/store.schema";
@@ -60,6 +61,20 @@ export const DELETE = async (request: NextRequest, { params }: RouteContext) => 
       { success: true, message: "Store deactivated successfully", data: result },
       { status: 200 },
     );
+  } catch (error) {
+    return errorHandler(error);
+  }
+};
+
+export const POST = async (request: NextRequest, { params }: RouteContext) => {
+  try {
+    assertSafeOrigin(request);
+    const user = await requirePermission("settings:manage");
+    const { id } = await params;
+    const parsedId = parseCuid2Param(id, "store ID");
+    if (!parsedId.ok) return parsedId.response;
+    const store = await reactivateStore(parsedId.data, user.organizationId);
+    return NextResponse.json({ success: true, message: "Store reactivated successfully", data: store });
   } catch (error) {
     return errorHandler(error);
   }

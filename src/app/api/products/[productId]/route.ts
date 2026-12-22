@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requirePermission } from "@/src/server/auth/guard";
+import { requirePermission, requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import {
@@ -14,12 +14,15 @@ type Context = { params: Promise<{ productId: string }> };
 
 export const GET = async (_request: NextRequest, { params }: Context) => {
   try {
-    const user = await requirePermission("products:manage");
+    const storeId = _request.nextUrl.searchParams.get("storeId") ?? undefined;
+    const user = storeId
+      ? await requireStorePermission(storeId, "products:read")
+      : await requirePermission("products:read");
     const { productId } = await params;
     const parsedId = parseCuid2Param(productId, "product ID");
     if (!parsedId.ok) return parsedId.response;
 
-    const product = await getProduct(parsedId.data, user.organizationId);
+    const product = await getProduct(parsedId.data, user.organizationId, storeId);
 
     return NextResponse.json({ success: true, data: product }, { status: 200 });
   } catch (error) {

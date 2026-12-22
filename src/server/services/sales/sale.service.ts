@@ -88,6 +88,11 @@ export const createSale = async (
         .where({ tenantId, isActive: true, deletedAt: null })
         .where((product) => product.id.in(productIds)).all();
       const productMap = new Map(products.map((product) => [product.id, product]));
+      const storeProducts = productIds.length
+        ? await tx.orm.public.StoreProduct.where({ tenantId, storeId: store.id })
+          .where((row) => row.productId.in(productIds)).all()
+        : [];
+      const storeProductMap = new Map(storeProducts.map((row) => [row.productId, row]));
       const taxRateIds = [...new Set(products.map((product) => product.taxRateId))];
       const unitIds = [...new Set(products.map((product) => product.unitId))];
       const [taxRates, units] = await Promise.all([
@@ -106,6 +111,11 @@ export const createSale = async (
       const productLines = data.items.map((item) => {
           const product = productMap.get(item.productId);
           if (!product) throw new AppError("One or more products are unavailable", 409);
+          const storeProduct = storeProductMap.get(product.id);
+          if (storeProduct?.isAvailable === false) {
+            throw new AppError(`${product.name} is unavailable at this store`, 409);
+          }
+          const sellingPrice = storeProduct?.sellingPriceOverride ?? product.sellingPrice;
           const taxRate = taxRateMap.get(product.taxRateId);
           if (!taxRate) throw new AppError(`Tax rate unavailable for ${product.name}`, 409);
           const unit = unitMap.get(product.unitId);
@@ -117,7 +127,7 @@ export const createSale = async (
             );
           }
           const grossPaise = paiseForQuantity(
-            product.sellingPrice,
+            sellingPrice,
             item.quantity,
           );
           if (grossPaise > BigInt(Number.MAX_SAFE_INTEGER)) {
@@ -126,7 +136,7 @@ export const createSale = async (
           if (grossPaise < 1n) {
             throw new AppError("Sale line total must be at least one paise", 400);
           }
-          return { ...item, product, taxRateBps: taxRate.rateBps };
+          return { ...item, product, sellingPrice, taxRateBps: taxRate.rateBps };
         });
 
       let priced;
@@ -137,7 +147,7 @@ export const createSale = async (
             productName: line.product.name,
             sku: line.product.sku,
             quantity: line.quantity,
-            unitPrice: line.product.sellingPrice,
+            unitPrice: line.sellingPrice,
             taxRateBps: line.taxRateBps,
             taxInclusive: line.product.taxInclusive,
           })),

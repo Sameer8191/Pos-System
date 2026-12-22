@@ -4,7 +4,7 @@ import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import {
   deleteStoreSettingService,
-  getStoreSettingService,
+  getEffectiveStoreSettingService,
   updateStoreSettingService,
 } from "@/src/server/services/core/setting.service";
 import { updateStoreSettingSchema } from "@/src/server/validators/core/settings.schema";
@@ -23,8 +23,8 @@ export async function GET(_request: NextRequest, { params }: Context) {
     const values = await getParams(params);
     if ("response" in values) return values.response;
     const user = await requireStorePermission(values.storeId, "settings:manage");
-    const data = await getStoreSettingService(user.organizationId, values.storeId, values.key);
-    return NextResponse.json({ success: true, data });
+    const data = await getEffectiveStoreSettingService(user.organizationId, values.storeId, values.key);
+    return NextResponse.json({ success: true, data: { key: values.key, ...data } });
   } catch (error) { return errorHandler(error); }
 }
 

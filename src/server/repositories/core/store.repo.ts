@@ -56,3 +56,9 @@ export const softDeleteStore = async (id: string, tenantId: string) => {
     deletedAt: new Date(),
   });
 };
+
+export const reactivateStore = (id: string, tenantId: string) =>
+  db.orm.public.Store.whereUnique({ id, tenantId }).update({
+    isActive: true,
+    deletedAt: null,
+  });

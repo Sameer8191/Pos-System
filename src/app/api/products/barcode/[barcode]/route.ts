@@ -13,7 +13,7 @@ export const GET = async (_request: NextRequest, { params }: Context) => {
     const user = await requireStorePermission(storeId, "products:read");
     const { barcode } = await params;
 
-    const product = await getProductByBarcode(barcode, user.organizationId);
+    const product = await getProductByBarcode(barcode, user.organizationId, storeId);
 
     return NextResponse.json({ success: true, data: product }, { status: 200 });
   } catch (error) {

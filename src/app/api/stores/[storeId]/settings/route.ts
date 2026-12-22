@@ -4,7 +4,7 @@ import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import {
   createStoreSettingService,
-  getStoreSettingsService,
+  getEffectiveStoreSettingsService,
 } from "@/src/server/services/core/setting.service";
 import { createStoreSettingSchema } from "@/src/server/validators/core/settings.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
@@ -17,7 +17,7 @@ export async function GET(_request: NextRequest, { params }: Context) {
     const valid = parseCuid2Param(storeId, "store ID");
     if (!valid.ok) return valid.response;
     const user = await requireStorePermission(valid.data, "settings:manage");
-    const data = await getStoreSettingsService(user.organizationId, valid.data);
+    const data = await getEffectiveStoreSettingsService(user.organizationId, valid.data);
     return NextResponse.json({ success: true, data });
   } catch (error) { return errorHandler(error); }
 }

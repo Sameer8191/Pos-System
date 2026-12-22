@@ -56,6 +56,7 @@ export const productBarcodeSchema = z.strictObject({
 export const addBarcodeSchema = z.strictObject(productBarcodeSchema.shape);
 
 export const productListQuerySchema = z.strictObject({
+  storeId: z.cuid2("Invalid store ID").optional(),
   page: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().positive().max(100).optional(),
   search: z.string().trim().max(100).optional(),

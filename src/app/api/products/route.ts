@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requirePermission } from "@/src/server/auth/guard";
+import { requirePermission, requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import {
@@ -14,8 +14,6 @@ import { parseJsonBody } from "@/src/server/utils/request";
 
 export const GET = async (request: NextRequest) => {
   try {
-    const user = await requirePermission("products:manage");
-
     const query = productListQuerySchema.safeParse(
       Object.fromEntries(request.nextUrl.searchParams),
     );
@@ -26,6 +24,10 @@ export const GET = async (request: NextRequest) => {
         { status: 400 },
       );
     }
+
+    const user = query.data.storeId
+      ? await requireStorePermission(query.data.storeId, "products:read")
+      : await requirePermission("products:read");
 
     const data = await getProductsByTenantId(user.organizationId, query.data);
 

@@ -8,12 +8,14 @@ import {
   findStoreByCode,
   findStoresByTenantId,
   updateStore as updateStoreRecord,
-  softDeleteStore as softDeleteStoreRecord,
+  reactivateStore as reactivateStoreRecord,
 } from "../../repositories/core/store.repo";
 
 import { getTenantById } from "../core/tenant.service";
 
 import type { StoreInput, UpdateStoreInput } from "../../validators/core/store.schema";
+import { db } from "../../prisma/db";
+import { findOpenShiftByStore } from "../../repositories/operations/shift.repo";
 
 export const createStore = async (data: StoreInput, tenantId: string) => {
   await getTenantById(tenantId);
@@ -59,7 +61,21 @@ export const updateStore = async (
 
 export const deactivateStore = async (storeId: string, tenantId: string) => {
   await getTenantById(tenantId);
-  await getStoreById(storeId, tenantId);
+  return db.transaction(async (tx) => {
+    const store = await tx.orm.public.Store.where({ id: storeId, tenantId, isActive: true, deletedAt: null })
+      .forNoKeyUpdate().first();
+    if (!store) throw new AppError("Store doesn't exist or is inactive", 404);
+    if (await findOpenShiftByStore(tenantId, storeId, tx)) {
+      throw new AppError("Close the open shift before deactivating this store", 409);
+    }
+    return tx.orm.public.Store.whereUnique({ id: storeId, tenantId }).update({ isActive: false, deletedAt: new Date() });
+  });
+};
 
-  return softDeleteStoreRecord(storeId, tenantId);
+export const reactivateStore = async (storeId: string, tenantId: string) => {
+  await getTenantById(tenantId);
+  const store = await findStoreByIdForTenant(storeId, tenantId);
+  if (!store) throw new AppError("Store not found", 404);
+  if (store.isActive && !store.deletedAt) return store;
+  return reactivateStoreRecord(storeId, tenantId);
 };
