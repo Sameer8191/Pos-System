@@ -35,7 +35,6 @@ export const createPurchaseSchema = z.strictObject({
       "A product can only appear once per purchase",
     ),
   discount: paiseSchema.optional(),
-  amountPaid: paiseSchema.optional(),
 });
 
 export const updatePurchaseSchema = z
@@ -54,7 +53,6 @@ export const updatePurchaseSchema = z
       )
       .optional(),
     discount: paiseSchema.optional(),
-    amountPaid: paiseSchema.optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: "At least one field must be provided for update",
@@ -62,6 +60,28 @@ export const updatePurchaseSchema = z
 
 export const purchaseIdSchema = z.strictObject({
   id: z.cuid2("Invalid purchase ID"),
+});
+
+const purchaseWorkflowLine = z.strictObject({
+  purchaseLineId: z.cuid2("Invalid purchase line ID"),
+  quantity: positiveQuantitySchema,
+});
+const purchaseWorkflowItems = z.array(purchaseWorkflowLine).min(1).max(200)
+  .refine((items) => new Set(items.map((item) => item.purchaseLineId)).size === items.length,
+    "A purchase line can only appear once");
+
+export const receivePurchaseSchema = z.strictObject({
+  storeId: z.cuid2(),
+  reference: optionalLabel(100, "Reference"),
+  notes: optionalLabel(1000, "Notes"),
+  items: purchaseWorkflowItems,
+});
+
+export const returnPurchaseSchema = z.strictObject({
+  storeId: z.cuid2(),
+  reference: optionalLabel(100, "Reference"),
+  reason: z.string().trim().min(3).max(500),
+  items: purchaseWorkflowItems,
 });
 
 export const purchaseQuerySchema = z
@@ -85,4 +105,6 @@ export type PurchaseItemInput = z.infer<typeof purchaseItemSchema>;
 export type CreatePurchaseInput = z.infer<typeof createPurchaseSchema>;
 export type UpdatePurchaseInput = z.infer<typeof updatePurchaseSchema>;
 export type PurchaseIdInput = z.infer<typeof purchaseIdSchema>;
+export type ReceivePurchaseInput = z.infer<typeof receivePurchaseSchema>;
+export type ReturnPurchaseInput = z.infer<typeof returnPurchaseSchema>;
 export type PurchaseQueryInput = z.infer<typeof purchaseQuerySchema>;

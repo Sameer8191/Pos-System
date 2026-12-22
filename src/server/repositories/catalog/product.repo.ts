@@ -138,3 +138,26 @@ export const findTrackedProducts = async (tenantId: string) => {
     .orderBy([(p) => p.name.asc(), (p) => p.id.asc()])
     .all();
 };
+
+export const findTrackedProductsPage = async (
+  tenantId: string,
+  { skip, take, search, ids }: ProductListOptions & { ids?: string[] },
+) => {
+  let query = db.orm.public.Product.where({
+    tenantId, isActive: true, deletedAt: null, trackStock: true,
+  });
+  if (ids) query = query.where((product) => product.id.in(ids));
+  if (search) {
+    const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+    query = query.where((product) => or(
+      product.name.like(pattern),
+      product.sku.like(pattern),
+    ));
+  }
+  const [items, count] = await Promise.all([
+    query.orderBy([(product) => product.name.asc(), (product) => product.id.asc()])
+      .limit(take).offset(skip).all(),
+    query.aggregate((aggregate) => ({ total: aggregate.count() })),
+  ]);
+  return { items, total: count.total };
+};

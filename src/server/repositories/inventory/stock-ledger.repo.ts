@@ -16,6 +16,8 @@ export const createLedgerEntry = async (
     occurredAt?: Date;
     actorId: string;
     saleId?: string;
+    goodsReceiptLineId?: string;
+    purchaseReturnLineId?: string;
   },
   tenantId: string,
   tx: Tx,

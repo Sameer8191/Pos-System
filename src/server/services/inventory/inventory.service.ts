@@ -5,7 +5,7 @@ import type { Tx } from "../../prisma/db";
 
 import {
   findProductsByIds,
-  findTrackedProducts,
+  findTrackedProductsPage,
 } from "../../repositories/catalog/product.repo";
 import { findUnitsByIds } from "../../repositories/catalog/unit.repo";
 
@@ -13,7 +13,6 @@ import {
   applyBalanceDelta,
   findBalance,
   findBalanceForUpdate,
-  findBalancesByStore,
   setOnHand,
   setReorderLevel,
 } from "../../repositories/inventory/inventory-balance.repo";
@@ -58,6 +57,8 @@ export type MovementInput = {
   clientRef?: string;
   occurredAt?: Date;
   saleId?: string;
+  goodsReceiptLineId?: string;
+  purchaseReturnLineId?: string;
   allowNegative?: boolean; // only synced offline sales may set this
   label?: string; // product name, used in error messages
 };
@@ -174,6 +175,8 @@ export const recordMovements = async (
           clientRef: entry.clientRef,
           occurredAt: entry.occurredAt,
           saleId: entry.saleId,
+          goodsReceiptLineId: entry.goodsReceiptLineId,
+          purchaseReturnLineId: entry.purchaseReturnLineId,
           actorId,
         },
         tenantId,
@@ -356,7 +359,7 @@ export const countStock = async (
 
   return withDbErrors(() =>
     withDbRetry(() => db.transaction(async (tx) => {
-      const balance = await findBalance(
+      const balance = await findBalanceForUpdate(
         data.storeId,
         data.productId,
         tenantId,
@@ -365,16 +368,13 @@ export const countStock = async (
       const current = balance ? toMilli(balance.onHand) : 0n;
       const difference = toMilli(data.countedQuantity) - current;
 
-      // Count matches the system: nothing to write.
-      if (difference === 0n) {
-        return { entries: [], duplicate: false, unchanged: true };
-      }
-
       const entries = await recordMovements(
         [
           {
             storeId: data.storeId,
             productId: data.productId,
+            // Keep a zero-delta ledger row so successful unchanged counts are
+            // idempotent and a retry can never become a later adjustment.
             quantityDelta: fromMilli(difference),
             reason: "STOCK_COUNT_ADJUSTMENT",
             note: data.note,
@@ -387,7 +387,7 @@ export const countStock = async (
         tx,
       );
 
-      return { entries, duplicate: false, unchanged: false };
+      return { entries, duplicate: false, unchanged: difference === 0n };
     })),
   );
 };
@@ -427,7 +427,7 @@ export const updateReorderLevel = async (
 /* -------------------------------------------------------------------------- */
 
 // Every stock-tracked product in the store, including those with no balance row
-// (zero stock). Filtering and paging happen in memory for now.
+// (zero stock). Search, ordering and paging happen in PostgreSQL.
 export const getBalances = async (
   query: InventoryBalanceQuery,
   tenantId: string,
@@ -437,22 +437,25 @@ export const getBalances = async (
   const page = Math.max(1, query.page ?? 1);
   const limit = Math.min(100, Math.max(1, query.limit ?? 20));
 
-  const [products, balances] = await Promise.all([
-    findTrackedProducts(tenantId),
-    findBalancesByStore(query.storeId, tenantId),
-  ]);
+  const search = query.search?.trim();
+  const lowIds = query.lowStockOnly
+    ? (await db.orm.public.InventoryBalance
+      .where({ tenantId, storeId: query.storeId })
+      .where((balance) => balance.reorderLevel.isNotNull())
+      .where((balance) => balance.onHand.lte(balance.reorderLevel))
+      .select("productId").all()).map((balance) => balance.productId)
+    : undefined;
+  const productsPage = await findTrackedProductsPage(tenantId, {
+    skip: (page - 1) * limit, take: limit, search,
+    ...(lowIds !== undefined && { ids: lowIds }),
+  });
+  const balances = productsPage.items.length
+    ? await db.orm.public.InventoryBalance.where({ tenantId, storeId: query.storeId })
+      .where((balance) => balance.productId.in(productsPage.items.map((product) => product.id))).all()
+    : [];
 
   const balanceMap = new Map(balances.map((b) => [b.productId, b]));
-  const search = query.search?.toLowerCase();
-
-  const rows = products
-    .filter(
-      (p) =>
-        !search ||
-        p.name.toLowerCase().includes(search) ||
-        p.sku.toLowerCase().includes(search),
-    )
-    .map((p) => {
+  const rows = productsPage.items.map((p) => {
       const balance = balanceMap.get(p.id);
       const onHand = balance?.onHand ?? "0.000";
       const reorderLevel = balance?.reorderLevel ?? null;
@@ -467,13 +470,11 @@ export const getBalances = async (
         reorderLevel,
         isLow,
       };
-    })
-    .filter((row) => !query.lowStockOnly || row.isLow)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    });
 
   return {
-    items: rows.slice((page - 1) * limit, page * limit),
-    total: rows.length,
+    items: rows,
+    total: productsPage.total,
     page,
     limit,
   };

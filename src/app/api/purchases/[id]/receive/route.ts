@@ -1,0 +1,25 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { requireStorePermission } from "@/src/server/auth/guard";
+import { assertSafeOrigin } from "@/src/server/middleware/csrf";
+import { errorHandler } from "@/src/server/middleware/error-handler";
+import { rateLimiting } from "@/src/server/middleware/rate-limit";
+import { receivePurchase } from "@/src/server/services/inventory/purchase.service";
+import { receivePurchaseSchema } from "@/src/server/validators/inventory/purchase.schema";
+import { parseJsonBody } from "@/src/server/utils/request";
+
+type Context = { params: Promise<{ id: string }> };
+export const POST = async (request: NextRequest, { params }: Context) => {
+  try {
+    assertSafeOrigin(request);
+    const limited = await rateLimiting(request);
+    if (limited) return limited;
+    const id = z.cuid2().safeParse((await params).id);
+    if (!id.success) return NextResponse.json({ success: false, message: "Invalid purchase ID" }, { status: 400 });
+    const parsed = await parseJsonBody(request, receivePurchaseSchema);
+    if (!parsed.ok) return parsed.response;
+    const user = await requireStorePermission(parsed.data.storeId, "inventory:manage");
+    const data = await receivePurchase(id.data, parsed.data, user.organizationId, user.userId);
+    return NextResponse.json({ success: true, message: "Purchase received", data }, { status: 201 });
+  } catch (error) { return errorHandler(error); }
+};
