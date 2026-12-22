@@ -42,3 +42,20 @@ export const sendEmail = async (
 
   return transport.send({ ...message, to: recipients });
 };
+
+/** Resend adapter used by auth recovery. Configure RESEND_API_KEY and EMAIL_FROM. */
+export const sendTransactionalEmail = async (message: EmailMessage) => {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM?.trim();
+  if (!apiKey || !from) throw new Error("Email delivery is not configured");
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ from, ...message }),
+  });
+  if (!response.ok) throw new Error("Email delivery failed");
+  return (await response.json()) as EmailSendResult;
+};

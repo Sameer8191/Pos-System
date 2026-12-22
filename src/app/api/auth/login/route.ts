@@ -5,7 +5,7 @@ import { loginUser } from "@/src/server/services/core/auth.service";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { loginSchema } from "@/src/server/validators/core/auth.schema";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
-import { loginRateLimiting } from "@/src/server/middleware/rate-limit";
+import { getRequestIp, loginRateLimiting } from "@/src/server/middleware/rate-limit";
 import { parseJsonBody } from "@/src/server/utils/request";
 
 export const POST = async (request: NextRequest) => {
@@ -15,15 +15,15 @@ export const POST = async (request: NextRequest) => {
     const parsed = await parseJsonBody(request, loginSchema);
     if (!parsed.ok) return parsed.response;
 
-    const rateLimitResponse = await loginRateLimiting(
-      request,
-      parsed.data.email,
-    );
+    const rateLimitResponse = await loginRateLimiting(request);
     if (rateLimitResponse) {
       return rateLimitResponse;
     }
 
-    const user = await loginUser(parsed.data);
+    const user = await loginUser(parsed.data, {
+      ipAddress: getRequestIp(request),
+      userAgent: request.headers.get("user-agent"),
+    });
 
     return NextResponse.json(
       {

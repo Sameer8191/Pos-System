@@ -10,8 +10,6 @@ import type {
   UpdateUserInput,
 } from "../../validators/core/user.schema";
 
-const MAX_FAILED_LOGIN_ATTEMPTS = 5;
-const LOCK_DURATION_MINUTES = 15;
 
 type UpdateUserData = UpdateUserInput & {
   isActive?: boolean;
@@ -131,26 +129,16 @@ export const updateLastLogin = async (id: string) => {
 };
 
 // Increment failed login attempts
+// Retained for compatibility with existing account records; login throttling is
+// enforced by IP at the API boundary instead of disabling individual accounts.
 export const incrementFailedLoginAttempts = async (id: string) => {
   const query = db.sql.public.User.update((f, fns) => ({
-    failedLoginAttempts: fns.raw`
-      ${f.failedLoginAttempts} + 1
-    `.returns("pg/int4@1"),
-
-    lockedUntil: fns.raw`
-      CASE
-        WHEN ${f.failedLoginAttempts} + 1 >= ${MAX_FAILED_LOGIN_ATTEMPTS}
-        THEN CURRENT_TIMESTAMP + make_interval(mins => ${LOCK_DURATION_MINUTES})
-        ELSE ${f.lockedUntil}
-      END
-    `.returns("pg/timestamptz-date@1"),
+    failedLoginAttempts: fns.raw`${f.failedLoginAttempts} + 1`.returns("pg/int4@1"),
   }))
     .where((f, fns) => fns.eq(f.id, id))
-    .returning("id", "failedLoginAttempts", "lockedUntil")
+    .returning("id", "failedLoginAttempts")
     .build();
-
   const [user] = await db.query(query);
-
   return user ?? null;
 };
 

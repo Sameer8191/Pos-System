@@ -22,6 +22,7 @@ const SESSION_ABSOLUTE_MAX_AGE = 30 * 24 * 60 * 60;
 
 export const createSession = async (
   payload: Omit<JWTPayload, "sessionId">,
+  metadata: { ipAddress?: string | null; userAgent?: string | null } = {},
 ): Promise<void> => {
   const refreshToken = generateRefreshToken();
   const tokenHash = hashRefreshToken(refreshToken);
@@ -33,6 +34,8 @@ export const createSession = async (
     expiresAt,
     tenantId: payload.organizationId,
     userId: payload.userId,
+    ipAddress: metadata.ipAddress ?? null,
+    userAgent: metadata.userAgent?.slice(0, 512) ?? null,
   });
 
   void cleanupExpiredSessions().catch((error) => {
@@ -92,6 +95,10 @@ export const getSession = async (): Promise<JWTPayload | null> => {
     await db.orm.public.Session.whereUnique({ id: session.id }).delete();
     return null;
   }
+
+  await db.orm.public.Session.whereUnique({ id: session.id }).update({
+    lastUsedAt: new Date(),
+  });
 
   const user = await findUserById(payload.userId);
   if (!user || !user.isActive || user.tenantId !== payload.organizationId) {

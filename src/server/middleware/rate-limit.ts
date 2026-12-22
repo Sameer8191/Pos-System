@@ -16,23 +16,15 @@ const generalLimiter = new RateLimiterRedis({
   duration: 60,
 });
 
-const loginLimiter = new RateLimiterRedis({
-  storeClient: redis,
-  keyPrefix: "login-rate-limit",
-  points: 10,
-  duration: 15 * 60,
-  blockDuration: 15 * 60,
-});
-
 const loginIpLimiter = new RateLimiterRedis({
   storeClient: redis,
   keyPrefix: "login-ip-rate-limit",
-  points: 100,
+  points: 10,
   duration: 15 * 60,
-  blockDuration: 15 * 60,
+  blockDuration: 15,
 });
 
-const getRequestIp = (req: NextRequest): string | null => {
+export const getRequestIp = (req: NextRequest): string | null => {
   const trustedProxyHops = getTrustedProxyHops();
   if (!Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 1) {
     return null;
@@ -90,7 +82,7 @@ export const rateLimiting = async (req: NextRequest):Promise<NextResponse | null
 
 export const loginRateLimiting = async (
   req: NextRequest,
-  email: string,
+  _email?: string,
 ): Promise<NextResponse | null> => {
   const ip = getRequestIp(req);
   if (!ip && process.env.NODE_ENV === "production") {
@@ -99,11 +91,8 @@ export const loginRateLimiting = async (
       { status: 503 },
     );
   }
-  const normalizedEmail = email.trim().toLowerCase();
-  const key = `${ip ?? "local"}:${normalizedEmail}`;
   try {
-    if (ip) await loginIpLimiter.consume(ip);
-    await loginLimiter.consume(key);
+    await loginIpLimiter.consume(ip ?? "development-local");
     return null;
   } catch (error: unknown) {
     if (error instanceof RateLimiterRes) {
