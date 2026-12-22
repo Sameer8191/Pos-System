@@ -28,11 +28,24 @@ export const createSaleSchema = z.strictObject({
 
   amountPaid: paiseSchema,
 
+  tendered: paiseSchema.optional(),
+
   notes: z
     .string()
     .trim()
     .max(500, "Notes cannot exceed 500 characters")
     .optional(),
+}).superRefine((data, ctx) => {
+  if (data.paymentMethod === "CREDIT" && data.amountPaid !== 0) {
+    ctx.addIssue({ code: "custom", path: ["amountPaid"], message: "Credit sales cannot include a payment" });
+  }
+  if (data.paymentMethod === "CASH") {
+    if (data.tendered !== undefined && data.tendered < data.amountPaid) {
+      ctx.addIssue({ code: "custom", path: ["tendered"], message: "Tendered amount cannot be less than amount paid" });
+    }
+  } else if (data.tendered !== undefined) {
+    ctx.addIssue({ code: "custom", path: ["tendered"], message: "Tendered amount is only allowed for cash payments" });
+  }
 });
 
 export type CreateSaleInput = z.infer<typeof createSaleSchema>;

@@ -12,6 +12,9 @@ export const paymentMethodSchema = z.enum([
   "OTHER",
 ]);
 
+// Credit is an account balance, not a tender that can be collected as a payment.
+export const collectedPaymentMethodSchema = paymentMethodSchema.exclude(["CREDIT"]);
+
 // Create payment
 export const createPaymentSchema = z
   .strictObject({
@@ -21,7 +24,7 @@ export const createPaymentSchema = z
 
     saleId: z.cuid2("Invalid sale ID"),
 
-    method: paymentMethodSchema,
+    method: collectedPaymentMethodSchema,
 
     amount: positivePaiseSchema,
 

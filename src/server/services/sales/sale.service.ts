@@ -10,6 +10,7 @@ import {
 import { createAuditLog } from "../../repositories/core/audit-log.repo";
 import { createCustomerLedgerEntry } from "../../repositories/sales/customer-ledger.repo";
 import { createCashTransaction } from "../../repositories/operations/cash-transaction.repo";
+import { createPayment as createPaymentRecord } from "../../repositories/sales/payment.repo";
 import { fromMilli, hasFraction, paiseForQuantity, toMilli } from "../../utils/decimal";
 import { withDbRetry } from "../../utils/db-retry";
 import { recordMovements } from "../inventory/inventory.service";
@@ -26,6 +27,7 @@ const hashSaleRequest = (data: CreateSaleInput, held: boolean) =>
         data.discount,
         data.paymentMethod,
         data.amountPaid,
+        data.tendered ?? null,
         data.notes ?? null,
         held,
         data.items
@@ -165,6 +167,8 @@ export const createSale = async (
       }
       if (held && data.amountPaid !== 0)
         throw new AppError("Held bills cannot have payments", 400);
+      if (held && data.tendered !== undefined)
+        throw new AppError("Held bills cannot have tendered amounts", 400);
       if (!held && data.paymentMethod !== "CREDIT" && data.amountPaid !== total) {
         throw new AppError("Non-credit payments must pay the full total", 400);
       }
@@ -185,6 +189,19 @@ export const createSale = async (
         notes: data.notes ?? null,
         status: held ? "HELD" : "COMPLETED",
       });
+      if (!held && data.paymentMethod !== "CREDIT" && data.amountPaid > 0) {
+        await createPaymentRecord({
+          clientId: `sale:${sale.id}:initial-payment`,
+          saleId: sale.id,
+          storeId: store.id,
+          method: data.paymentMethod,
+          amount: data.amountPaid,
+          tendered: data.paymentMethod === "CASH"
+            ? (data.tendered ?? data.amountPaid)
+            : undefined,
+          reference: "",
+        }, tenantId, store.id, undefined, tx);
+      }
       await createAuditLog({
         tenantId,
         storeId: store.id,

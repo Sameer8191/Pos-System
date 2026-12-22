@@ -7,7 +7,10 @@ import type { CreateReturnInput } from "../../validators/sales/return.schema";
 import { createAuditLog } from "../../repositories/core/audit-log.repo";
 import { createCustomerLedgerEntry } from "../../repositories/sales/customer-ledger.repo";
 import { createCashTransaction } from "../../repositories/operations/cash-transaction.repo";
-import { findPaymentsBySaleId } from "../../repositories/sales/payment.repo";
+import {
+  createPayment as createPaymentRecord,
+  findPaymentsBySaleId,
+} from "../../repositories/sales/payment.repo";
 import { withDbRetry } from "../../utils/db-retry";
 import { recordMovements, type MovementInput } from "../inventory/inventory.service";
 
@@ -47,6 +50,7 @@ export const resumeSale = async (
   actorId: string,
   paymentMethod: "CASH" | "CARD" | "UPI" | "CREDIT" | "WALLET" | "OTHER",
   amountPaid: number,
+  tendered?: number,
 ) =>
   withDbRetry(() => db.transaction(
     async (tx) => {
@@ -59,7 +63,10 @@ export const resumeSale = async (
         throw new AppError("Held sale not found", 404);
       if (
         amountPaid > sale.total ||
-        (paymentMethod !== "CREDIT" && amountPaid !== sale.total)
+        (paymentMethod === "CREDIT" && amountPaid !== 0) ||
+        (paymentMethod !== "CREDIT" && amountPaid !== sale.total) ||
+        (paymentMethod === "CASH" && tendered !== undefined && tendered < amountPaid) ||
+        (paymentMethod !== "CASH" && tendered !== undefined)
       ) {
         throw new AppError("Payment does not match the sale balance", 400);
       }
@@ -144,6 +151,17 @@ export const resumeSale = async (
           idempotencyKey: `sale:${saleId}:cash-receipt`,
           note: "Cash received at sale",
         }, tx);
+      }
+      if (paymentMethod !== "CREDIT" && amountPaid > 0) {
+        await createPaymentRecord({
+          clientId: `sale:${saleId}:initial-payment`,
+          saleId,
+          storeId,
+          method: paymentMethod,
+          amount: amountPaid,
+          tendered: paymentMethod === "CASH" ? (tendered ?? amountPaid) : undefined,
+          reference: "",
+        }, tenantId, storeId, undefined, tx);
       }
       const updated = await tx.orm.public.Sale.where({
         id: saleId,
@@ -432,15 +450,28 @@ export const returnSaleItems = async (
         returned.set(item.saleLineId, cumulativeQuantity);
         refunded.set(item.saleLineId, cumulativeRefund);
         refundAmount += amount;
-        const product = await tx.orm.public.Product.where({
-          id: line.productId,
-          tenantId,
-        }).first();
+        processed.push({ ...item, amount });
+      }
+      const returnedProductIds = [...new Set(processed.map((item) =>
+        saleLines.find((line) => line.id === item.saleLineId)!.productId,
+      ))];
+      const returnedProducts = returnedProductIds.length
+        ? await tx.orm.public.Product.where({ tenantId })
+          .where((product) => product.id.in(returnedProductIds)).all()
+        : [];
+      const returnedProductMap = new Map(returnedProducts.map((product) => [product.id, product]));
+      const returnedUnitIds = [...new Set(returnedProducts.map((product) => product.unitId))];
+      const returnedUnits = returnedUnitIds.length
+        ? await tx.orm.public.Unit.where({ tenantId })
+          .where((unit) => unit.id.in(returnedUnitIds)).all()
+        : [];
+      const returnedUnitMap = new Map(returnedUnits.map((unit) => [unit.id, unit]));
+      const stockToRestore: { productId: string; quantityMilli: bigint }[] = [];
+      for (const item of processed) {
+        const line = saleLines.find((candidate) => candidate.id === item.saleLineId)!;
+        const product = returnedProductMap.get(line.productId);
         if (!product) throw new AppError("Product is no longer available", 409);
-        const unit = await tx.orm.public.Unit.where({
-          id: product.unitId,
-          tenantId,
-        }).first();
+        const unit = returnedUnitMap.get(product.unitId);
         if (!unit) throw new AppError(`Unit unavailable for ${line.productName}`, 409);
         if (!unit.allowDecimal && hasFraction(item.quantity)) {
           throw new AppError(
@@ -448,17 +479,8 @@ export const returnSaleItems = async (
             400,
           );
         }
-        if (product?.trackStock)
-          await restoreStock(tx, {
-            tenantId,
-            storeId,
-            actorId,
-            saleId: data.saleId,
-            productId: line.productId,
-            quantityMilli,
-            reason: "SALE_RETURN",
-          });
-        processed.push({ ...item, amount });
+        if (product.trackStock)
+          stockToRestore.push({ productId: line.productId, quantityMilli: toMilli(item.quantity) });
       }
       const previous = auditRows.reduce(
         (totals, row) => {
@@ -486,6 +508,16 @@ export const returnSaleItems = async (
           "Refund exceeds the amount available through the original cash tender or customer credit",
           409,
         );
+      }
+      for (const movement of stockToRestore) {
+        await restoreStock(tx, {
+          tenantId,
+          storeId,
+          actorId,
+          saleId: data.saleId,
+          ...movement,
+          reason: "SALE_RETURN",
+        });
       }
       const metadata = {
         clientId: data.clientId,

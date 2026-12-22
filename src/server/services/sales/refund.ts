@@ -27,6 +27,8 @@ export const splitRefund = (input: RefundInput) => {
 
   return {
     cashRefundAmount,
-    ledgerCreditAmount: input.refundAmount - cashRefundAmount,
+    ledgerCreditAmount: input.hasCustomer
+      ? input.refundAmount - cashRefundAmount
+      : 0,
   };
 };
