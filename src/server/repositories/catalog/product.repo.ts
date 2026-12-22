@@ -25,11 +25,11 @@ export const findProductsByTenantId = async (
   const base = db.orm.public.Product.where({ tenantId, deletedAt: null });
   const query = search
     ? base.where((p) => {
-      const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+      const pattern = `${search.replace(/[\\%_]/g, "\\$&")}%`;
       return or(
-        p.name.ilike(pattern),
-        p.sku.ilike(pattern),
-        p.barcodes.some((barcode) => barcode.code.ilike(pattern)),
+        p.name.like(pattern),
+        p.sku.eq(search),
+        p.barcodes.some((barcode) => barcode.code.eq(search)),
       );
     })
     : base;

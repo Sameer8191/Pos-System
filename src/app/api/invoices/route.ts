@@ -26,6 +26,8 @@ export const POST = async (request: NextRequest) => {
       parsed.data.terminalId,
       parsed.data.storeId,
       user.organizationId,
+      new Date(),
+      parsed.data.saleId,
     );
     const invoice = parsed.data.saleId
       ? await getReceipt(parsed.data.saleId, user.organizationId, parsed.data.storeId)

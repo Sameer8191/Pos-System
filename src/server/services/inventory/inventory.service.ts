@@ -22,6 +22,7 @@ import {
   findLedgerByClientRefs,
   findLedgerEntries,
   findLedgerPage,
+  sumLedgerQuantity,
 } from "../../repositories/inventory/stock-ledger.repo";
 
 import type {
@@ -338,12 +339,11 @@ export const countStock = async (
     const duplicate = await findLedgerByClientRefs([data.clientRef], tenantId);
     if (duplicate.length) {
       const saved = duplicate[0];
-      const history = await findLedgerEntries(tenantId, {
-        storeId: data.storeId, productId: data.productId,
-      });
-      const priorOnHand = history
-        .filter((entry) => entry.createdAt < saved.createdAt)
-        .reduce((sum, entry) => sum + toMilli(entry.quantityDelta), 0n);
+      const priorOnHand = toMilli(await sumLedgerQuantity(tenantId, {
+        storeId: data.storeId,
+        productId: data.productId,
+        createdBefore: saved.createdAt,
+      }));
       if (saved.storeId !== data.storeId || saved.productId !== data.productId ||
           saved.reason !== "STOCK_COUNT_ADJUSTMENT" ||
           (saved.note ?? null) !== (data.note ?? null) ||
@@ -518,15 +518,11 @@ export const reconcileBalance = async (
     // Movements lock this same balance (or its product row before the first
     // balance exists), so the ledger sum and correction cannot miss a movement.
     await findBalanceForUpdate(storeId, productId, tenantId, tx);
-    const entries = await findLedgerEntries(
+    const expected = toMilli(await sumLedgerQuantity(
       tenantId,
       { storeId, productId },
       tx,
-    );
-    const expected = entries.reduce(
-      (sum, e) => sum + toMilli(e.quantityDelta),
-      0n,
-    );
+    ));
 
     const balance = await findBalance(storeId, productId, tenantId, tx);
     const current = balance ? toMilli(balance.onHand) : 0n;

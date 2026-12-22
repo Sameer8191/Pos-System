@@ -73,19 +73,42 @@ export const findLedgerPage = async (
   return { items, total: count.total };
 };
 
-// Equality filters go to the DB. Date filtering and sorting happen in the
-// service. Move them here if your ORM supports range queries and orderBy.
+// Filter ledger reads in PostgreSQL so retries and reconciliation stay bounded.
 export const findLedgerEntries = async (
   tenantId: string,
-  filters: { storeId?: string; productId?: string; reason?: LedgerReason } = {},
+  filters: {
+    storeId?: string;
+    productId?: string;
+    reason?: LedgerReason;
+    createdBefore?: Date;
+    occurredFrom?: Date;
+    occurredTo?: Date;
+  } = {},
   client: DbClient = db,
 ) => {
-  return client.orm.public.StockLedger
-    .where({
+  let query = client.orm.public.StockLedger.where({
       tenantId,
       ...(filters.storeId && { storeId: filters.storeId }),
       ...(filters.productId && { productId: filters.productId }),
       ...(filters.reason && { reason: filters.reason }),
-    })
-    .all();
+    });
+  if (filters.createdBefore) query = query.where((row) => row.createdAt.lt(filters.createdBefore!));
+  if (filters.occurredFrom) query = query.where((row) => row.occurredAt.gte(filters.occurredFrom!));
+  if (filters.occurredTo) query = query.where((row) => row.occurredAt.lte(filters.occurredTo!));
+  return query.all();
+};
+
+export const sumLedgerQuantity = async (
+  tenantId: string,
+  filters: { storeId: string; productId: string; createdBefore?: Date },
+  client: DbClient = db,
+) => {
+  let query = client.orm.public.StockLedger.where({
+    tenantId,
+    storeId: filters.storeId,
+    productId: filters.productId,
+  });
+  if (filters.createdBefore) query = query.where((row) => row.createdAt.lt(filters.createdBefore!));
+  const result = await query.aggregate((aggregate) => ({ total: aggregate.sum("quantityDelta") }));
+  return result.total ?? "0";
 };

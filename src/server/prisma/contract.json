@@ -4211,6 +4211,13 @@
                   "kind": "scalar"
                 }
               },
+              "invoiceNumber": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "notes": {
                 "nullable": true,
                 "type": {
@@ -4434,6 +4441,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "invoiceNumber": {
+                  "column": "invoiceNumber"
                 },
                 "notes": {
                   "column": "notes"
@@ -11972,6 +11982,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "invoiceNumber": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "notes": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -12202,6 +12217,13 @@
                   "columns": [
                     "tenantId",
                     "clientId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "storeId",
+                    "invoiceNumber"
                   ]
                 }
               ]
@@ -13208,6 +13230,16 @@
                   ],
                   "name": "StockLedger_tenantId_storeId_createdAt_idx_720c885d",
                   "prefix": "StockLedger_tenantId_storeId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "storeId",
+                    "occurredAt"
+                  ],
+                  "name": "StockLedger_tenantId_storeId_occurredAt_idx_6d3d25a0",
+                  "prefix": "StockLedger_tenantId_storeId_occurredAt_idx",
                   "unique": false
                 }
               ],
@@ -15204,7 +15236,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a2663f04e36002364470987cb3d5db052fcb517a1c3431038299c46278dd3b4d"
+    "storageHash": "1223aa0482778b50ee2fabd230e53785ff0902c7a4a78a6a93b34540764b2e21"
   },
   "execution": {
     "executionHash": "b7605322852fd122372a8dc25889197e89a584a8193c9aa9cea364d6dcf5e0ec",

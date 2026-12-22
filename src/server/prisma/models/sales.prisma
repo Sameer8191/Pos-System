@@ -12,6 +12,7 @@ model Sale {
   total         Int
   amountPaid    Int
   notes         String?
+  invoiceNumber String?
   createdAt     DateTime   @default(now())
   clientId      String?    // idempotency key from the terminal
   requestHash   String?    // detects a reused clientId with a different cart
@@ -32,6 +33,7 @@ model Sale {
   @@unique([id, tenantId])
   @@unique([id, tenantId, storeId])
   @@unique([tenantId, clientId])
+  @@unique([tenantId, storeId, invoiceNumber])
   @@index([tenantId, storeId, createdAt])
   @@index([tenantId, cashierId, createdAt])
 }
@@ -107,6 +109,7 @@ model StockLedger {
   @@unique([tenantId, clientRef])
   @@index([tenantId, storeId, createdAt])
   @@index([tenantId, productId, createdAt])
+  @@index([tenantId, storeId, occurredAt])
   @@index([tenantId, saleId])
   @@index([tenantId, goodsReceiptLineId])
   @@index([tenantId, purchaseReturnLineId])

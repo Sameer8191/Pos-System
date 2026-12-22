@@ -78,28 +78,32 @@ export const createSale = async (
         if (!customer) throw new AppError("Customer not found", 400);
       }
 
-      const productLines = await Promise.all(
-        data.items.map(async (item) => {
-          const product = await tx.orm.public.Product.where({
-            id: item.productId,
-            tenantId,
-            isActive: true,
-            deletedAt: null,
-          }).first();
-          if (!product)
-            throw new AppError("One or more products are unavailable", 409);
+      const productIds = [...new Set(data.items.map((item) => item.productId))];
+      const products = await tx.orm.public.Product
+        .where({ tenantId, isActive: true, deletedAt: null })
+        .where((product) => product.id.in(productIds)).all();
+      const productMap = new Map(products.map((product) => [product.id, product]));
+      const taxRateIds = [...new Set(products.map((product) => product.taxRateId))];
+      const unitIds = [...new Set(products.map((product) => product.unitId))];
+      const [taxRates, units] = await Promise.all([
+        taxRateIds.length
+          ? tx.orm.public.TaxRate.where({ tenantId, isActive: true })
+            .where((taxRate) => taxRate.id.in(taxRateIds)).all()
+          : Promise.resolve([]),
+        unitIds.length
+          ? tx.orm.public.Unit.where({ tenantId })
+            .where((unit) => unit.id.in(unitIds)).all()
+          : Promise.resolve([]),
+      ]);
+      const taxRateMap = new Map(taxRates.map((taxRate) => [taxRate.id, taxRate]));
+      const unitMap = new Map(units.map((unit) => [unit.id, unit]));
 
-          const taxRate = await tx.orm.public.TaxRate.where({
-            id: product.taxRateId,
-            tenantId,
-            isActive: true,
-          }).first();
-          if (!taxRate)
-            throw new AppError(`Tax rate unavailable for ${product.name}`, 409);
-          const unit = await tx.orm.public.Unit.where({
-            id: product.unitId,
-            tenantId,
-          }).first();
+      const productLines = data.items.map((item) => {
+          const product = productMap.get(item.productId);
+          if (!product) throw new AppError("One or more products are unavailable", 409);
+          const taxRate = taxRateMap.get(product.taxRateId);
+          if (!taxRate) throw new AppError(`Tax rate unavailable for ${product.name}`, 409);
+          const unit = unitMap.get(product.unitId);
           if (!unit) throw new AppError(`Unit unavailable for ${product.name}`, 409);
           if (!unit.allowDecimal && hasFraction(item.quantity)) {
             throw new AppError(
@@ -118,8 +122,7 @@ export const createSale = async (
             throw new AppError("Sale line total must be at least one paise", 400);
           }
           return { ...item, product, taxRateBps: taxRate.rateBps };
-        }),
-      );
+        });
 
       let priced;
       try {

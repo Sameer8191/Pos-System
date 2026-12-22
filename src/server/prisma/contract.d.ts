@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'a2663f04e36002364470987cb3d5db052fcb517a1c3431038299c46278dd3b4d'>;
+  StorageHashBase<'1223aa0482778b50ee2fabd230e53785ff0902c7a4a78a6a93b34540764b2e21'>;
 export type ExecutionHash =
   ExecutionHashBase<'b7605322852fd122372a8dc25889197e89a584a8193c9aa9cea364d6dcf5e0ec'>;
 export type ProfileHash =
@@ -903,6 +903,7 @@ export namespace Models {
     customerId: FieldOutputTypes['public']['Sale']['customerId'];
     discount: FieldOutputTypes['public']['Sale']['discount'];
     id: FieldOutputTypes['public']['Sale']['id'];
+    invoiceNumber: FieldOutputTypes['public']['Sale']['invoiceNumber'];
     notes: FieldOutputTypes['public']['Sale']['notes'];
     paymentMethod: FieldOutputTypes['public']['Sale']['paymentMethod'];
     requestHash: FieldOutputTypes['public']['Sale']['requestHash'];
@@ -4100,6 +4101,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly invoiceNumber: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly notes: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -4164,6 +4171,7 @@ type ContractBase = Omit<
                 { readonly columns: readonly ['id', 'tenantId'] },
                 { readonly columns: readonly ['id', 'tenantId', 'storeId'] },
                 { readonly columns: readonly ['tenantId', 'clientId'] },
+                { readonly columns: readonly ['tenantId', 'storeId', 'invoiceNumber'] },
               ];
               indexes: readonly [
                 {
@@ -4897,6 +4905,12 @@ type ContractBase = Omit<
                   readonly name: 'StockLedger_tenantId_storeId_createdAt_idx_720c885d';
                   readonly prefix: 'StockLedger_tenantId_storeId_createdAt_idx';
                   readonly columns: readonly ['tenantId', 'storeId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'StockLedger_tenantId_storeId_occurredAt_idx_6d3d25a0';
+                  readonly prefix: 'StockLedger_tenantId_storeId_occurredAt_idx';
+                  readonly columns: readonly ['tenantId', 'storeId', 'occurredAt'];
                   readonly unique: false;
                 },
               ];
@@ -8876,6 +8890,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly invoiceNumber: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly notes: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -9004,6 +9022,7 @@ type ContractBase = Omit<
                 readonly customerId: { readonly column: 'customerId' };
                 readonly discount: { readonly column: 'discount' };
                 readonly id: { readonly column: 'id' };
+                readonly invoiceNumber: { readonly column: 'invoiceNumber' };
                 readonly notes: { readonly column: 'notes' };
                 readonly paymentMethod: { readonly column: 'paymentMethod' };
                 readonly requestHash: { readonly column: 'requestHash' };

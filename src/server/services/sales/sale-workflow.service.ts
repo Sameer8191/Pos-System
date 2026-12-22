@@ -70,17 +70,23 @@ export const resumeSale = async (
         saleId,
         tenantId,
       }).all();
+      const productIds = [...new Set(lines.map((line) => line.productId))];
+      const products = productIds.length
+        ? await tx.orm.public.Product.where({ tenantId })
+          .where((product) => product.id.in(productIds)).all()
+        : [];
+      const productMap = new Map(products.map((product) => [product.id, product]));
+      const unitIds = [...new Set(products.map((product) => product.unitId))];
+      const units = unitIds.length
+        ? await tx.orm.public.Unit.where({ tenantId })
+          .where((unit) => unit.id.in(unitIds)).all()
+        : [];
+      const unitMap = new Map(units.map((unit) => [unit.id, unit]));
       const movements: MovementInput[] = [];
       for (const line of lines) {
-        const product = await tx.orm.public.Product.where({
-          id: line.productId,
-          tenantId,
-        }).first();
+        const product = productMap.get(line.productId);
         if (!product?.trackStock) continue;
-        const unit = await tx.orm.public.Unit.where({
-          id: product.unitId,
-          tenantId,
-        }).first();
+        const unit = unitMap.get(product.unitId);
         if (!unit) throw new AppError(`Unit unavailable for ${line.productName}`, 409);
         if (!unit.allowDecimal && hasFraction(line.quantity)) {
           throw new AppError(
