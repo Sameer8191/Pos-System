@@ -23,6 +23,13 @@ const loginIpLimiter = new RateLimiterRedis({
   duration: 15 * 60,
   blockDuration: 15,
 });
+const pinDeviceLimiter = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: "cashier-pin-device-rate-limit",
+  points: 10,
+  duration: 15 * 60,
+  blockDuration: 15 * 60,
+});
 
 export const getRequestIp = (req: NextRequest): string | null => {
   const trustedProxyHops = getTrustedProxyHops();
@@ -112,5 +119,17 @@ export const loginRateLimiting = async (
       },
       { status: 503 },
     );
+  }
+};
+
+export const pinDeviceRateLimiting = async (deviceId: string, userId: string): Promise<NextResponse | null> => {
+  try {
+    await pinDeviceLimiter.consume(`${deviceId}:${userId}`);
+    return null;
+  } catch (error: unknown) {
+    if (error instanceof RateLimiterRes) {
+      return NextResponse.json({ success: false, message: "Too many PIN attempts. Try again later." }, { status: 429 });
+    }
+    return NextResponse.json({ success: false, message: "Service Unavailable" }, { status: 503 });
   }
 };

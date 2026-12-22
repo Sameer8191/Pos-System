@@ -20,11 +20,12 @@ import { createHash, randomBytes } from "node:crypto";
 import { db } from "../../prisma/db";
 import { sendTransactionalEmail } from "../../integrations/notifications/email.service";
 import { logger } from "../../utils/logger";
-import type { ChangePasswordInput, ForgotPasswordInput, ResetPasswordInput } from "../../validators/core/auth.schema";
+import type { ChangePasswordInput, ForgotPasswordInput, PinLoginInput, PinSetupInput, ResetPasswordInput } from "../../validators/core/auth.schema";
 
 export type LoginInput = {
   email: string;
   password: string;
+  deviceId?: string;
 };
 
 export const loginUser = async (
@@ -61,13 +62,22 @@ export const loginUser = async (
 
   await updateLastLogin(user.id);
 
+  let deviceId: string | null = null;
+  if (data.deviceId) {
+    const device = await db.orm.public.Device.where({ deviceId: data.deviceId, tenantId: user.tenantId }).first();
+    if (!device || device.status !== "ACTIVE" || device.revokedAt) {
+      throw new AppError("Device is not approved or has been revoked", 403);
+    }
+    deviceId = device.id;
+  }
+
   const payload: Omit<JWTPayload, "sessionId"> = {
     userId: user.id,
     organizationId: user.tenantId,
     tenantRole: user.tenantRole,
   };
 
-  await createSession(payload, metadata);
+  await createSession(payload, { ...metadata, deviceId });
 
   return {
     id: user.id,
@@ -76,6 +86,62 @@ export const loginUser = async (
     tenantRole: user.tenantRole,
     tenantId: user.tenantId,
   };
+};
+
+const PIN_MAX_FAILURES = 5;
+const PIN_LOCK_MS = 15 * 60 * 1000;
+const PIN_SESSION_SECONDS = 8 * 60 * 60;
+
+export const loginWithPin = async (input: PinLoginInput, metadata: { ipAddress?: string | null; userAgent?: string | null } = {}) => {
+  const now = new Date();
+  const device = await db.orm.public.Device.where({ deviceId: input.deviceId, storeId: input.storeId, status: "ACTIVE", revokedAt: null }).first();
+  const user = await findUserById(input.userId);
+  const tenant = user ? await findTenantById(user.tenantId) : null;
+  const assignment = user ? await db.orm.public.UserStore.where({ userId: user.id, tenantId: user.tenantId, storeId: input.storeId }).first() : null;
+  if (!device || !device.terminalId || !user?.isActive || !tenant?.isActive || tenant.deletedAt || !assignment?.pinHash) {
+    throw new AppError("Invalid cashier credentials or device", 401);
+  }
+  const store = await db.orm.public.Store.where({ id: input.storeId, tenantId: user.tenantId, isActive: true, deletedAt: null }).first();
+  if (!store) throw new AppError("Invalid cashier credentials or device", 401);
+  const terminal = await db.orm.public.Terminal.where({ id: device.terminalId, storeId: input.storeId, isActive: true, deletedAt: null }).first();
+  if (!terminal) throw new AppError("Invalid cashier credentials or device", 401);
+  if (assignment.pinLockedUntil && assignment.pinLockedUntil > now) {
+    throw new AppError("PIN is temporarily locked. Try again later.", 429);
+  }
+  const valid = await verifyPassword(input.pin, assignment.pinHash);
+  if (!valid) {
+    const attempts = assignment.pinLockedUntil && assignment.pinLockedUntil <= now ? 1 : assignment.failedPinAttempts + 1;
+    await db.orm.public.UserStore.whereUnique({ id: assignment.id }).update({
+      failedPinAttempts: attempts,
+      pinLockedUntil: attempts >= PIN_MAX_FAILURES ? new Date(now.getTime() + PIN_LOCK_MS) : null,
+    });
+    throw new AppError("Invalid cashier credentials or device", 401);
+  }
+  await db.orm.public.UserStore.whereUnique({ id: assignment.id }).update({ failedPinAttempts: 0, pinLockedUntil: null });
+  await createSession({ userId: user.id, organizationId: user.tenantId, tenantRole: "MEMBER" }, {
+    ...metadata,
+    deviceId: device.id,
+    type: "PIN",
+    storeId: input.storeId,
+    maxAgeSeconds: PIN_SESSION_SECONDS,
+  });
+  return { id: user.id, name: user.name, storeId: input.storeId, role: assignment.role };
+};
+
+export const setCashierPin = async (userId: string, storeId: string, tenantId: string, input: PinSetupInput) => {
+  if (input.storeId !== storeId) throw new AppError("Store mismatch", 403);
+  const user = await findUserById(userId);
+  if (!user?.isActive || user.tenantId !== tenantId || !user.passwordHash || !(await verifyPassword(input.password, user.passwordHash))) {
+    throw new AppError("Password is incorrect", 401);
+  }
+  const assignment = await db.orm.public.UserStore.where({ userId, tenantId, storeId }).first();
+  if (!assignment) throw new AppError("Store assignment not found", 404);
+  const changedAt = new Date();
+  const pinHash = await hashPassword(input.pin);
+  await db.transaction(async (tx) => {
+    await tx.orm.public.UserStore.whereUnique({ id: assignment.id }).update({ pinHash, pinChangedAt: changedAt, failedPinAttempts: 0, pinLockedUntil: null });
+    await tx.orm.public.Session.where({ userId, tenantId, storeId, type: "PIN", revokedAt: null }).update({ revokedAt: changedAt });
+  });
 };
 
 export const refreshUserSession = async () => {

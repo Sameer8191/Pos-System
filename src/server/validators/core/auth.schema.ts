@@ -33,9 +33,25 @@ export const loginSchema = z.strictObject({
     .string()
     .min(1, "Password is required")
     .pipe(passwordBytes),
+  deviceId: z.string().min(8).max(200).optional(),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+const cashierPin = z.string().regex(/^\d{6,12}$/, "PIN must be 6 to 12 digits");
+export const pinLoginSchema = z.strictObject({
+  userId: z.cuid2(),
+  storeId: z.cuid2(),
+  deviceId: z.string().min(8).max(200),
+  pin: cashierPin,
+});
+export const pinSetupSchema = z.strictObject({
+  storeId: z.cuid2(),
+  password: z.string().min(1).max(72),
+  pin: cashierPin,
+});
+export type PinLoginInput = z.infer<typeof pinLoginSchema>;
+export type PinSetupInput = z.infer<typeof pinSetupSchema>;
 
 export const forgotPasswordSchema = z.strictObject({
   email: z.email("Please enter a valid email address").trim().toLowerCase(),

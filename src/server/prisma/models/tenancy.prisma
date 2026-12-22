@@ -62,6 +62,7 @@ model Store {
   devices     Device[]
   users       UserStore[]
   invitations InvitationStore[]
+  sessions    Session[]
   auditLogs   AuditLog[]
   storeProducts StoreProduct[]
   sales         Sale[]

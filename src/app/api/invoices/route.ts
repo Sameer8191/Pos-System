@@ -22,6 +22,13 @@ export const POST = async (request: NextRequest) => {
     const parsed = await parseJsonBody(request, createInvoiceSchema);
     if (!parsed.ok) return parsed.response;
     const user = await requireStorePermission(parsed.data.storeId, "sales:create");
+    const session = await (await import("@/src/server/prisma/db")).db.orm.public.Session.whereUnique({ id: user.sessionId }).first();
+    if (session?.deviceId) {
+      const device = await (await import("@/src/server/prisma/db")).db.orm.public.Device.whereUnique({ id: session.deviceId }).first();
+      if (!device || device.status !== "ACTIVE" || device.storeId !== parsed.data.storeId || device.terminalId !== parsed.data.terminalId) {
+        return NextResponse.json({ success: false, message: "Terminal is not assigned to this authenticated device" }, { status: 403 });
+      }
+    }
     const invoiceNumber = await createInvoiceNumber(
       parsed.data.terminalId,
       parsed.data.storeId,

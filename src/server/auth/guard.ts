@@ -40,6 +40,9 @@ export const requireStorePermission = async (
   permission: Permission,
 ): Promise<JWTPayload> => {
   const session = await requireAuth();
+  if (session.sessionType === "PIN" && session.storeId !== storeId) {
+    throw new AppError("PIN session is limited to its assigned store", 403);
+  }
   const store = await db.orm.public.Store.where({
     id: storeId,
     tenantId: session.organizationId,

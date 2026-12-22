@@ -130,6 +130,10 @@ model Session {
   userId String
   user   User   @relation(fields: [userId, tenantId], references: [id, tenantId], onDelete: Cascade)
 
+  // PIN sessions are scoped to exactly one store. Password sessions leave this null.
+  storeId String?
+  store   Store? @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
   // Devices are revoked (Device.status), never hard-deleted, hence Restrict.
   // Nullable deviceId + required tenantId: Postgres skips the FK check when
   // deviceId is null, which is what we want for web sessions.
@@ -138,6 +142,7 @@ model Session {
 
   @@index([userId])
   @@index([deviceId])
+  @@index([storeId, tenantId])
   @@index([tenantId])
   @@index([expiresAt])   // for the cleanup job
 }

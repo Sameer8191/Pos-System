@@ -22,6 +22,8 @@ export type JWTPayload = {
   organizationId: string;
   tenantRole: TenantRole;
   sessionId: string;
+  sessionType?: "PASSWORD" | "PIN";
+  storeId?: string | null;
 };
 
 const ACCESS_TOKEN_EXPIRES_IN = env.accessTokenExpiresIn;
@@ -87,6 +89,8 @@ export const verifyAccessToken = async (token: string): Promise<JWTPayload> => {
     organizationId: payload.organizationId,
     tenantRole: payload.tenantRole,
     sessionId: payload.sessionId,
+    ...(payload.sessionType === "PIN" || payload.sessionType === "PASSWORD" ? { sessionType: payload.sessionType } : {}),
+    ...(typeof payload.storeId === "string" || payload.storeId === null ? { storeId: payload.storeId } : {}),
   };
 };
 

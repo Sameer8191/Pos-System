@@ -4778,6 +4778,13 @@
                   }
                 }
               },
+              "storeId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "tenantId": {
                 "nullable": false,
                 "type": {
@@ -4849,6 +4856,24 @@
                   "namespace": "public"
                 }
               },
+              "store": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -4890,6 +4915,9 @@
                 },
                 "revokedAt": {
                   "column": "revokedAt"
+                },
+                "storeId": {
+                  "column": "storeId"
                 },
                 "tenantId": {
                   "column": "tenantId"
@@ -5787,6 +5815,23 @@
                 },
                 "to": {
                   "model": "Sale",
+                  "namespace": "public"
+                }
+              },
+              "sessions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Session",
                   "namespace": "public"
                 }
               },
@@ -12617,6 +12662,11 @@
                     "precision": 3
                   }
                 },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "tenantId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -12686,6 +12736,28 @@
                 },
                 {
                   "index": {
+                    "name": "Session_storeId_tenantId_idx_faf6d451"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "storeId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Session"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                },
+                {
+                  "index": {
                     "name": "Session_deviceId_tenantId_idx_8795b573"
                   },
                   "onDelete": "restrict",
@@ -12731,6 +12803,15 @@
                   ],
                   "name": "Session_expiresAt_idx_6b6b8c10",
                   "prefix": "Session_expiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "Session_storeId_tenantId_idx_faf6d451",
+                  "prefix": "Session_storeId_tenantId_idx",
                   "unique": false
                 },
                 {
@@ -15398,7 +15479,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ed9bcfaa943c00a4e4b66e44ce06d6595e27cfd829e7b1485c68c60291b2cabc"
+    "storageHash": "0fcb66e28b9b5698ab4ba96c301f9769bdb4d4d24c2fe027643e1835b186ada6"
   },
   "execution": {
     "executionHash": "b7605322852fd122372a8dc25889197e89a584a8193c9aa9cea364d6dcf5e0ec",
