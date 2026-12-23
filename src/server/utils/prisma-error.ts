@@ -15,6 +15,9 @@ export const mapPrismaError = (error: unknown): unknown => {
   const constraint = String(e?.constraint ?? e?.cause?.constraint ?? "").toLowerCase();
 
   if (state === "23505") {
+    if (constraint.toLowerCase().includes("supplier") && constraint.toLowerCase().includes("name")) {
+      return new AppError("Supplier name already exists", 409);
+    }
     if (constraint.includes("sku")) {
       return new AppError("Product SKU already exists", 409);
     }

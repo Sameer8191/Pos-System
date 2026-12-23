@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'0fcb66e28b9b5698ab4ba96c301f9769bdb4d4d24c2fe027643e1835b186ada6'>;
+  StorageHashBase<'a06801b00e85e30c7b5c1551dcb7fd5b0701b1e52efdca2692467335d2fd9aa7'>;
 export type ExecutionHash =
   ExecutionHashBase<'b7605322852fd122372a8dc25889197e89a584a8193c9aa9cea364d6dcf5e0ec'>;
 export type ProfileHash =
@@ -5521,18 +5521,15 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['id', 'tenantId'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['id', 'tenantId'] },
+                { readonly columns: readonly ['tenantId', 'name'] },
+              ];
               indexes: readonly [
                 {
                   readonly name: 'Supplier_tenantId_idx_c93ed4f1';
                   readonly prefix: 'Supplier_tenantId_idx';
                   readonly columns: readonly ['tenantId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'Supplier_tenantId_name_idx_ff85d432';
-                  readonly prefix: 'Supplier_tenantId_name_idx';
-                  readonly columns: readonly ['tenantId', 'name'];
                   readonly unique: false;
                 },
               ];

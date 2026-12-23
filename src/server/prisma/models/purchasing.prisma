@@ -20,6 +20,7 @@ model Supplier {
   purchases Purchase[]
 
   @@unique([id, tenantId])
+  @@unique([tenantId, name])
   @@index([tenantId, name])
 }
 

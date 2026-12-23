@@ -6,13 +6,13 @@ import { deleteSupplier, getSupplier, updateSupplier } from "@/src/server/servic
 import { updateSupplierSchema } from "@/src/server/validators/catalog/supplier.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 
-type Context = { params: Promise<{ id: string }> };
+type Context = { params: Promise<{ supplierId: string }> };
 
 export async function GET(_request: NextRequest, { params }: Context) {
   try {
     const user = await requirePermission("products:manage");
-    const { id } = await params;
-    const valid = parseCuid2Param(id, "supplier ID");
+    const { supplierId } = await params;
+    const valid = parseCuid2Param(supplierId, "supplier ID");
     if (!valid.ok) return valid.response;
     const data = await getSupplier(valid.data, user.organizationId);
     return NextResponse.json({ success: true, data });
@@ -23,8 +23,8 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   try {
     assertSafeOrigin(request);
     const user = await requirePermission("products:manage");
-    const { id } = await params;
-    const valid = parseCuid2Param(id, "supplier ID");
+    const { supplierId } = await params;
+    const valid = parseCuid2Param(supplierId, "supplier ID");
     if (!valid.ok) return valid.response;
     const parsed = await parseJsonBody(request, updateSupplierSchema);
     if (!parsed.ok) return parsed.response;
@@ -37,8 +37,8 @@ export async function DELETE(request: NextRequest, { params }: Context) {
   try {
     assertSafeOrigin(request);
     const user = await requirePermission("products:manage");
-    const { id } = await params;
-    const valid = parseCuid2Param(id, "supplier ID");
+    const { supplierId } = await params;
+    const valid = parseCuid2Param(supplierId, "supplier ID");
     if (!valid.ok) return valid.response;
     const data = await deleteSupplier(valid.data, user.organizationId);
     return NextResponse.json({ success: true, message: "Supplier deleted successfully", data });

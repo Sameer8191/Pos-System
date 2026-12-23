@@ -19,6 +19,26 @@ const credentials = () => ({
   keySecret: requiredEnv("RAZORPAY_KEY_SECRET"),
 });
 
+const razorpayGet = async (path: string): Promise<unknown> => {
+  const { keyId, keySecret } = credentials();
+  let response: Response;
+  try {
+    response = await fetch(`https://api.razorpay.com/v1/${path}`, {
+      headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` },
+      signal: AbortSignal.timeout(10_000),
+      cache: "no-store",
+    });
+  } catch {
+    throw new AppError("Payment gateway is unavailable", 502);
+  }
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw new AppError("Payment gateway could not verify the payment", 502);
+  return body;
+};
+
+export const fetchRazorpayOrder = (orderId: string) => razorpayGet(`orders/${encodeURIComponent(orderId)}`);
+export const fetchRazorpayPayment = (paymentId: string) => razorpayGet(`payments/${encodeURIComponent(paymentId)}`);
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 

@@ -14054,15 +14054,6 @@
                   "name": "Supplier_tenantId_idx_c93ed4f1",
                   "prefix": "Supplier_tenantId_idx",
                   "unique": false
-                },
-                {
-                  "columns": [
-                    "tenantId",
-                    "name"
-                  ],
-                  "name": "Supplier_tenantId_name_idx_ff85d432",
-                  "prefix": "Supplier_tenantId_name_idx",
-                  "unique": false
                 }
               ],
               "primaryKey": {
@@ -14075,6 +14066,12 @@
                   "columns": [
                     "id",
                     "tenantId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "name"
                   ]
                 }
               ]
@@ -15479,7 +15476,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0fcb66e28b9b5698ab4ba96c301f9769bdb4d4d24c2fe027643e1835b186ada6"
+    "storageHash": "a06801b00e85e30c7b5c1551dcb7fd5b0701b1e52efdca2692467335d2fd9aa7"
   },
   "execution": {
     "executionHash": "b7605322852fd122372a8dc25889197e89a584a8193c9aa9cea364d6dcf5e0ec",
