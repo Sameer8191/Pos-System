@@ -1,38 +1,39 @@
 import { db } from "@/src/server/prisma/db";
 import { NextResponse } from "next/server";
 import { logger } from "@/src/server/utils/logger";
+import { checkRedisHealth } from "@/src/server/redis/redis-health";
 
 export async function GET() {
-  try {
-    const healthQuery = db.raw.sql`
-      SELECT 1 AS ok
-    `
-      .returnsRow({ ok: "pg/int4@1" })
-      .build();
+  const [database, redis] = await Promise.all([
+    (async () => {
+      try {
+        const healthQuery = db.raw.sql`
+          SELECT 1 AS ok
+        `
+          .returnsRow({ ok: "pg/int4@1" })
+          .build();
 
-    await db.query(healthQuery);
-
-    return NextResponse.json({
-      success: true,
-      message: "Service is healthy",
+        await db.query(healthQuery);
+        return "connected" as const;
+      } catch (error) {
+        logger.error({ err: error }, "Database health check failed");
+        return "disconnected" as const;
+      }
+    })(),
+    checkRedisHealth().then((result) => result.status),
+  ]);
+  const healthy = database === "connected" && redis === "healthy";
+  return NextResponse.json(
+    {
+      success: healthy,
+      message: healthy ? "Service is healthy" : "Service is unhealthy",
       data: {
         api: "healthy",
-        database: "connected",
+        database,
+        redis,
+        application: healthy ? "healthy" : "unhealthy",
       },
-    });
-  } catch (error) {
-    logger.error({ err: error }, "Health check failed");
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Service is unhealthy",
-        data: {
-          api: "healthy",
-          database: "disconnected",
-        },
-      },
-      { status: 503 },
-    );
-  }
+    },
+    { status: healthy ? 200 : 503 },
+  );
 }

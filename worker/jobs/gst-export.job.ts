@@ -4,7 +4,7 @@ import type { Job } from "bullmq";
 import { z } from "zod";
 
 // Supported GST export formats
-export const GST_EXPORT_FORMATS = ["JSON", "CSV", "XLSX"] as const;
+export const GST_EXPORT_FORMATS = ["JSON", "CSV"] as const;
 
 // Job payload validation
 export const gstExportJobSchema = z

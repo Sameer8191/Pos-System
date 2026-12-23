@@ -39,9 +39,34 @@ import AppError from "../../utils/error";
 import { withDbErrors } from "../../utils/prisma-error";
 import { withDbRetry } from "../../utils/db-retry";
 import { fromMilli, hasFraction, toMilli } from "../../utils/decimal";
+import { addNotificationJob } from "../../queues/producers";
+import { WORKER_JOB_NAMES } from "../../queues";
+import { logger } from "../../utils/logger";
 
 // in the imports: replace findStoreById with the new one
 import { findActiveStoreByIdForTenant } from "../../repositories/core/store.repo";
+
+export const enqueueLowStockAlerts = async (
+  tenantId: string,
+  storeId: string,
+  productIds: string[],
+  sourceId: string,
+) => {
+  const uniqueProductIds = [...new Set(productIds)];
+  for (const productId of uniqueProductIds) {
+    try {
+      const balance = await db.orm.public.InventoryBalance.where({ tenantId, storeId, productId }).first();
+      if (!balance || balance.reorderLevel === null || toMilli(balance.onHand) > toMilli(balance.reorderLevel)) continue;
+      await addNotificationJob(
+        WORKER_JOB_NAMES.LOW_STOCK_ALERT,
+        { tenantId, storeId, productId },
+        { jobId: `low-${sourceId}-${productId}` },
+      );
+    } catch (error) {
+      logger.error({ err: error, tenantId, storeId, productId }, "Could not enqueue low-stock alert");
+    }
+  }
+};
 
 /* -------------------------------------------------------------------------- */
 /*  Helpers                                                                   */
@@ -260,6 +285,8 @@ const addStock = async (
     ),
   );
 
+  await enqueueLowStockAlerts(tenantId, data.storeId, data.items.map((item) => item.productId), entries[0]?.id ?? "stock-receive");
+
   return { entries, duplicate: false };
 };
 
@@ -319,6 +346,8 @@ export const adjustStock = async (
     ),
   );
 
+  await enqueueLowStockAlerts(tenantId, data.storeId, [data.productId], entries[0]?.id ?? "stock-adjustment");
+
   return { entries, duplicate: false };
 };
 
@@ -357,7 +386,7 @@ export const countStock = async (
     }
   }
 
-  return withDbErrors(() =>
+  const result = await withDbErrors(() =>
     withDbRetry(() => db.transaction(async (tx) => {
       const balance = await findBalanceForUpdate(
         data.storeId,
@@ -390,6 +419,10 @@ export const countStock = async (
       return { entries, duplicate: false, unchanged: difference === 0n };
     })),
   );
+  if (!result.duplicate) {
+    await enqueueLowStockAlerts(tenantId, data.storeId, [data.productId], result.entries[0]?.id ?? "stock-count");
+  }
+  return result;
 };
 
 export const updateReorderLevel = async (
@@ -410,7 +443,7 @@ export const updateReorderLevel = async (
     );
   }
 
-  return withDbErrors(() =>
+  const result = await withDbErrors(() =>
     withDbRetry(() =>
       setReorderLevel(
         data.storeId,
@@ -420,6 +453,8 @@ export const updateReorderLevel = async (
       ),
     ),
   );
+  await enqueueLowStockAlerts(tenantId, data.storeId, [data.productId], `reorder-${data.productId}-${Date.now()}`);
+  return result;
 };
 
 /* -------------------------------------------------------------------------- */

@@ -4,7 +4,7 @@ import type { Job } from "bullmq";
 import { z } from "zod";
 
 // Supported receipt delivery channels
-export const RECEIPT_CHANNELS = ["WHATSAPP", "EMAIL", "SMS"] as const;
+export const RECEIPT_CHANNELS = ["EMAIL"] as const;
 
 // Job payload validation
 export const sendReceiptJobSchema = z.object({

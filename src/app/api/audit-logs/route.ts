@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePermission } from "@/src/server/auth/guard";
+import { requirePermission, requireStorePermission } from "@/src/server/auth/guard";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { getAuditLogPageService } from "@/src/server/services/core/audit.service";
 
@@ -21,9 +21,11 @@ const querySchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await requirePermission("settings:manage");
     const query = querySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!query.success) return NextResponse.json({ success: false, message: "Invalid query", errors: query.error.flatten() }, { status: 400 });
+    const user = query.data.storeId
+      ? await requireStorePermission(query.data.storeId, "settings:manage")
+      : await requirePermission("settings:manage");
     const { page, limit, from, to, ...filters } = query.data;
     const data = await getAuditLogPageService(user.organizationId, {
       ...filters,
