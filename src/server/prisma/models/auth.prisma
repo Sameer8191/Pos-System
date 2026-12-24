@@ -38,6 +38,7 @@ model User {
   sentInvitations     UserInvitation[] @relation("UserInvitations")
   auditLogs           AuditLog[]
   sales               Sale[]
+  saleReturns         SaleReturn[] @relation("SaleReturnActor")
   stockEntries        StockLedger[]
   customerLedgerEntries CustomerLedgerEntry[]
   cashTransactions    CashTransaction[]

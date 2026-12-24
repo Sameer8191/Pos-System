@@ -371,6 +371,16 @@ export const returnSaleItems = async (
         entityType: "SaleReturn",
         entityId: data.saleId,
       }).all();
+      const persistedReturns = await tx.orm.public.SaleReturn.where({
+        tenantId,
+        storeId,
+        saleId: data.saleId,
+      }).all();
+      const persistedClientIds = new Set(persistedReturns.map((item) => item.clientId));
+      const legacyAuditRows = auditRows.filter((row) => {
+        const metadata = row.metadata as { clientId?: string } | null;
+        return !metadata?.clientId || !persistedClientIds.has(metadata.clientId);
+      });
       const duplicate = await tx.orm.public.AuditLog.where({
         tenantId,
         storeId,
@@ -415,12 +425,26 @@ export const returnSaleItems = async (
       }).all();
       const returned = new Map<string, bigint>();
       const refunded = new Map<string, number>();
-      for (const row of auditRows) {
+      const returnedTax = new Map<string, number>();
+      const persistedLines = persistedReturns.length
+        ? await tx.orm.public.SaleReturnLine.where({ tenantId })
+          .where((line) => line.saleReturnId.in(persistedReturns.map((item) => item.id))).all()
+        : [];
+      for (const item of persistedLines) {
+        returned.set(
+          item.saleLineId,
+          (returned.get(item.saleLineId) ?? 0n) + toMilli(String(item.quantity)),
+        );
+        refunded.set(item.saleLineId, (refunded.get(item.saleLineId) ?? 0) + item.amount);
+        returnedTax.set(item.saleLineId, (returnedTax.get(item.saleLineId) ?? 0) + item.taxAmount);
+      }
+      for (const row of legacyAuditRows) {
         const meta = row.metadata as {
           items?: {
             saleLineId: string;
             quantity: string | number;
             amount?: number;
+            taxAmount?: number;
           }[];
         } | null;
         for (const item of meta?.items ?? []) {
@@ -433,7 +457,23 @@ export const returnSaleItems = async (
             item.saleLineId,
             (refunded.get(item.saleLineId) ?? 0) + (item.amount ?? 0),
           );
+          returnedTax.set(
+            item.saleLineId,
+            (returnedTax.get(item.saleLineId) ?? 0) + (item.taxAmount ?? 0),
+          );
         }
+      }
+      // Re-derive cumulative tax from the total returned quantity. This keeps
+      // legacy audit-only returns and new persisted returns on the same rounding boundary.
+      for (const line of saleLines) {
+        const returnedQuantity = returned.get(line.id) ?? 0n;
+        const soldQuantity = toMilli(line.quantity);
+        returnedTax.set(
+          line.id,
+          returnedQuantity >= soldQuantity
+            ? line.taxAmount
+            : Number((BigInt(line.taxAmount) * returnedQuantity) / soldQuantity),
+        );
       }
       let refundAmount = 0;
       const processed = [];
@@ -457,12 +497,22 @@ export const returnSaleItems = async (
                 (BigInt(line.lineTotal) * cumulativeQuantity) /
                   lineQuantityMilli,
               );
+        const cumulativeTax =
+          cumulativeQuantity === lineQuantityMilli
+            ? line!.taxAmount
+            : Number(
+                (BigInt(line!.taxAmount) * cumulativeQuantity) /
+                  lineQuantityMilli,
+              );
         const amount =
           cumulativeRefund - (refunded.get(item.saleLineId) ?? 0);
+        const taxAmount =
+          cumulativeTax - (returnedTax.get(item.saleLineId) ?? 0);
         returned.set(item.saleLineId, cumulativeQuantity);
         refunded.set(item.saleLineId, cumulativeRefund);
+        returnedTax.set(item.saleLineId, cumulativeTax);
         refundAmount += amount;
-        processed.push({ ...item, amount });
+        processed.push({ ...item, amount, taxAmount });
       }
       const returnedProductIds = [...new Set(processed.map((item) =>
         saleLines.find((line) => line.id === item.saleLineId)!.productId,
@@ -494,7 +544,7 @@ export const returnSaleItems = async (
         if (product.trackStock)
           stockToRestore.push({ productId: line.productId, quantityMilli: toMilli(item.quantity) });
       }
-      const previous = auditRows.reduce(
+      const previous = legacyAuditRows.reduce(
         (totals, row) => {
           const meta = row.metadata as {
             refundAmount?: number;
@@ -506,6 +556,10 @@ export const returnSaleItems = async (
         },
         { refund: 0, cash: 0 },
       );
+      for (const item of persistedReturns) {
+        previous.refund += item.refundAmount;
+        previous.cash += item.cashRefundAmount;
+      }
       const { cashRefundAmount, ledgerCreditAmount } = splitRefund({
         refundAmount,
         saleTotal: sale.total,
@@ -538,6 +592,26 @@ export const returnSaleItems = async (
         refundAmount,
         cashRefundAmount,
       };
+      const persistedReturn = await tx.orm.public.SaleReturn.create({
+        tenantId,
+        storeId,
+        saleId: data.saleId,
+        actorId,
+        clientId: data.clientId,
+        reason: data.reason,
+        refundAmount,
+        cashRefundAmount,
+      });
+      for (const item of processed) {
+        await tx.orm.public.SaleReturnLine.create({
+          tenantId,
+          saleReturnId: persistedReturn.id,
+          saleLineId: item.saleLineId,
+          quantity: String(item.quantity),
+          amount: item.amount,
+          taxAmount: item.taxAmount,
+        });
+      }
       if (sale.customerId && ledgerCreditAmount > 0) {
         await createCustomerLedgerEntry({
           tenantId,

@@ -18,7 +18,7 @@ export const getReceipt = async (
   }).first();
   if (!sale) throw new AppError("Sale not found", 404);
 
-  const [items, payments, store, returnAuditLogs] = await Promise.all([
+  const [items, payments, store, returnAuditLogs, persistedReturns] = await Promise.all([
     db.orm.public.SaleLine.where({ saleId, tenantId }).all(),
     findPaymentsBySaleId(saleId, tenantId, storeId),
     db.orm.public.Store.where({ id: storeId, tenantId }).first(),
@@ -28,14 +28,20 @@ export const getReceipt = async (
       entityId: saleId,
       action: "sale.return",
     }),
+    db.orm.public.SaleReturn.where({ tenantId, storeId, saleId }).all(),
   ]);
   if (!store) throw new AppError("Store not found", 404);
-  const refundedAmount = returnAuditLogs.reduce((sum, row) => {
+  const persistedClients = new Set(persistedReturns.map((item) => item.clientId));
+  const legacyReturnAuditLogs = returnAuditLogs.filter((row) => {
+    const metadata = row.metadata as { clientId?: string } | null;
+    return !metadata?.clientId || !persistedClients.has(metadata.clientId);
+  });
+  const refundedAmount = persistedReturns.reduce((sum, item) => sum + item.refundAmount, 0) + legacyReturnAuditLogs.reduce((sum, row) => {
     const metadata = row.metadata as { refundAmount?: number } | null;
     return sum + (metadata?.refundAmount ?? 0);
   }, 0);
 
-  const cashRefunded = returnAuditLogs.reduce((sum, row) => {
+  const cashRefunded = persistedReturns.reduce((sum, item) => sum + item.cashRefundAmount, 0) + legacyReturnAuditLogs.reduce((sum, row) => {
     const metadata = row.metadata as { cashRefundAmount?: number } | null;
     return sum + (metadata?.cashRefundAmount ?? 0);
   }, 0);

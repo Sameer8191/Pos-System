@@ -1,0 +1,988 @@
+[
+  {
+    "id": "table.SaleReturn",
+    "label": "Create table \"SaleReturn\"",
+    "summary": "Creates table \"SaleReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"SaleReturn\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"SaleReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"SaleReturn\"",
+        "sql": "CREATE TABLE \"public\".\"SaleReturn\" (\n  \"actorId\" text NOT NULL,\n  \"cashRefundAmount\" int4 NOT NULL,\n  \"clientId\" text NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"reason\" text NOT NULL,\n  \"refundAmount\" int4 NOT NULL,\n  \"saleId\" text NOT NULL,\n  \"storeId\" text NOT NULL,\n  \"tenantId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"SaleReturn\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"SaleReturn\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.SaleReturnLine",
+    "label": "Create table \"SaleReturnLine\"",
+    "summary": "Creates table \"SaleReturnLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "SaleReturnLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"SaleReturnLine\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturnLine\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"SaleReturnLine\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"SaleReturnLine\"",
+        "sql": "CREATE TABLE \"public\".\"SaleReturnLine\" (\n  \"amount\" int4 NOT NULL,\n  \"id\" text NOT NULL,\n  \"quantity\" numeric(14,3) NOT NULL,\n  \"saleLineId\" text NOT NULL,\n  \"saleReturnId\" text NOT NULL,\n  \"taxAmount\" int4 NOT NULL,\n  \"tenantId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"SaleReturnLine\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturnLine\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"SaleReturnLine\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.SaleLine.SaleLine_id_tenantId_key",
+    "label": "Add unique constraint on \"SaleLine\" (id, tenantId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "SaleLine_id_tenantId_key",
+        "table": "SaleLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"SaleLine_id_tenantId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SaleLine_id_tenantId_key",
+          "public",
+          "\"public\".\"SaleLine\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"SaleLine_id_tenantId_key\" on \"SaleLine\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"SaleLine_id_tenantId_key\"",
+        "sql": "ALTER TABLE \"public\".\"SaleLine\" ADD CONSTRAINT \"SaleLine_id_tenantId_key\" UNIQUE (\"id\", \"tenantId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"SaleLine_id_tenantId_key\" exists on (id, tenantId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "SaleLine_id_tenantId_key",
+          "public",
+          "\"public\".\"SaleLine\"",
+          "u",
+          "[\"id\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.SaleReturn.SaleReturn_id_tenantId_key",
+    "label": "Add unique constraint on \"SaleReturn\" (id, tenantId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "SaleReturn_id_tenantId_key",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"SaleReturn_id_tenantId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SaleReturn_id_tenantId_key",
+          "public",
+          "\"public\".\"SaleReturn\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"SaleReturn_id_tenantId_key\" on \"SaleReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"SaleReturn_id_tenantId_key\"",
+        "sql": "ALTER TABLE \"public\".\"SaleReturn\" ADD CONSTRAINT \"SaleReturn_id_tenantId_key\" UNIQUE (\"id\", \"tenantId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"SaleReturn_id_tenantId_key\" exists on (id, tenantId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "SaleReturn_id_tenantId_key",
+          "public",
+          "\"public\".\"SaleReturn\"",
+          "u",
+          "[\"id\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.SaleReturn.SaleReturn_tenantId_storeId_clientId_key",
+    "label": "Add unique constraint on \"SaleReturn\" (tenantId, storeId, clientId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "SaleReturn_tenantId_storeId_clientId_key",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"SaleReturn_tenantId_storeId_clientId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SaleReturn_tenantId_storeId_clientId_key",
+          "public",
+          "\"public\".\"SaleReturn\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"SaleReturn_tenantId_storeId_clientId_key\" on \"SaleReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"SaleReturn_tenantId_storeId_clientId_key\"",
+        "sql": "ALTER TABLE \"public\".\"SaleReturn\" ADD CONSTRAINT \"SaleReturn_tenantId_storeId_clientId_key\" UNIQUE (\"tenantId\", \"storeId\", \"clientId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"SaleReturn_tenantId_storeId_clientId_key\" exists on (tenantId, storeId, clientId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "SaleReturn_tenantId_storeId_clientId_key",
+          "public",
+          "\"public\".\"SaleReturn\"",
+          "u",
+          "[\"tenantId\",\"storeId\",\"clientId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SaleReturn.SaleReturn_actorId_tenantId_idx_f1980a09",
+    "label": "Create index \"SaleReturn_actorId_tenantId_idx_f1980a09\" on \"SaleReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SaleReturn_actorId_tenantId_idx_f1980a09",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SaleReturn_actorId_tenantId_idx_f1980a09\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn_actorId_tenantId_idx_f1980a09\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SaleReturn_actorId_tenantId_idx_f1980a09\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SaleReturn_actorId_tenantId_idx_f1980a09\"",
+        "sql": "CREATE INDEX \"SaleReturn_actorId_tenantId_idx_f1980a09\" ON \"public\".\"SaleReturn\" (\"actorId\", \"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SaleReturn_actorId_tenantId_idx_f1980a09\" exists on \"SaleReturn\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn_actorId_tenantId_idx_f1980a09\"",
+          "i",
+          "I",
+          "\"public\".\"SaleReturn\"",
+          "btree",
+          "[\"actorId\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SaleReturn.SaleReturn_saleId_tenantId_storeId_idx_41eea125",
+    "label": "Create index \"SaleReturn_saleId_tenantId_storeId_idx_41eea125\" on \"SaleReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SaleReturn_saleId_tenantId_storeId_idx_41eea125",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SaleReturn_saleId_tenantId_storeId_idx_41eea125\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn_saleId_tenantId_storeId_idx_41eea125\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SaleReturn_saleId_tenantId_storeId_idx_41eea125\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SaleReturn_saleId_tenantId_storeId_idx_41eea125\"",
+        "sql": "CREATE INDEX \"SaleReturn_saleId_tenantId_storeId_idx_41eea125\" ON \"public\".\"SaleReturn\" (\"saleId\", \"tenantId\", \"storeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SaleReturn_saleId_tenantId_storeId_idx_41eea125\" exists on \"SaleReturn\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn_saleId_tenantId_storeId_idx_41eea125\"",
+          "i",
+          "I",
+          "\"public\".\"SaleReturn\"",
+          "btree",
+          "[\"saleId\",\"tenantId\",\"storeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SaleReturn.SaleReturn_storeId_tenantId_idx_faf6d451",
+    "label": "Create index \"SaleReturn_storeId_tenantId_idx_faf6d451\" on \"SaleReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SaleReturn_storeId_tenantId_idx_faf6d451",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SaleReturn_storeId_tenantId_idx_faf6d451\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn_storeId_tenantId_idx_faf6d451\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SaleReturn_storeId_tenantId_idx_faf6d451\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SaleReturn_storeId_tenantId_idx_faf6d451\"",
+        "sql": "CREATE INDEX \"SaleReturn_storeId_tenantId_idx_faf6d451\" ON \"public\".\"SaleReturn\" (\"storeId\", \"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SaleReturn_storeId_tenantId_idx_faf6d451\" exists on \"SaleReturn\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn_storeId_tenantId_idx_faf6d451\"",
+          "i",
+          "I",
+          "\"public\".\"SaleReturn\"",
+          "btree",
+          "[\"storeId\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SaleReturn.SaleReturn_tenantId_idx_c93ed4f1",
+    "label": "Create index \"SaleReturn_tenantId_idx_c93ed4f1\" on \"SaleReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SaleReturn_tenantId_idx_c93ed4f1",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SaleReturn_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SaleReturn_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SaleReturn_tenantId_idx_c93ed4f1\"",
+        "sql": "CREATE INDEX \"SaleReturn_tenantId_idx_c93ed4f1\" ON \"public\".\"SaleReturn\" (\"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SaleReturn_tenantId_idx_c93ed4f1\" exists on \"SaleReturn\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn_tenantId_idx_c93ed4f1\"",
+          "i",
+          "I",
+          "\"public\".\"SaleReturn\"",
+          "btree",
+          "[\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SaleReturn.SaleReturn_tenantId_saleId_createdAt_idx_b8264eac",
+    "label": "Create index \"SaleReturn_tenantId_saleId_createdAt_idx_b8264eac\" on \"SaleReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SaleReturn_tenantId_saleId_createdAt_idx_b8264eac",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SaleReturn_tenantId_saleId_createdAt_idx_b8264eac\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn_tenantId_saleId_createdAt_idx_b8264eac\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SaleReturn_tenantId_saleId_createdAt_idx_b8264eac\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SaleReturn_tenantId_saleId_createdAt_idx_b8264eac\"",
+        "sql": "CREATE INDEX \"SaleReturn_tenantId_saleId_createdAt_idx_b8264eac\" ON \"public\".\"SaleReturn\" (\"tenantId\", \"saleId\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SaleReturn_tenantId_saleId_createdAt_idx_b8264eac\" exists on \"SaleReturn\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturn_tenantId_saleId_createdAt_idx_b8264eac\"",
+          "i",
+          "I",
+          "\"public\".\"SaleReturn\"",
+          "btree",
+          "[\"tenantId\",\"saleId\",\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SaleReturnLine.SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3",
+    "label": "Create index \"SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3\" on \"SaleReturnLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3",
+        "table": "SaleReturnLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3\"",
+        "sql": "CREATE INDEX \"SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3\" ON \"public\".\"SaleReturnLine\" (\"saleLineId\", \"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3\" exists on \"SaleReturnLine\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3\"",
+          "i",
+          "I",
+          "\"public\".\"SaleReturnLine\"",
+          "btree",
+          "[\"saleLineId\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SaleReturnLine.SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa",
+    "label": "Create index \"SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa\" on \"SaleReturnLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa",
+        "table": "SaleReturnLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa\"",
+        "sql": "CREATE INDEX \"SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa\" ON \"public\".\"SaleReturnLine\" (\"saleReturnId\", \"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa\" exists on \"SaleReturnLine\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa\"",
+          "i",
+          "I",
+          "\"public\".\"SaleReturnLine\"",
+          "btree",
+          "[\"saleReturnId\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SaleReturnLine.SaleReturnLine_tenantId_saleLineId_idx_8ee78ce6",
+    "label": "Create index \"SaleReturnLine_tenantId_saleLineId_idx_8ee78ce6\" on \"SaleReturnLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SaleReturnLine_tenantId_saleLineId_idx_8ee78ce6",
+        "table": "SaleReturnLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SaleReturnLine_tenantId_saleLineId_idx_8ee78ce6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturnLine_tenantId_saleLineId_idx_8ee78ce6\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SaleReturnLine_tenantId_saleLineId_idx_8ee78ce6\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SaleReturnLine_tenantId_saleLineId_idx_8ee78ce6\"",
+        "sql": "CREATE INDEX \"SaleReturnLine_tenantId_saleLineId_idx_8ee78ce6\" ON \"public\".\"SaleReturnLine\" (\"tenantId\", \"saleLineId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SaleReturnLine_tenantId_saleLineId_idx_8ee78ce6\" exists on \"SaleReturnLine\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturnLine_tenantId_saleLineId_idx_8ee78ce6\"",
+          "i",
+          "I",
+          "\"public\".\"SaleReturnLine\"",
+          "btree",
+          "[\"tenantId\",\"saleLineId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SaleReturnLine.SaleReturnLine_tenantId_saleReturnId_idx_751e0787",
+    "label": "Create index \"SaleReturnLine_tenantId_saleReturnId_idx_751e0787\" on \"SaleReturnLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SaleReturnLine_tenantId_saleReturnId_idx_751e0787",
+        "table": "SaleReturnLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SaleReturnLine_tenantId_saleReturnId_idx_751e0787\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturnLine_tenantId_saleReturnId_idx_751e0787\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SaleReturnLine_tenantId_saleReturnId_idx_751e0787\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SaleReturnLine_tenantId_saleReturnId_idx_751e0787\"",
+        "sql": "CREATE INDEX \"SaleReturnLine_tenantId_saleReturnId_idx_751e0787\" ON \"public\".\"SaleReturnLine\" (\"tenantId\", \"saleReturnId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SaleReturnLine_tenantId_saleReturnId_idx_751e0787\" exists on \"SaleReturnLine\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SaleReturnLine_tenantId_saleReturnId_idx_751e0787\"",
+          "i",
+          "I",
+          "\"public\".\"SaleReturnLine\"",
+          "btree",
+          "[\"tenantId\",\"saleReturnId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SaleReturn.SaleReturn_tenantId_fkey",
+    "label": "Add foreign key \"SaleReturn_tenantId_fkey\" on \"SaleReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SaleReturn_tenantId_fkey",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SaleReturn_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SaleReturn_tenantId_fkey",
+          "public",
+          "\"public\".\"SaleReturn\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SaleReturn_tenantId_fkey\" on \"SaleReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SaleReturn_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SaleReturn\"\nADD CONSTRAINT \"SaleReturn_tenantId_fkey\"\nFOREIGN KEY (\"tenantId\")\nREFERENCES \"public\".\"Tenant\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SaleReturn_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SaleReturn_tenantId_fkey",
+          "public",
+          "\"public\".\"SaleReturn\"",
+          "f",
+          "[\"tenantId\"]",
+          "\"public\".\"Tenant\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SaleReturn.SaleReturn_storeId_tenantId_fkey",
+    "label": "Add foreign key \"SaleReturn_storeId_tenantId_fkey\" on \"SaleReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SaleReturn_storeId_tenantId_fkey",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SaleReturn_storeId_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SaleReturn_storeId_tenantId_fkey",
+          "public",
+          "\"public\".\"SaleReturn\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SaleReturn_storeId_tenantId_fkey\" on \"SaleReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SaleReturn_storeId_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SaleReturn\"\nADD CONSTRAINT \"SaleReturn_storeId_tenantId_fkey\"\nFOREIGN KEY (\"storeId\", \"tenantId\")\nREFERENCES \"public\".\"Store\" (\"id\", \"tenantId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SaleReturn_storeId_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SaleReturn_storeId_tenantId_fkey",
+          "public",
+          "\"public\".\"SaleReturn\"",
+          "f",
+          "[\"storeId\",\"tenantId\"]",
+          "\"public\".\"Store\"",
+          "[\"id\",\"tenantId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SaleReturn.SaleReturn_saleId_tenantId_storeId_fkey",
+    "label": "Add foreign key \"SaleReturn_saleId_tenantId_storeId_fkey\" on \"SaleReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SaleReturn_saleId_tenantId_storeId_fkey",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SaleReturn_saleId_tenantId_storeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SaleReturn_saleId_tenantId_storeId_fkey",
+          "public",
+          "\"public\".\"SaleReturn\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SaleReturn_saleId_tenantId_storeId_fkey\" on \"SaleReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SaleReturn_saleId_tenantId_storeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SaleReturn\"\nADD CONSTRAINT \"SaleReturn_saleId_tenantId_storeId_fkey\"\nFOREIGN KEY (\"saleId\", \"tenantId\", \"storeId\")\nREFERENCES \"public\".\"Sale\" (\"id\", \"tenantId\", \"storeId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SaleReturn_saleId_tenantId_storeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SaleReturn_saleId_tenantId_storeId_fkey",
+          "public",
+          "\"public\".\"SaleReturn\"",
+          "f",
+          "[\"saleId\",\"tenantId\",\"storeId\"]",
+          "\"public\".\"Sale\"",
+          "[\"id\",\"tenantId\",\"storeId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SaleReturn.SaleReturn_actorId_tenantId_fkey",
+    "label": "Add foreign key \"SaleReturn_actorId_tenantId_fkey\" on \"SaleReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SaleReturn_actorId_tenantId_fkey",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SaleReturn_actorId_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SaleReturn_actorId_tenantId_fkey",
+          "public",
+          "\"public\".\"SaleReturn\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SaleReturn_actorId_tenantId_fkey\" on \"SaleReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SaleReturn_actorId_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SaleReturn\"\nADD CONSTRAINT \"SaleReturn_actorId_tenantId_fkey\"\nFOREIGN KEY (\"actorId\", \"tenantId\")\nREFERENCES \"public\".\"User\" (\"id\", \"tenantId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SaleReturn_actorId_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SaleReturn_actorId_tenantId_fkey",
+          "public",
+          "\"public\".\"SaleReturn\"",
+          "f",
+          "[\"actorId\",\"tenantId\"]",
+          "\"public\".\"User\"",
+          "[\"id\",\"tenantId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SaleReturnLine.SaleReturnLine_saleReturnId_tenantId_fkey",
+    "label": "Add foreign key \"SaleReturnLine_saleReturnId_tenantId_fkey\" on \"SaleReturnLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SaleReturnLine_saleReturnId_tenantId_fkey",
+        "table": "SaleReturnLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SaleReturnLine_saleReturnId_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SaleReturnLine_saleReturnId_tenantId_fkey",
+          "public",
+          "\"public\".\"SaleReturnLine\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SaleReturnLine_saleReturnId_tenantId_fkey\" on \"SaleReturnLine\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SaleReturnLine_saleReturnId_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SaleReturnLine\"\nADD CONSTRAINT \"SaleReturnLine_saleReturnId_tenantId_fkey\"\nFOREIGN KEY (\"saleReturnId\", \"tenantId\")\nREFERENCES \"public\".\"SaleReturn\" (\"id\", \"tenantId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SaleReturnLine_saleReturnId_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SaleReturnLine_saleReturnId_tenantId_fkey",
+          "public",
+          "\"public\".\"SaleReturnLine\"",
+          "f",
+          "[\"saleReturnId\",\"tenantId\"]",
+          "\"public\".\"SaleReturn\"",
+          "[\"id\",\"tenantId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SaleReturnLine.SaleReturnLine_saleLineId_tenantId_fkey",
+    "label": "Add foreign key \"SaleReturnLine_saleLineId_tenantId_fkey\" on \"SaleReturnLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SaleReturnLine_saleLineId_tenantId_fkey",
+        "table": "SaleReturnLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SaleReturnLine_saleLineId_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SaleReturnLine_saleLineId_tenantId_fkey",
+          "public",
+          "\"public\".\"SaleReturnLine\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SaleReturnLine_saleLineId_tenantId_fkey\" on \"SaleReturnLine\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SaleReturnLine_saleLineId_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SaleReturnLine\"\nADD CONSTRAINT \"SaleReturnLine_saleLineId_tenantId_fkey\"\nFOREIGN KEY (\"saleLineId\", \"tenantId\")\nREFERENCES \"public\".\"SaleLine\" (\"id\", \"tenantId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SaleReturnLine_saleLineId_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SaleReturnLine_saleLineId_tenantId_fkey",
+          "public",
+          "\"public\".\"SaleReturnLine\"",
+          "f",
+          "[\"saleLineId\",\"tenantId\"]",
+          "\"public\".\"SaleLine\"",
+          "[\"id\",\"tenantId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

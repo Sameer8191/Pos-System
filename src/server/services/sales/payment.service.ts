@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db } from "../../prisma/db";
+import { db, type Tx } from "../../prisma/db";
 import {
   createPayment as createPaymentRecord,
   findPaymentByClientId,
@@ -14,7 +14,44 @@ import AppError from "../../utils/error";
 import { withDbRetry } from "../../utils/db-retry";
 import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
 
-const PAYABLE_SALE_STATUSES = new Set(["COMPLETED"]);
+const PAYABLE_SALE_STATUSES = new Set(["COMPLETED", "PARTIALLY_REFUNDED"]);
+
+const getReturnCredit = async (
+  saleId: string,
+  tenantId: string,
+  storeId: string,
+  tx: Tx,
+) => {
+  const returns = await tx.orm.public.SaleReturn.where({
+    tenantId,
+    storeId,
+    saleId,
+  }).all();
+  const returnIds = new Set(returns.map((item) => item.clientId));
+  const legacyAuditRows = await tx.orm.public.AuditLog.where({
+    tenantId,
+    storeId,
+    entityType: "SaleReturn",
+    entityId: saleId,
+    action: "sale.return",
+  }).all();
+  const legacyCredit = legacyAuditRows.reduce((total, row) => {
+    const metadata = row.metadata as {
+      clientId?: string;
+      refundAmount?: number;
+      cashRefundAmount?: number;
+    } | null;
+    if (metadata?.clientId && returnIds.has(metadata.clientId)) return total;
+    return total + Math.max(
+      0,
+      (metadata?.refundAmount ?? 0) - (metadata?.cashRefundAmount ?? 0),
+    );
+  }, 0);
+  return legacyCredit + returns.reduce(
+    (total, item) => total + item.refundAmount - item.cashRefundAmount,
+    0,
+  );
+};
 
 export const getPayment = async (id: string, tenantId: string, storeId: string) => {
   const payment = await findPaymentById(id, tenantId, storeId);
@@ -72,7 +109,13 @@ export const createPayment = async (
           throw new AppError("Cannot take payment on this sale", 409);
         }
 
-        const remaining = sale.total - sale.amountPaid;
+        const returnCredit = await getReturnCredit(
+          sale.id,
+          tenantId,
+          storeId,
+          tx,
+        );
+        const remaining = sale.total - sale.amountPaid - returnCredit;
         if (remaining <= 0) throw new AppError("Sale is already fully paid", 409);
         if (data.amount > remaining) {
           throw new AppError("Payment amount exceeds the outstanding balance", 400);

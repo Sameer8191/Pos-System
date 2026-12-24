@@ -32,6 +32,7 @@ model Sale {
   stockEntries StockLedger[]
   payments Payment[]
   receiptDeliveries ReceiptChannelDelivery[]
+  returns SaleReturn[]
 
   @@unique([id, tenantId])
   @@unique([id, tenantId, storeId])
@@ -58,9 +59,53 @@ model SaleLine {
   sale     Sale @relation(fields: [saleId, tenantId], references: [id, tenantId], onDelete: Restrict)
   productId String
   product   Product @relation(fields: [productId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  returns SaleReturnLine[]
 
+  @@unique([id, tenantId])
   @@index([tenantId, saleId])
   @@index([tenantId, productId])
+}
+
+// Returns are first-class immutable records. Amounts are in paise and retain
+// the original line's tax allocation for accurate GST reporting.
+model SaleReturn {
+  id              String   @id @onCreate(cuid(2))
+  clientId        String
+  reason          String
+  refundAmount    Int
+  cashRefundAmount Int
+  createdAt       DateTime @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId  String
+  store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  saleId   String
+  sale     Sale @relation(fields: [saleId, tenantId, storeId], references: [id, tenantId, storeId], onDelete: Restrict)
+  actorId  String
+  actor    User @relation("SaleReturnActor", fields: [actorId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  items SaleReturnLine[]
+
+  @@unique([id, tenantId])
+  @@unique([tenantId, storeId, clientId])
+  @@index([tenantId, saleId, createdAt])
+}
+
+model SaleReturnLine {
+  id           String        @id @onCreate(cuid(2))
+  quantity     NumericString(14, 3)
+  amount       Int           // returned line total in paise, including tax
+  taxAmount    Int
+
+  tenantId     String
+  saleReturnId String
+  saleReturn   SaleReturn @relation(fields: [saleReturnId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  saleLineId   String
+  saleLine     SaleLine @relation(fields: [saleLineId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@index([tenantId, saleReturnId])
+  @@index([tenantId, saleLineId])
 }
 
 // InventoryBalance is the current on-hand quantity used for atomic checkout

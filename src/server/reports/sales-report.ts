@@ -4,6 +4,7 @@ import { db } from "../prisma/db";
 import type { ReportFilters } from "./report-utils";
 import { validateReportFilters } from "./report-utils";
 import { fromMilli, toMilli } from "../utils/decimal";
+import { getSaleReturnLineTotals } from "./sale-return-totals";
 
 export const getSalesReport = async (
   tenantId: string,
@@ -19,7 +20,7 @@ export const getSalesReport = async (
   if (filters.to) query = query.where((sale) => sale.createdAt.lte(filters.to!));
   const allSales = await query.all();
   const sales = allSales.filter((sale) =>
-    sale.status === "COMPLETED" || sale.status === "PARTIALLY_REFUNDED",
+    ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(String(sale.status)),
   );
 
   const saleIds = sales.map((sale) => sale.id);
@@ -27,20 +28,55 @@ export const getSalesReport = async (
     ? await db.orm.public.SaleLine.where({ tenantId })
       .where((line) => line.saleId.in(saleIds)).all()
     : [];
+  const returnTotals = await getSaleReturnLineTotals(tenantId, saleIds, lines, filters.storeId);
+  const returnsBySale = new Map<string, { amount: number; taxAmount: number; cashRefundAmount: number }>();
+  for (const line of lines) {
+    const returned = returnTotals.get(line.id);
+    if (!returned) continue;
+    const sale = sales.find((item) => item.id === line.saleId);
+    if (!sale) continue;
+    const aggregate = returnsBySale.get(sale.id) ?? { amount: 0, taxAmount: 0, cashRefundAmount: 0 };
+    aggregate.amount += returned.amount;
+    aggregate.taxAmount += returned.taxAmount;
+    returnsBySale.set(sale.id, aggregate);
+  }
+  const cashRefundRows = saleIds.length
+    ? await db.orm.public.SaleReturn.where({ tenantId })
+      .where((item) => item.saleId.in(saleIds)).all()
+    : [];
+  const cashRefundBySale = new Map<string, number>();
+  for (const item of cashRefundRows) {
+    cashRefundBySale.set(item.saleId, (cashRefundBySale.get(item.saleId) ?? 0) + item.cashRefundAmount);
+  }
+  const legacyReturns = saleIds.length
+    ? await db.orm.public.AuditLog.where({ tenantId, action: "sale.return", entityType: "SaleReturn" })
+      .where((row) => row.entityId.in(saleIds)).all()
+    : [];
+  const persistedReturnClients = new Set(cashRefundRows.map((item) => item.clientId));
+  for (const row of legacyReturns) {
+    if (!row.entityId) continue;
+    const metadata = row.metadata as { clientId?: string; cashRefundAmount?: number } | null;
+    if (metadata?.clientId && persistedReturnClients.has(metadata.clientId)) continue;
+    if (metadata?.cashRefundAmount) {
+      cashRefundBySale.set(row.entityId, (cashRefundBySale.get(row.entityId) ?? 0) + metadata.cashRefundAmount);
+      const aggregate = returnsBySale.get(row.entityId);
+      if (aggregate) aggregate.cashRefundAmount += metadata.cashRefundAmount;
+    }
+  }
 
   const paymentMethods = new Map<string, { count: number; total: number }>();
   const daily = new Map<string, { count: number; total: number; tax: number }>();
   for (const sale of sales) {
     const method = paymentMethods.get(sale.paymentMethod) ?? { count: 0, total: 0 };
     method.count++;
-    method.total += sale.total;
+    method.total += sale.total - (returnsBySale.get(sale.id)?.amount ?? 0);
     paymentMethods.set(sale.paymentMethod, method);
 
     const date = sale.createdAt.toISOString().slice(0, 10);
     const day = daily.get(date) ?? { count: 0, total: 0, tax: 0 };
     day.count++;
-    day.total += sale.total;
-    day.tax += sale.taxTotal;
+    day.total += sale.total - (returnsBySale.get(sale.id)?.amount ?? 0);
+    day.tax += sale.taxTotal - (returnsBySale.get(sale.id)?.taxAmount ?? 0);
     daily.set(date, day);
   }
 
@@ -61,9 +97,10 @@ export const getSalesReport = async (
       amount: 0,
       tax: 0,
     };
-    product.quantityMilli += toMilli(line.quantity);
-    product.amount += line.lineTotal;
-    product.tax += line.taxAmount;
+    const returned = returnTotals.get(line.id);
+    product.quantityMilli += toMilli(line.quantity) - (returned?.quantityMilli ?? 0n);
+    product.amount += line.lineTotal - (returned?.amount ?? 0);
+    product.tax += line.taxAmount - (returned?.taxAmount ?? 0);
     products.set(line.productId, product);
   }
 
@@ -72,11 +109,16 @@ export const getSalesReport = async (
     summary: {
       transactionCount: sales.length,
       grossSales: sales.reduce((sum, sale) => sum + sale.total, 0),
-      taxableSales: sales.reduce((sum, sale) => sum + sale.total - sale.taxTotal, 0),
+      refunds: [...returnsBySale.values()].reduce((sum, returned) => sum + returned.amount, 0),
+      netSales: sales.reduce((sum, sale) => sum + sale.total - (returnsBySale.get(sale.id)?.amount ?? 0), 0),
+      taxableSales: sales.reduce((sum, sale) => sum + sale.total - sale.taxTotal - (returnsBySale.get(sale.id)?.amount ?? 0) + (returnsBySale.get(sale.id)?.taxAmount ?? 0), 0),
       discounts: sales.reduce((sum, sale) => sum + sale.discount, 0),
-      taxCollected: sales.reduce((sum, sale) => sum + sale.taxTotal, 0),
+      taxCollected: sales.reduce((sum, sale) => sum + sale.taxTotal - (returnsBySale.get(sale.id)?.taxAmount ?? 0), 0),
       amountPaid: sales.reduce((sum, sale) => sum + sale.amountPaid, 0),
-      outstanding: sales.reduce((sum, sale) => sum + sale.total - sale.amountPaid, 0),
+      outstanding: sales.reduce((sum, sale) => sum + Math.max(
+        0,
+        sale.total - sale.amountPaid - (returnsBySale.get(sale.id)?.amount ?? 0) + (cashRefundBySale.get(sale.id) ?? 0),
+      ), 0),
     },
     paymentMethods: [...paymentMethods].map(([method, values]) => ({ method, ...values })),
     daily: [...daily].sort(([a], [b]) => a.localeCompare(b)).map(([date, values]) => ({ date, ...values })),

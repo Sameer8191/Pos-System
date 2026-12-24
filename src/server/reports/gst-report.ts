@@ -3,6 +3,7 @@ import "server-only";
 import { db } from "../prisma/db";
 import type { ReportFilters } from "./report-utils";
 import { validateReportFilters } from "./report-utils";
+import { getSaleReturnLineTotals } from "./sale-return-totals";
 
 type TaxRow = {
   rateBps: number;
@@ -36,7 +37,7 @@ export const getGstReport = async (
 
   const [allSales, allPurchases] = await Promise.all([saleQuery.all(), purchaseQuery.all()]);
   const sales = allSales.filter((sale) =>
-    sale.status === "COMPLETED" || sale.status === "PARTIALLY_REFUNDED",
+    ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(String(sale.status)),
   );
   const purchases = allPurchases.filter((purchase) => purchase.status !== "CANCELLED");
   const [saleLines, purchaseLines] = await Promise.all([
@@ -49,6 +50,12 @@ export const getGstReport = async (
         .where((line) => line.purchaseId.in(purchases.map((purchase) => purchase.id))).all()
       : Promise.resolve([]),
   ]);
+  const returnTotals = await getSaleReturnLineTotals(
+    tenantId,
+    sales.map((sale) => sale.id),
+    saleLines,
+    filters.storeId,
+  );
 
   const productIds = [...new Set([
     ...saleLines.map((line) => line.productId),
@@ -62,6 +69,9 @@ export const getGstReport = async (
 
   const outputTax = new Map<string, TaxRow>();
   for (const line of saleLines) {
+    const returned = returnTotals.get(line.id);
+    const returnedAmount = returned?.amount ?? 0;
+    const returnedTax = returned?.taxAmount ?? 0;
     const hsnCode = hsnByProductId.get(line.productId) ?? null;
     const key = `${line.taxRateBps}:${hsnCode ?? ""}`;
     const row = outputTax.get(key) ?? {
@@ -70,8 +80,8 @@ export const getGstReport = async (
       taxableAmount: 0,
       taxAmount: 0,
     };
-    row.taxableAmount += line.lineTotal - line.taxAmount;
-    row.taxAmount += line.taxAmount;
+    row.taxableAmount += line.lineTotal - returnedAmount - line.taxAmount + returnedTax;
+    row.taxAmount += line.taxAmount - returnedTax;
     outputTax.set(key, row);
   }
 

@@ -104,6 +104,14 @@
       "model": "SaleLine",
       "namespace": "public"
     },
+    "SaleReturn": {
+      "model": "SaleReturn",
+      "namespace": "public"
+    },
+    "SaleReturnLine": {
+      "model": "SaleReturnLine",
+      "namespace": "public"
+    },
     "Session": {
       "model": "Session",
       "namespace": "public"
@@ -4896,6 +4904,25 @@
                   "namespace": "public"
                 }
               },
+              "returns": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId",
+                    "storeId"
+                  ],
+                  "targetFields": [
+                    "saleId",
+                    "tenantId",
+                    "storeId"
+                  ]
+                },
+                "to": {
+                  "model": "SaleReturn",
+                  "namespace": "public"
+                }
+              },
               "shift": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -5144,6 +5171,23 @@
                   "namespace": "public"
                 }
               },
+              "returns": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "saleLineId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SaleReturnLine",
+                  "namespace": "public"
+                }
+              },
               "sale": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -5207,6 +5251,332 @@
               },
               "namespaceId": "public",
               "table": "SaleLine"
+            }
+          },
+          "SaleReturn": {
+            "fields": {
+              "actorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "cashRefundAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "clientId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reason": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "refundAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "saleId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "actor": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "actorId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "items": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "saleReturnId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SaleReturnLine",
+                  "namespace": "public"
+                }
+              },
+              "sale": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "saleId",
+                    "tenantId",
+                    "storeId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId",
+                    "storeId"
+                  ]
+                },
+                "to": {
+                  "model": "Sale",
+                  "namespace": "public"
+                }
+              },
+              "store": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "tenant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tenant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "actorId": {
+                  "column": "actorId"
+                },
+                "cashRefundAmount": {
+                  "column": "cashRefundAmount"
+                },
+                "clientId": {
+                  "column": "clientId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "reason": {
+                  "column": "reason"
+                },
+                "refundAmount": {
+                  "column": "refundAmount"
+                },
+                "saleId": {
+                  "column": "saleId"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "SaleReturn"
+            }
+          },
+          "SaleReturnLine": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "quantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                }
+              },
+              "saleLineId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "saleReturnId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "taxAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "saleLine": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "saleLineId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SaleLine",
+                  "namespace": "public"
+                }
+              },
+              "saleReturn": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "saleReturnId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SaleReturn",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "quantity": {
+                  "column": "quantity"
+                },
+                "saleLineId": {
+                  "column": "saleLineId"
+                },
+                "saleReturnId": {
+                  "column": "saleReturnId"
+                },
+                "taxAmount": {
+                  "column": "taxAmount"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "SaleReturnLine"
             }
           },
           "Session": {
@@ -6326,6 +6696,23 @@
                 },
                 "to": {
                   "model": "ReceiptChannelDelivery",
+                  "namespace": "public"
+                }
+              },
+              "saleReturns": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SaleReturn",
                   "namespace": "public"
                 }
               },
@@ -7472,6 +7859,21 @@
                   "namespace": "public"
                 }
               },
+              "saleReturns": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SaleReturn",
+                  "namespace": "public"
+                }
+              },
               "sales": {
                 "cardinality": "1:N",
                 "on": {
@@ -8325,6 +8727,23 @@
                 },
                 "to": {
                   "model": "Shift",
+                  "namespace": "public"
+                }
+              },
+              "saleReturns": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "actorId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SaleReturn",
                   "namespace": "public"
                 }
               },
@@ -13932,6 +14351,365 @@
                   "id"
                 ]
               },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                }
+              ]
+            },
+            "SaleReturn": {
+              "columns": {
+                "actorId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "cashRefundAmount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "clientId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "refundAmount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "saleId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "SaleReturn_tenantId_idx_c93ed4f1"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SaleReturn"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tenant"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "SaleReturn_storeId_tenantId_idx_faf6d451"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "storeId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SaleReturn"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "SaleReturn_saleId_tenantId_storeId_idx_41eea125"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "saleId",
+                      "tenantId",
+                      "storeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SaleReturn"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId",
+                      "storeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Sale"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "SaleReturn_actorId_tenantId_idx_f1980a09"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "actorId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SaleReturn"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "actorId",
+                    "tenantId"
+                  ],
+                  "name": "SaleReturn_actorId_tenantId_idx_f1980a09",
+                  "prefix": "SaleReturn_actorId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "saleId",
+                    "tenantId",
+                    "storeId"
+                  ],
+                  "name": "SaleReturn_saleId_tenantId_storeId_idx_41eea125",
+                  "prefix": "SaleReturn_saleId_tenantId_storeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "SaleReturn_storeId_tenantId_idx_faf6d451",
+                  "prefix": "SaleReturn_storeId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "SaleReturn_tenantId_idx_c93ed4f1",
+                  "prefix": "SaleReturn_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "saleId",
+                    "createdAt"
+                  ],
+                  "name": "SaleReturn_tenantId_saleId_createdAt_idx_b8264eac",
+                  "prefix": "SaleReturn_tenantId_saleId_createdAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "storeId",
+                    "clientId"
+                  ]
+                }
+              ]
+            },
+            "SaleReturnLine": {
+              "columns": {
+                "amount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "quantity": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 14,
+                    "scale": 3
+                  }
+                },
+                "saleLineId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "saleReturnId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "taxAmount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "saleReturnId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SaleReturnLine"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SaleReturn"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "saleLineId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SaleReturnLine"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SaleLine"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "saleLineId",
+                    "tenantId"
+                  ],
+                  "name": "SaleReturnLine_saleLineId_tenantId_idx_4eb9b6b3",
+                  "prefix": "SaleReturnLine_saleLineId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "saleReturnId",
+                    "tenantId"
+                  ],
+                  "name": "SaleReturnLine_saleReturnId_tenantId_idx_523fe8aa",
+                  "prefix": "SaleReturnLine_saleReturnId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "saleLineId"
+                  ],
+                  "name": "SaleReturnLine_tenantId_saleLineId_idx_8ee78ce6",
+                  "prefix": "SaleReturnLine_tenantId_saleLineId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "saleReturnId"
+                  ],
+                  "name": "SaleReturnLine_tenantId_saleReturnId_idx_751e0787",
+                  "prefix": "SaleReturnLine_tenantId_saleReturnId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
               "uniques": []
             },
             "Session": {
@@ -17166,10 +17944,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5f4e58502c7b7c5934ac049425cd042be7459473434a98eb8f653ad6b1146bcd"
+    "storageHash": "dcd45c857ed6de20a0c424c4b366cb39dba9e50ee0cd582f00d57984101ee417"
   },
   "execution": {
-    "executionHash": "2410579ad3fc7e162c5a4b174cd66e6aaddc4fcf8c07556aeda956db236f3c17",
+    "executionHash": "578c1975389b1b06e48d49f584dd238d6dccebfbc0222aa18224107963aca992",
     "mutations": {
       "defaults": [
         {
@@ -17632,6 +18410,28 @@
           },
           "ref": {
             "entry": "SaleLine",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "SaleReturn",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "SaleReturnLine",
             "field": "id",
             "namespace": "public"
           }
