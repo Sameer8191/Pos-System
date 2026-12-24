@@ -1,0 +1,888 @@
+[
+  {
+    "id": "table.GstExportArtifact",
+    "label": "Create table \"GstExportArtifact\"",
+    "summary": "Creates table \"GstExportArtifact\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "GstExportArtifact"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"GstExportArtifact\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"GstExportArtifact\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"GstExportArtifact\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"GstExportArtifact\"",
+        "sql": "CREATE TABLE \"public\".\"GstExportArtifact\" (\n  \"content\" bytea NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"format\" text NOT NULL,\n  \"fromDate\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"storeId\" text NOT NULL,\n  \"tenantId\" text NOT NULL,\n  \"toDate\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"GstExportArtifact_format_check_321e9b3d\" CHECK (\"format\" IN ('JSON', 'CSV', 'XLSX'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"GstExportArtifact\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"GstExportArtifact\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"GstExportArtifact\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.ReceiptChannelDelivery",
+    "label": "Create table \"ReceiptChannelDelivery\"",
+    "summary": "Creates table \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ReceiptChannelDelivery\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ReceiptChannelDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ReceiptChannelDelivery\"",
+        "sql": "CREATE TABLE \"public\".\"ReceiptChannelDelivery\" (\n  \"attempts\" int4 DEFAULT 0 NOT NULL,\n  \"channel\" text NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"lastError\" text,\n  \"providerMessageId\" text,\n  \"saleId\" text NOT NULL,\n  \"sentAt\" timestamptz(3),\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"storeId\" text NOT NULL,\n  \"tenantId\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ReceiptChannelDelivery_channel_check_0efa4255\" CHECK (\"channel\" IN ('EMAIL', 'SMS', 'WHATSAPP')),\n  CONSTRAINT \"ReceiptChannelDelivery_status_check_cbc544c0\" CHECK (\"status\" IN ('PENDING', 'SENT', 'FAILED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ReceiptChannelDelivery\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ReceiptChannelDelivery\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.GstExportArtifact.GstExportArtifact_tenantId_storeId_fromDate_toDate_format_key",
+    "label": "Add unique constraint on \"GstExportArtifact\" (tenantId, storeId, fromDate, toDate, format)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "GstExportArtifact_tenantId_storeId_fromDate_toDate_format_key",
+        "table": "GstExportArtifact"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"GstExportArtifact_tenantId_storeId_fromDate_toDate_format_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "GstExportArtifact_tenantId_storeId_fromDate_toDate_format_key",
+          "public",
+          "\"public\".\"GstExportArtifact\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"GstExportArtifact_tenantId_storeId_fromDate_toDate_format_key\" on \"GstExportArtifact\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"GstExportArtifact_tenantId_storeId_fromDate_toDate_format_key\"",
+        "sql": "ALTER TABLE \"public\".\"GstExportArtifact\" ADD CONSTRAINT \"GstExportArtifact_tenantId_storeId_fromDate_toDate_format_key\" UNIQUE (\"tenantId\", \"storeId\", \"fromDate\", \"toDate\", \"format\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"GstExportArtifact_tenantId_storeId_fromDate_toDate_format_key\" exists on (tenantId, storeId, fromDate, toDate, format)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "GstExportArtifact_tenantId_storeId_fromDate_toDate_format_key",
+          "public",
+          "\"public\".\"GstExportArtifact\"",
+          "u",
+          "[\"tenantId\",\"storeId\",\"fromDate\",\"toDate\",\"format\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.GstExportArtifact.GstExportArtifact_id_tenantId_storeId_key",
+    "label": "Add unique constraint on \"GstExportArtifact\" (id, tenantId, storeId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "GstExportArtifact_id_tenantId_storeId_key",
+        "table": "GstExportArtifact"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"GstExportArtifact_id_tenantId_storeId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "GstExportArtifact_id_tenantId_storeId_key",
+          "public",
+          "\"public\".\"GstExportArtifact\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"GstExportArtifact_id_tenantId_storeId_key\" on \"GstExportArtifact\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"GstExportArtifact_id_tenantId_storeId_key\"",
+        "sql": "ALTER TABLE \"public\".\"GstExportArtifact\" ADD CONSTRAINT \"GstExportArtifact_id_tenantId_storeId_key\" UNIQUE (\"id\", \"tenantId\", \"storeId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"GstExportArtifact_id_tenantId_storeId_key\" exists on (id, tenantId, storeId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "GstExportArtifact_id_tenantId_storeId_key",
+          "public",
+          "\"public\".\"GstExportArtifact\"",
+          "u",
+          "[\"id\",\"tenantId\",\"storeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.ReceiptChannelDelivery.ReceiptChannelDelivery_tenantId_saleId_channel_key",
+    "label": "Add unique constraint on \"ReceiptChannelDelivery\" (tenantId, saleId, channel)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ReceiptChannelDelivery_tenantId_saleId_channel_key",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ReceiptChannelDelivery_tenantId_saleId_channel_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_tenantId_saleId_channel_key",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ReceiptChannelDelivery_tenantId_saleId_channel_key\" on \"ReceiptChannelDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ReceiptChannelDelivery_tenantId_saleId_channel_key\"",
+        "sql": "ALTER TABLE \"public\".\"ReceiptChannelDelivery\" ADD CONSTRAINT \"ReceiptChannelDelivery_tenantId_saleId_channel_key\" UNIQUE (\"tenantId\", \"saleId\", \"channel\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"ReceiptChannelDelivery_tenantId_saleId_channel_key\" exists on (tenantId, saleId, channel)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_tenantId_saleId_channel_key",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\"",
+          "u",
+          "[\"tenantId\",\"saleId\",\"channel\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.GstExportArtifact.GstExportArtifact_storeId_tenantId_idx_faf6d451",
+    "label": "Create index \"GstExportArtifact_storeId_tenantId_idx_faf6d451\" on \"GstExportArtifact\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "GstExportArtifact_storeId_tenantId_idx_faf6d451",
+        "table": "GstExportArtifact"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"GstExportArtifact_storeId_tenantId_idx_faf6d451\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"GstExportArtifact_storeId_tenantId_idx_faf6d451\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"GstExportArtifact_storeId_tenantId_idx_faf6d451\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"GstExportArtifact_storeId_tenantId_idx_faf6d451\"",
+        "sql": "CREATE INDEX \"GstExportArtifact_storeId_tenantId_idx_faf6d451\" ON \"public\".\"GstExportArtifact\" (\"storeId\", \"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"GstExportArtifact_storeId_tenantId_idx_faf6d451\" exists on \"GstExportArtifact\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"GstExportArtifact_storeId_tenantId_idx_faf6d451\"",
+          "i",
+          "I",
+          "\"public\".\"GstExportArtifact\"",
+          "btree",
+          "[\"storeId\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.GstExportArtifact.GstExportArtifact_tenantId_idx_c93ed4f1",
+    "label": "Create index \"GstExportArtifact_tenantId_idx_c93ed4f1\" on \"GstExportArtifact\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "GstExportArtifact_tenantId_idx_c93ed4f1",
+        "table": "GstExportArtifact"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"GstExportArtifact_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"GstExportArtifact_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"GstExportArtifact_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"GstExportArtifact_tenantId_idx_c93ed4f1\"",
+        "sql": "CREATE INDEX \"GstExportArtifact_tenantId_idx_c93ed4f1\" ON \"public\".\"GstExportArtifact\" (\"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"GstExportArtifact_tenantId_idx_c93ed4f1\" exists on \"GstExportArtifact\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"GstExportArtifact_tenantId_idx_c93ed4f1\"",
+          "i",
+          "I",
+          "\"public\".\"GstExportArtifact\"",
+          "btree",
+          "[\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.GstExportArtifact.GstExportArtifact_tenantId_storeId_createdAt_idx_720c885d",
+    "label": "Create index \"GstExportArtifact_tenantId_storeId_createdAt_idx_720c885d\" on \"GstExportArtifact\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "GstExportArtifact_tenantId_storeId_createdAt_idx_720c885d",
+        "table": "GstExportArtifact"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"GstExportArtifact_tenantId_storeId_createdAt_idx_720c885d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"GstExportArtifact_tenantId_storeId_createdAt_idx_720c885d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"GstExportArtifact_tenantId_storeId_createdAt_idx_720c885d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"GstExportArtifact_tenantId_storeId_createdAt_idx_720c885d\"",
+        "sql": "CREATE INDEX \"GstExportArtifact_tenantId_storeId_createdAt_idx_720c885d\" ON \"public\".\"GstExportArtifact\" (\"tenantId\", \"storeId\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"GstExportArtifact_tenantId_storeId_createdAt_idx_720c885d\" exists on \"GstExportArtifact\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"GstExportArtifact_tenantId_storeId_createdAt_idx_720c885d\"",
+          "i",
+          "I",
+          "\"public\".\"GstExportArtifact\"",
+          "btree",
+          "[\"tenantId\",\"storeId\",\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ReceiptChannelDelivery.ReceiptChannelDelivery_saleId_tenantId_idx_ebba7b76",
+    "label": "Create index \"ReceiptChannelDelivery_saleId_tenantId_idx_ebba7b76\" on \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ReceiptChannelDelivery_saleId_tenantId_idx_ebba7b76",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ReceiptChannelDelivery_saleId_tenantId_idx_ebba7b76\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery_saleId_tenantId_idx_ebba7b76\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ReceiptChannelDelivery_saleId_tenantId_idx_ebba7b76\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ReceiptChannelDelivery_saleId_tenantId_idx_ebba7b76\"",
+        "sql": "CREATE INDEX \"ReceiptChannelDelivery_saleId_tenantId_idx_ebba7b76\" ON \"public\".\"ReceiptChannelDelivery\" (\"saleId\", \"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ReceiptChannelDelivery_saleId_tenantId_idx_ebba7b76\" exists on \"ReceiptChannelDelivery\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery_saleId_tenantId_idx_ebba7b76\"",
+          "i",
+          "I",
+          "\"public\".\"ReceiptChannelDelivery\"",
+          "btree",
+          "[\"saleId\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ReceiptChannelDelivery.ReceiptChannelDelivery_status_createdAt_idx_58610442",
+    "label": "Create index \"ReceiptChannelDelivery_status_createdAt_idx_58610442\" on \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ReceiptChannelDelivery_status_createdAt_idx_58610442",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ReceiptChannelDelivery_status_createdAt_idx_58610442\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery_status_createdAt_idx_58610442\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ReceiptChannelDelivery_status_createdAt_idx_58610442\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ReceiptChannelDelivery_status_createdAt_idx_58610442\"",
+        "sql": "CREATE INDEX \"ReceiptChannelDelivery_status_createdAt_idx_58610442\" ON \"public\".\"ReceiptChannelDelivery\" (\"status\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ReceiptChannelDelivery_status_createdAt_idx_58610442\" exists on \"ReceiptChannelDelivery\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery_status_createdAt_idx_58610442\"",
+          "i",
+          "I",
+          "\"public\".\"ReceiptChannelDelivery\"",
+          "btree",
+          "[\"status\",\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ReceiptChannelDelivery.ReceiptChannelDelivery_storeId_tenantId_idx_faf6d451",
+    "label": "Create index \"ReceiptChannelDelivery_storeId_tenantId_idx_faf6d451\" on \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ReceiptChannelDelivery_storeId_tenantId_idx_faf6d451",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ReceiptChannelDelivery_storeId_tenantId_idx_faf6d451\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery_storeId_tenantId_idx_faf6d451\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ReceiptChannelDelivery_storeId_tenantId_idx_faf6d451\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ReceiptChannelDelivery_storeId_tenantId_idx_faf6d451\"",
+        "sql": "CREATE INDEX \"ReceiptChannelDelivery_storeId_tenantId_idx_faf6d451\" ON \"public\".\"ReceiptChannelDelivery\" (\"storeId\", \"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ReceiptChannelDelivery_storeId_tenantId_idx_faf6d451\" exists on \"ReceiptChannelDelivery\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery_storeId_tenantId_idx_faf6d451\"",
+          "i",
+          "I",
+          "\"public\".\"ReceiptChannelDelivery\"",
+          "btree",
+          "[\"storeId\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ReceiptChannelDelivery.ReceiptChannelDelivery_tenantId_idx_c93ed4f1",
+    "label": "Create index \"ReceiptChannelDelivery_tenantId_idx_c93ed4f1\" on \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ReceiptChannelDelivery_tenantId_idx_c93ed4f1",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ReceiptChannelDelivery_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ReceiptChannelDelivery_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ReceiptChannelDelivery_tenantId_idx_c93ed4f1\"",
+        "sql": "CREATE INDEX \"ReceiptChannelDelivery_tenantId_idx_c93ed4f1\" ON \"public\".\"ReceiptChannelDelivery\" (\"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ReceiptChannelDelivery_tenantId_idx_c93ed4f1\" exists on \"ReceiptChannelDelivery\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery_tenantId_idx_c93ed4f1\"",
+          "i",
+          "I",
+          "\"public\".\"ReceiptChannelDelivery\"",
+          "btree",
+          "[\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ReceiptChannelDelivery.ReceiptChannelDelivery_tenantId_storeId_createdAt_idx_720c885d",
+    "label": "Create index \"ReceiptChannelDelivery_tenantId_storeId_createdAt_idx_720c885d\" on \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ReceiptChannelDelivery_tenantId_storeId_createdAt_idx_720c885d",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ReceiptChannelDelivery_tenantId_storeId_createdAt_idx_720c885d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery_tenantId_storeId_createdAt_idx_720c885d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ReceiptChannelDelivery_tenantId_storeId_createdAt_idx_720c885d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ReceiptChannelDelivery_tenantId_storeId_createdAt_idx_720c885d\"",
+        "sql": "CREATE INDEX \"ReceiptChannelDelivery_tenantId_storeId_createdAt_idx_720c885d\" ON \"public\".\"ReceiptChannelDelivery\" (\"tenantId\", \"storeId\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ReceiptChannelDelivery_tenantId_storeId_createdAt_idx_720c885d\" exists on \"ReceiptChannelDelivery\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ReceiptChannelDelivery_tenantId_storeId_createdAt_idx_720c885d\"",
+          "i",
+          "I",
+          "\"public\".\"ReceiptChannelDelivery\"",
+          "btree",
+          "[\"tenantId\",\"storeId\",\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.GstExportArtifact.GstExportArtifact_tenantId_fkey",
+    "label": "Add foreign key \"GstExportArtifact_tenantId_fkey\" on \"GstExportArtifact\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "GstExportArtifact_tenantId_fkey",
+        "table": "GstExportArtifact"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"GstExportArtifact_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "GstExportArtifact_tenantId_fkey",
+          "public",
+          "\"public\".\"GstExportArtifact\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"GstExportArtifact_tenantId_fkey\" on \"GstExportArtifact\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"GstExportArtifact_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"GstExportArtifact\"\nADD CONSTRAINT \"GstExportArtifact_tenantId_fkey\"\nFOREIGN KEY (\"tenantId\")\nREFERENCES \"public\".\"Tenant\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"GstExportArtifact_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "GstExportArtifact_tenantId_fkey",
+          "public",
+          "\"public\".\"GstExportArtifact\"",
+          "f",
+          "[\"tenantId\"]",
+          "\"public\".\"Tenant\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.GstExportArtifact.GstExportArtifact_storeId_tenantId_fkey",
+    "label": "Add foreign key \"GstExportArtifact_storeId_tenantId_fkey\" on \"GstExportArtifact\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "GstExportArtifact_storeId_tenantId_fkey",
+        "table": "GstExportArtifact"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"GstExportArtifact_storeId_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "GstExportArtifact_storeId_tenantId_fkey",
+          "public",
+          "\"public\".\"GstExportArtifact\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"GstExportArtifact_storeId_tenantId_fkey\" on \"GstExportArtifact\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"GstExportArtifact_storeId_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"GstExportArtifact\"\nADD CONSTRAINT \"GstExportArtifact_storeId_tenantId_fkey\"\nFOREIGN KEY (\"storeId\", \"tenantId\")\nREFERENCES \"public\".\"Store\" (\"id\", \"tenantId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"GstExportArtifact_storeId_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "GstExportArtifact_storeId_tenantId_fkey",
+          "public",
+          "\"public\".\"GstExportArtifact\"",
+          "f",
+          "[\"storeId\",\"tenantId\"]",
+          "\"public\".\"Store\"",
+          "[\"id\",\"tenantId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ReceiptChannelDelivery.ReceiptChannelDelivery_tenantId_fkey",
+    "label": "Add foreign key \"ReceiptChannelDelivery_tenantId_fkey\" on \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ReceiptChannelDelivery_tenantId_fkey",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ReceiptChannelDelivery_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_tenantId_fkey",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ReceiptChannelDelivery_tenantId_fkey\" on \"ReceiptChannelDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ReceiptChannelDelivery_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ReceiptChannelDelivery\"\nADD CONSTRAINT \"ReceiptChannelDelivery_tenantId_fkey\"\nFOREIGN KEY (\"tenantId\")\nREFERENCES \"public\".\"Tenant\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ReceiptChannelDelivery_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_tenantId_fkey",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\"",
+          "f",
+          "[\"tenantId\"]",
+          "\"public\".\"Tenant\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ReceiptChannelDelivery.ReceiptChannelDelivery_storeId_tenantId_fkey",
+    "label": "Add foreign key \"ReceiptChannelDelivery_storeId_tenantId_fkey\" on \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ReceiptChannelDelivery_storeId_tenantId_fkey",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ReceiptChannelDelivery_storeId_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_storeId_tenantId_fkey",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ReceiptChannelDelivery_storeId_tenantId_fkey\" on \"ReceiptChannelDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ReceiptChannelDelivery_storeId_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ReceiptChannelDelivery\"\nADD CONSTRAINT \"ReceiptChannelDelivery_storeId_tenantId_fkey\"\nFOREIGN KEY (\"storeId\", \"tenantId\")\nREFERENCES \"public\".\"Store\" (\"id\", \"tenantId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ReceiptChannelDelivery_storeId_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_storeId_tenantId_fkey",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\"",
+          "f",
+          "[\"storeId\",\"tenantId\"]",
+          "\"public\".\"Store\"",
+          "[\"id\",\"tenantId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ReceiptChannelDelivery.ReceiptChannelDelivery_saleId_tenantId_fkey",
+    "label": "Add foreign key \"ReceiptChannelDelivery_saleId_tenantId_fkey\" on \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ReceiptChannelDelivery_saleId_tenantId_fkey",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ReceiptChannelDelivery_saleId_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_saleId_tenantId_fkey",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ReceiptChannelDelivery_saleId_tenantId_fkey\" on \"ReceiptChannelDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ReceiptChannelDelivery_saleId_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ReceiptChannelDelivery\"\nADD CONSTRAINT \"ReceiptChannelDelivery_saleId_tenantId_fkey\"\nFOREIGN KEY (\"saleId\", \"tenantId\")\nREFERENCES \"public\".\"Sale\" (\"id\", \"tenantId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ReceiptChannelDelivery_saleId_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_saleId_tenantId_fkey",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\"",
+          "f",
+          "[\"saleId\",\"tenantId\"]",
+          "\"public\".\"Sale\"",
+          "[\"id\",\"tenantId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,349 @@
+[
+  {
+    "id": "dropCheckConstraint.ReceiptChannelDelivery.ReceiptChannelDelivery_status_check_cbc544c0",
+    "label": "Drop check constraint \"ReceiptChannelDelivery_status_check_cbc544c0\" on \"ReceiptChannelDelivery\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "ReceiptChannelDelivery_status_check_cbc544c0",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ReceiptChannelDelivery_status_check_cbc544c0\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_status_check_cbc544c0",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"ReceiptChannelDelivery_status_check_cbc544c0\" on \"ReceiptChannelDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"ReceiptChannelDelivery_status_check_cbc544c0\"",
+        "sql": "ALTER TABLE \"public\".\"ReceiptChannelDelivery\" DROP CONSTRAINT \"ReceiptChannelDelivery_status_check_cbc544c0\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"ReceiptChannelDelivery_status_check_cbc544c0\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_status_check_cbc544c0",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ReceiptChannelDelivery_status_check_cbc544c0\" on \"ReceiptChannelDelivery\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.Customer.whatsappReceiptOptIn",
+    "label": "Add column \"whatsappReceiptOptIn\" to \"Customer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "whatsappReceiptOptIn",
+        "table": "Customer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"whatsappReceiptOptIn\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "whatsappReceiptOptIn"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"whatsappReceiptOptIn\" on \"Customer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"whatsappReceiptOptIn\"",
+        "sql": "ALTER TABLE \"public\".\"Customer\" ADD COLUMN \"whatsappReceiptOptIn\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"whatsappReceiptOptIn\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "whatsappReceiptOptIn"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"whatsappReceiptOptIn\" on \"Customer\""
+        }
+      },
+      {
+        "description": "verify column \"whatsappReceiptOptIn\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "whatsappReceiptOptIn",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"whatsappReceiptOptIn\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "whatsappReceiptOptIn",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Customer.whatsappReceiptOptInAt",
+    "label": "Add column \"whatsappReceiptOptInAt\" to \"Customer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "whatsappReceiptOptInAt",
+        "table": "Customer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"whatsappReceiptOptInAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "whatsappReceiptOptInAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"whatsappReceiptOptInAt\" on \"Customer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"whatsappReceiptOptInAt\"",
+        "sql": "ALTER TABLE \"public\".\"Customer\" ADD COLUMN \"whatsappReceiptOptInAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"whatsappReceiptOptInAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "whatsappReceiptOptInAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"whatsappReceiptOptInAt\" on \"Customer\""
+        }
+      },
+      {
+        "description": "verify column \"whatsappReceiptOptInAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "whatsappReceiptOptInAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ReceiptChannelDelivery.deliveredAt",
+    "label": "Add column \"deliveredAt\" to \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "deliveredAt",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"deliveredAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ReceiptChannelDelivery",
+          "deliveredAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"deliveredAt\" on \"ReceiptChannelDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"deliveredAt\"",
+        "sql": "ALTER TABLE \"public\".\"ReceiptChannelDelivery\" ADD COLUMN \"deliveredAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"deliveredAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ReceiptChannelDelivery",
+          "deliveredAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"deliveredAt\" on \"ReceiptChannelDelivery\""
+        }
+      },
+      {
+        "description": "verify column \"deliveredAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ReceiptChannelDelivery",
+          "deliveredAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ReceiptChannelDelivery.failedAt",
+    "label": "Add column \"failedAt\" to \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "failedAt",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"failedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ReceiptChannelDelivery",
+          "failedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"failedAt\" on \"ReceiptChannelDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"failedAt\"",
+        "sql": "ALTER TABLE \"public\".\"ReceiptChannelDelivery\" ADD COLUMN \"failedAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"failedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ReceiptChannelDelivery",
+          "failedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"failedAt\" on \"ReceiptChannelDelivery\""
+        }
+      },
+      {
+        "description": "verify column \"failedAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ReceiptChannelDelivery",
+          "failedAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.ReceiptChannelDelivery.ReceiptChannelDelivery_status_check_3c607dd6",
+    "label": "Add check constraint \"ReceiptChannelDelivery_status_check_3c607dd6\" on \"ReceiptChannelDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "ReceiptChannelDelivery_status_check_3c607dd6",
+        "table": "ReceiptChannelDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ReceiptChannelDelivery_status_check_3c607dd6\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_status_check_3c607dd6",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ReceiptChannelDelivery_status_check_3c607dd6\" on \"ReceiptChannelDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"ReceiptChannelDelivery_status_check_3c607dd6\"",
+        "sql": "ALTER TABLE \"public\".\"ReceiptChannelDelivery\" ADD CONSTRAINT \"ReceiptChannelDelivery_status_check_3c607dd6\" CHECK (\"status\" IN ('PENDING', 'SENT', 'DELIVERED', 'FAILED'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"ReceiptChannelDelivery_status_check_3c607dd6\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "ReceiptChannelDelivery_status_check_3c607dd6",
+          "public",
+          "\"public\".\"ReceiptChannelDelivery\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]
