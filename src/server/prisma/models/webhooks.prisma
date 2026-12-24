@@ -1,0 +1,42 @@
+// use prisma-8
+
+// Outbound webhook subscriptions and durable delivery state.
+model WebhookEndpoint {
+  id        String   @id @onCreate(cuid(2))
+  url       String
+  secret    String   // AES-256-GCM encrypted by the webhook service
+  events    String[]
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  deliveries WebhookDelivery[]
+
+  @@unique([id, tenantId])
+  @@unique([tenantId, url])
+  @@index([tenantId, isActive])
+}
+
+model WebhookDelivery {
+  id             String               @id @onCreate(cuid(2))
+  event          String
+  payload        Json
+  status         WebhookDeliveryStatus @default(PENDING)
+  attempts       Int                  @default(0)
+  nextAttemptAt  DateTime             @default(now())
+  lastStatusCode Int?
+  lastError      String?
+  deliveredAt    DateTime?
+  createdAt      DateTime             @default(now())
+
+  tenantId   String
+  tenant     Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  endpointId String
+  endpoint   WebhookEndpoint @relation(fields: [endpointId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([id, tenantId])
+  @@index([tenantId, endpointId, createdAt])
+  @@index([status, nextAttemptAt])
+}

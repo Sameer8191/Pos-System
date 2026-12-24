@@ -1,0 +1,44 @@
+// use prisma-8
+
+model ReceiptChannelDelivery {
+  id                String                @id @onCreate(cuid(2))
+  channel           ReceiptChannel
+  status            ReceiptDeliveryStatus @default(PENDING)
+  attempts          Int                   @default(0)
+  providerMessageId String?
+  deliveredAt       DateTime?
+  failedAt          DateTime?
+  lastError         String?
+  sentAt            DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         temporal.UpdatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId  String
+  store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  saleId   String
+  sale     Sale @relation(fields: [saleId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([tenantId, saleId, channel])
+  @@index([tenantId, storeId, createdAt])
+  @@index([status, createdAt])
+}
+
+model GstExportArtifact {
+  id        String          @id @onCreate(cuid(2))
+  fromDate  String
+  toDate    String
+  format    GstExportFormat
+  content   Bytes
+  createdAt DateTime        @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId  String
+  store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([tenantId, storeId, fromDate, toDate, format])
+  @@unique([id, tenantId, storeId])
+  @@index([tenantId, storeId, createdAt])
+}

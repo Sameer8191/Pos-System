@@ -115,6 +115,8 @@ model Customer {
   name      String
   email     String?
   phone     String?
+  whatsappReceiptOptIn Boolean @default(false)
+  whatsappReceiptOptInAt DateTime?
   address   String?
   createdAt DateTime  @default(now())
   updatedAt temporal.UpdatedAt

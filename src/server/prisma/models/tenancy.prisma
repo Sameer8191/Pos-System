@@ -30,6 +30,10 @@ model Tenant {
   shifts Shift[]
   settings TenantSetting[]
   syncChanges SyncChange[]
+  webhookEndpoints WebhookEndpoint[]
+  webhookDeliveries WebhookDelivery[]
+  receiptDeliveries ReceiptChannelDelivery[]
+  gstExportArtifacts GstExportArtifact[]
 }
 
 model Store {
@@ -73,6 +77,8 @@ model Store {
   purchases Purchase[]
   expenses Expense[]
   shifts Shift[]
+  receiptDeliveries ReceiptChannelDelivery[]
+  gstExportArtifacts GstExportArtifact[]
   settings StoreSetting[]
   syncChanges SyncChange[]
 

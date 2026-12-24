@@ -31,6 +31,7 @@ model Sale {
   items SaleLine[]
   stockEntries StockLedger[]
   payments Payment[]
+  receiptDeliveries ReceiptChannelDelivery[]
 
   @@unique([id, tenantId])
   @@unique([id, tenantId, storeId])

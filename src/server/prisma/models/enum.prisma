@@ -88,3 +88,28 @@ enum ShiftStatus {
   OPEN
   CLOSED
 }
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+enum ReceiptChannel {
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum ReceiptDeliveryStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+}
+
+enum GstExportFormat {
+  JSON
+  CSV
+  XLSX
+}
