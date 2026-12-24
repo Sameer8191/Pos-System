@@ -4,7 +4,7 @@ import type { Job } from "bullmq";
 import { z } from "zod";
 
 // Supported GST export formats
-export const GST_EXPORT_FORMATS = ["JSON", "CSV"] as const;
+export const GST_EXPORT_FORMATS = ["JSON", "CSV", "XLSX"] as const;
 
 // Job payload validation
 export const gstExportJobSchema = z
@@ -35,6 +35,7 @@ export type GstExportJobResult = {
   format: (typeof GST_EXPORT_FORMATS)[number];
   status: "GENERATED";
   exportId: string;
+  downloadUrl?: string;
 };
 
 // GST export handler dependency

@@ -9,6 +9,11 @@ export const saleItemSchema = z.strictObject({
   quantity: positiveQuantitySchema,
 });
 
+const receiptChannelsSchema = z.array(z.enum(["EMAIL", "SMS", "WHATSAPP"]))
+  .min(1).max(3)
+  .refine((channels) => new Set(channels).size === channels.length, "Duplicate receipt channels are not allowed")
+  .default(["EMAIL"]);
+
 export type SaleItemInput = z.infer<typeof saleItemSchema>;
 
 export const createSaleSchema = z.strictObject({
@@ -21,6 +26,8 @@ export const createSaleSchema = z.strictObject({
     .refine((items) => new Set(items.map((item) => item.productId)).size === items.length, "A product can only appear once per sale"),
 
   customerId: z.cuid2("Invalid customer ID").optional(),
+
+  receiptChannels: receiptChannelsSchema,
 
   discount: paiseSchema.default(0),
 

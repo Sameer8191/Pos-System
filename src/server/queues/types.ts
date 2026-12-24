@@ -1,10 +1,10 @@
 import "server-only";
-export type SendReceiptJobData = { tenantId: string; storeId: string; saleId: string; channels: "EMAIL"[] };
+export type SendReceiptJobData = { tenantId: string; storeId: string; saleId: string; channels: ("EMAIL" | "SMS" | "WHATSAPP")[] };
 export type LowStockAlertJobData = { tenantId: string; storeId: string; productId: string };
 export type WebhookRetryJobData = { tenantId: string; deliveryId: string };
 export type StockSnapshotJobData = { tenantId: string; storeId: string; snapshotDate: string };
 export type DailySummaryJobData = { tenantId: string; storeId: string; summaryDate: string };
-export type GstExportJobData = { tenantId: string; storeId: string; fromDate: string; toDate: string; format: "JSON" | "CSV" };
+export type GstExportJobData = { tenantId: string; storeId: string; fromDate: string; toDate: string; format: "JSON" | "CSV" | "XLSX" };
 
 export const WORKER_JOB_NAMES = {
   SEND_RECEIPT: "send-receipt",

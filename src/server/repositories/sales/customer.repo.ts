@@ -30,4 +30,5 @@ export const createCustomerRecord = (
   email: data.email ?? null,
   phone: data.phone ?? null,
   address: data.address ?? null,
+  whatsappReceiptOptInAt: data.whatsappReceiptOptIn ? new Date() : null,
 });

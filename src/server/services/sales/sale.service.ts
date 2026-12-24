@@ -16,6 +16,7 @@ import { withDbRetry } from "../../utils/db-retry";
 import { recordMovements } from "../inventory/inventory.service";
 import { priceSale } from "../catalog/pricing.service";
 import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
+import { createWebhookDeliveries } from "../webhooks/webhook.service";
 
 const MAX_PRISMA_INT = 2_147_483_647;
 
@@ -360,6 +361,24 @@ export const createSale = async (
           syncedAt: sale.createdAt.getTime(),
         },
       });
+
+      if (!held) {
+        await createWebhookDeliveries(tx, tenantId, "sale.created", {
+          id: sale.id,
+          tenantId,
+          storeId: store.id,
+          status: sale.status,
+          total: sale.total,
+          amountPaid: sale.amountPaid,
+          createdAt: sale.createdAt.toISOString(),
+          items: lines.map((line) => ({
+            productId: line.product.id,
+            productName: line.product.name,
+            quantity: line.quantity,
+            lineTotal: line.lineTotal,
+          })),
+        });
+      }
 
       return {
         ...sale,

@@ -6,7 +6,103 @@ import { getGstReport } from "@/src/server/reports/gst-report";
 import { db } from "@/src/server/prisma/db";
 import type { FieldInputTypes } from "@/src/server/prisma/contract.d";
 import { sendTransactionalEmail } from "@/src/server/integrations/notifications/email.service";
+import { sendReceiptSms } from "@/src/server/integrations/notifications/sms.service";
+import { sendReceiptWhatsApp } from "@/src/server/integrations/notifications/whatsapp.service";
+import { deliverWebhook } from "@/src/server/services/webhooks/webhook-delivery.service";
+import { createGstWorkbook } from "@/src/server/integrations/reports/xlsx.service";
+import { createReceiptPdf } from "@/src/server/integrations/reports/receipt-pdf.service";
+import { getTenantWhatsAppConfig } from "@/src/server/integrations/notifications/whatsapp-config";
 import type { WorkerHandlers } from "./index";
+
+type ReceiptChannel = "EMAIL" | "SMS" | "WHATSAPP";
+
+const deliverReceiptChannel = async (
+  channel: ReceiptChannel,
+  context: {
+    tenantId: string;
+    storeId: string;
+    saleId: string;
+    customer: { name: string; email: string | null; phone: string | null; whatsappReceiptOptIn: boolean };
+    storeName: string;
+    total: number;
+    paid: number;
+    lines: string[];
+  },
+) => {
+  let delivery = await db.orm.public.ReceiptChannelDelivery.where({
+    tenantId: context.tenantId, saleId: context.saleId, channel,
+  }).first();
+  if (delivery?.status === "SENT") return;
+  const attempts = (delivery?.attempts ?? 0) + 1;
+  if (delivery) {
+    delivery = await db.orm.public.ReceiptChannelDelivery.whereUnique({ id: delivery.id, tenantId: context.tenantId }).update({
+      status: "PENDING", attempts, lastError: null, failedAt: null, deliveredAt: null,
+    }) ?? delivery;
+  } else {
+    delivery = await db.orm.public.ReceiptChannelDelivery.create({
+      tenantId: context.tenantId,
+      storeId: context.storeId,
+      saleId: context.saleId,
+      channel,
+      status: "PENDING",
+      attempts,
+    });
+  }
+
+  try {
+    let providerMessageId: string | undefined;
+    if (channel === "EMAIL") {
+      if (!context.customer.email) throw new Error("Customer email address is missing");
+      const sent = await sendTransactionalEmail({
+        to: context.customer.email,
+        subject: `Receipt from ${context.storeName}`,
+        text: [`Sale: ${context.saleId}`, ...context.lines, `Total: ${context.total} paise`, `Paid: ${context.paid} paise`].join("\n"),
+      });
+      providerMessageId = sent.messageId;
+    } else if (channel === "SMS") {
+      if (!context.customer.phone) throw new Error("Customer mobile number is missing");
+      const sent = await sendReceiptSms({
+        to: context.customer.phone,
+        customerName: context.customer.name,
+        storeName: context.storeName,
+        saleId: context.saleId,
+        totalPaise: context.total,
+        paidPaise: context.paid,
+      });
+      providerMessageId = sent.messageId;
+    } else {
+      if (!context.customer.phone) throw new Error("Customer mobile number is missing");
+      if (!context.customer.whatsappReceiptOptIn) throw new Error("Customer has not opted in to WhatsApp receipts");
+      const receipt = await getReceipt(context.saleId, context.tenantId, context.storeId);
+      const invoicePdf = createReceiptPdf({
+        storeName: receipt.store.name, storeAddress: [receipt.store.addressLine1, receipt.store.addressLine2, receipt.store.city, receipt.store.state, receipt.store.pincode].filter(Boolean).join(", "),
+        gstin: receipt.store.gstin, invoiceNumber: receipt.sale.invoiceNumber ?? receipt.sale.id, date: receipt.sale.createdAt,
+        customerName: context.customer.name, items: receipt.items.map((item) => ({ productName: item.productName, quantity: String(item.quantity), unitPrice: item.unitPrice, lineTotal: item.lineTotal, taxAmount: item.taxAmount })),
+        subtotal: receipt.sale.subtotal, discount: receipt.sale.discount, taxTotal: receipt.sale.taxTotal, total: receipt.sale.total, amountPaid: receipt.sale.amountPaid,
+      });
+      const sent = await sendReceiptWhatsApp({
+        to: context.customer.phone,
+        storeName: context.storeName,
+        saleId: context.saleId,
+        totalPaise: context.total,
+        paidPaise: context.paid,
+        invoicePdf,
+        invoiceFileName: `${receipt.sale.invoiceNumber ?? receipt.sale.id}.pdf`,
+        config: await getTenantWhatsAppConfig(context.tenantId),
+      });
+      providerMessageId = sent.messageId;
+    }
+    await db.orm.public.ReceiptChannelDelivery.whereUnique({ id: delivery.id, tenantId: context.tenantId }).update({
+      status: "SENT", providerMessageId: providerMessageId ?? null, lastError: null, sentAt: new Date(),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message.slice(0, 500) : "Receipt delivery failed";
+    await db.orm.public.ReceiptChannelDelivery.whereUnique({ id: delivery.id, tenantId: context.tenantId }).update({
+      status: "FAILED", lastError: message, failedAt: new Date(),
+    });
+    throw new Error(`${channel}: ${message}`);
+  }
+};
 
 const saveArtifact = async (
   tenantId: string,
@@ -76,29 +172,34 @@ const storeDateBounds = (date: string, timeZone: string) => {
 export const handlers: WorkerHandlers = {
   async sendReceipt({ saleId, tenantId, storeId, channels }) {
     const receipt = await getReceipt(saleId, tenantId, storeId);
-    if (!channels.includes("EMAIL")) {
-      throw new Error("Only EMAIL receipt delivery is configured");
-    }
     if (!receipt.sale.customerId) return;
     const customer = await db.orm.public.Customer.where({
       id: receipt.sale.customerId,
       tenantId,
     }).first();
-    if (!customer?.email) return;
+    if (!customer) throw new Error("Receipt customer was not found");
 
     const lines = receipt.items.map((item) =>
       `${item.productName} (${item.quantity}) — ${item.lineTotal} paise`,
     );
-    await sendTransactionalEmail({
-      to: customer.email,
-      subject: `Receipt from ${receipt.store.name}`,
-      text: [
-        `Sale: ${receipt.sale.id}`,
-        ...lines,
-        `Total: ${receipt.sale.total} paise`,
-        `Paid: ${receipt.sale.amountPaid} paise`,
-      ].join("\n"),
-    });
+    const failures: string[] = [];
+    for (const channel of channels) {
+      try {
+        await deliverReceiptChannel(channel, {
+          tenantId,
+          storeId,
+          saleId,
+          customer,
+          storeName: receipt.store.name,
+          total: receipt.sale.total,
+          paid: receipt.sale.amountPaid,
+          lines,
+        });
+      } catch (error) {
+        failures.push(error instanceof Error ? error.message : `${channel} failed`);
+      }
+    }
+    if (failures.length) throw new Error(`Receipt delivery failed: ${failures.join("; ")}`);
   },
 
   async lowStockAlert({ tenantId, storeId, productId }) {
@@ -174,6 +275,25 @@ export const handlers: WorkerHandlers = {
       from: storeDateBounds(fromDate, store.timezone).from,
       to: storeDateBounds(toDate, store.timezone).to,
     });
+    if (format === "XLSX") {
+      const content = await createGstWorkbook(report, { fromDate, toDate });
+      let file = await db.orm.public.GstExportArtifact.where({ tenantId, storeId, fromDate, toDate, format }).first();
+      if (!file) {
+        file = await db.orm.public.GstExportArtifact.create({ tenantId, storeId, fromDate, toDate, format, content });
+      }
+      const audit = await saveArtifact(
+        tenantId,
+        storeId,
+        "gst.export",
+        "GstExport",
+        `${fromDate}_${toDate}_${format}`,
+        { fromDate, toDate, format, artifactId: file.id, fileName: `gst-${fromDate}-${toDate}.xlsx` },
+      );
+      return {
+        storeId, fromDate, toDate, format, status: "GENERATED", exportId: audit.id,
+        downloadUrl: `/api/reports/gst/exports/${audit.id}?storeId=${encodeURIComponent(storeId)}`,
+      };
+    }
     const content = format === "JSON"
       ? JSON.stringify(report)
       : [
@@ -191,9 +311,7 @@ export const handlers: WorkerHandlers = {
     return { storeId, fromDate, toDate, format, status: "GENERATED", exportId: artifact.id };
   },
 
-  async webhookRetry({ deliveryId }) {
-    // This app has no outbound webhook delivery model. Inbound Razorpay webhooks
-    // are verified and processed synchronously by their route.
-    return { deliveryId, status: "NOT_RETRYABLE" };
+  async webhookRetry({ tenantId, deliveryId }) {
+    return deliverWebhook(tenantId, deliveryId);
   },
 };

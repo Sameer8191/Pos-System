@@ -21,6 +21,7 @@ export const createCustomerSchema = z.strictObject({
     .trim()
     .max(250, "Address cannot exceed 250 characters")
     .optional(),
+  whatsappReceiptOptIn: z.boolean().default(false),
 }).refine((customer) => customer.email || customer.phone, {
   message: "Provide an email or phone number",
   path: ["phone"],

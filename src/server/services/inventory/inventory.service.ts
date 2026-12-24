@@ -45,6 +45,7 @@ import { logger } from "../../utils/logger";
 
 // in the imports: replace findStoreById with the new one
 import { findActiveStoreByIdForTenant } from "../../repositories/core/store.repo";
+import { createWebhookDeliveries } from "../webhooks/webhook.service";
 
 export const enqueueLowStockAlerts = async (
   tenantId: string,
@@ -226,6 +227,19 @@ export const recordMovements = async (
         occurredAt: ledgerEntry.occurredAt.toISOString(),
         createdAt: ledgerEntry.createdAt.toISOString(),
       },
+    });
+  }
+
+  if (results.length > 0) {
+    await createWebhookDeliveries(tx, tenantId, "stock.changed", {
+      storeId: results[0].storeId,
+      changes: results.map((row) => ({
+        id: row.id,
+        productId: row.productId,
+        quantityDelta: row.quantityDelta,
+        reason: row.reason,
+        occurredAt: row.occurredAt.toISOString(),
+      })),
     });
   }
 

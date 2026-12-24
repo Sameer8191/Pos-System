@@ -48,7 +48,10 @@ const getQueue = <T = unknown>(name: string): Queue<T> => {
 };
 
 export const notificationQueue = { add: (...args: Parameters<Queue<NotificationJobData>["add"]>) => getQueue<NotificationJobData>(QUEUE_NAMES.NOTIFICATIONS).add(...args) };
-export const reportQueue = { add: (...args: Parameters<Queue<ReportJobData>["add"]>) => getQueue<ReportJobData>(QUEUE_NAMES.REPORTS).add(...args) };
+export const reportQueue = {
+  add: (...args: Parameters<Queue<ReportJobData>["add"]>) => getQueue<ReportJobData>(QUEUE_NAMES.REPORTS).add(...args),
+  getJob: (jobId: string) => getQueue<ReportJobData>(QUEUE_NAMES.REPORTS).getJob(jobId),
+};
 export const syncQueue = { add: (...args: Parameters<Queue["add"]>) => getQueue(QUEUE_NAMES.SYNC).add(...args) };
 export const maintenanceQueue = { add: (...args: Parameters<Queue["add"]>) => getQueue(QUEUE_NAMES.MAINTENANCE).add(...args) };
 

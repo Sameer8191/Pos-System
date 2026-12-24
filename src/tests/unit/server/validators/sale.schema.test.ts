@@ -4,6 +4,7 @@ import { createSaleSchema } from "../../../../server/validators/sales/sale.schem
 
 describe("sale schema", () => {
   const validSale = {
+    clientId: "sale-client-123",
     storeId: "aaaaaaaaaaaaaaaaaaaaaaaa",
     items: [{ productId: "bbbbbbbbbbbbbbbbbbbbbbbb", quantity: 2 }],
     paymentMethod: "UPI",
@@ -11,7 +12,12 @@ describe("sale schema", () => {
   };
 
   it("accepts a sale and defaults the discount to zero", () => {
-    expect(createSaleSchema.parse(validSale)).toMatchObject({ discount: 0 });
+    expect(createSaleSchema.parse(validSale)).toMatchObject({ discount: 0, receiptChannels: ["EMAIL"] });
+  });
+
+  it("accepts independent email, SMS, and WhatsApp receipt channels", () => {
+    expect(createSaleSchema.parse({ ...validSale, receiptChannels: ["SMS", "WHATSAPP"] }).receiptChannels).toEqual(["SMS", "WHATSAPP"]);
+    expect(createSaleSchema.safeParse({ ...validSale, receiptChannels: ["EMAIL", "EMAIL"] }).success).toBe(false);
   });
 
   it("accepts positive quantities up to three decimal places", () => {
@@ -82,7 +88,11 @@ describe("sale schema", () => {
   it("accepts every payment method defined by the database contract", () => {
     for (const paymentMethod of ["CASH", "CARD", "UPI", "CREDIT", "WALLET", "OTHER"]) {
       expect(
-        createSaleSchema.safeParse({ ...validSale, paymentMethod }).success,
+        createSaleSchema.safeParse({
+          ...validSale,
+          paymentMethod,
+          ...(paymentMethod === "CREDIT" ? { amountPaid: 0 } : {}),
+        }).success,
       ).toBe(true);
     }
   });

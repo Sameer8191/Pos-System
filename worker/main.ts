@@ -4,6 +4,7 @@ import { closeWorkers, startWorkers, type WorkerHandlers } from "./index";
 import { db } from "@/src/server/prisma/db";
 import { addReportJob } from "@/src/server/queues/producers";
 import { WORKER_JOB_NAMES } from "@/src/server/queues";
+import { enqueuePendingWebhookDeliveries } from "@/src/server/services/webhooks/webhook.service";
 
 const handlersPath = process.env.WORKER_HANDLERS_MODULE?.trim();
 
@@ -55,6 +56,7 @@ const main = async () => {
     schedulerBusy = true;
     try {
       await enqueueDailyReports();
+      await enqueuePendingWebhookDeliveries();
     } catch (error) {
       console.error("Daily report scheduling failed", error);
     } finally {

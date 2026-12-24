@@ -14,6 +14,7 @@ import {
 import { withDbRetry } from "../../utils/db-retry";
 import { recordMovements, type MovementInput } from "../inventory/inventory.service";
 import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
+import { createWebhookDeliveries } from "../webhooks/webhook.service";
 
 const restoreStock = async (
   tx: Tx,
@@ -593,6 +594,15 @@ export const returnSaleItems = async (
         entityId: data.saleId,
         operation: "UPDATE",
         payload: { id: data.saleId, status: fullyReturned ? "REFUNDED" : "PARTIALLY_REFUNDED", updatedAt: new Date().toISOString() },
+      });
+      await createWebhookDeliveries(tx, tenantId, "refund.completed", {
+        saleId: data.saleId,
+        storeId,
+        refundAmount,
+        cashRefundAmount,
+        status: fullyReturned ? "REFUNDED" : "PARTIALLY_REFUNDED",
+        items: processed,
+        createdAt: new Date().toISOString(),
       });
       return metadata;
     },
