@@ -24,6 +24,25 @@ export async function GET(request: NextRequest, { params }: Context) {
     if (!artifact) {
       return NextResponse.json({ success: false, message: "Export not found" }, { status: 404 });
     }
+    const metadata = artifact.metadata as { format?: string; artifactId?: string; fileName?: string } | null;
+    if (metadata?.format === "XLSX" && metadata.artifactId) {
+      const file = await db.orm.public.GstExportArtifact.where({
+        id: metadata.artifactId,
+        tenantId: user.organizationId,
+        storeId: query.data,
+        format: "XLSX",
+      }).first();
+      if (!file) return NextResponse.json({ success: false, message: "Export file not found" }, { status: 404 });
+      return new NextResponse(new Uint8Array(file.content), {
+        status: 200,
+        headers: {
+          "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "content-disposition": `attachment; filename="${metadata.fileName ?? "gst-export.xlsx"}"`,
+          "cache-control": "private, no-store",
+          "x-content-type-options": "nosniff",
+        },
+      });
+    }
     return NextResponse.json({ success: true, data: artifact.metadata });
   } catch (error) {
     return errorHandler(error);

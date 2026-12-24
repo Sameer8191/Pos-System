@@ -10,6 +10,7 @@ import { addNotificationJob } from "@/src/server/queues/producers";
 import { WORKER_JOB_NAMES } from "@/src/server/queues";
 import { logger } from "@/src/server/utils/logger";
 import { enqueueLowStockAlerts } from "@/src/server/services/inventory/inventory.service";
+import { enqueuePendingWebhookDeliveries } from "@/src/server/services/webhooks/webhook.service";
 
 export const POST = async (request: NextRequest) => {
   try {
@@ -20,11 +21,16 @@ export const POST = async (request: NextRequest) => {
     if (!parsed.ok) return parsed.response;
     const user = await requireStorePermission(parsed.data.storeId, "sales:create");
     const sale = await createSale(parsed.data, user.organizationId, user.userId);
+    try {
+      await enqueuePendingWebhookDeliveries(user.organizationId);
+    } catch (error) {
+      logger.error({ err: error, saleId: sale.id }, "Could not enqueue webhook deliveries; worker recovery will retry");
+    }
     if (sale.customerId && sale.status === "COMPLETED") {
       try {
         await addNotificationJob(
           WORKER_JOB_NAMES.SEND_RECEIPT,
-          { tenantId: user.organizationId, storeId: sale.storeId, saleId: sale.id, channels: ["EMAIL"] },
+          { tenantId: user.organizationId, storeId: sale.storeId, saleId: sale.id, channels: parsed.data.receiptChannels },
           { jobId: `receipt-${sale.id}` },
         );
       } catch (error) {
