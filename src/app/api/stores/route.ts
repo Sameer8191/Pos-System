@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { requirePermission } from "@/src/server/auth/guard";
+import { requireAuth, requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import {
@@ -9,11 +9,23 @@ import {
 } from "@/src/server/services/core/store.service";
 import { createStoreSchema } from "@/src/server/validators/core/store.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
+import { db } from "@/src/server/prisma/db";
+
+const dbStoresForUser = async (userId: string, tenantId: string, stores: Awaited<ReturnType<typeof getStoresByTenantId>>) => {
+  const assignments = await db.orm.public.UserStore.where({ userId, tenantId }).all();
+  const assigned = new Set(assignments.map((row) => row.storeId));
+  return stores.filter((store) => assigned.has(store.id));
+};
 
 export const GET = async () => {
   try {
-    const user = await requirePermission("settings:manage");
-    const stores = await getStoresByTenantId(user.organizationId);
+    const user = await requireAuth();
+    const allStores = await getStoresByTenantId(user.organizationId);
+    const stores = user.tenantRole === "OWNER" || user.tenantRole === "ADMIN"
+      ? allStores
+      : user.sessionType === "PIN"
+        ? allStores.filter((store) => store.id === user.storeId)
+        : await dbStoresForUser(user.userId, user.organizationId, allStores);
 
     return NextResponse.json({ success: true, data: stores }, { status: 200 });
   } catch (error) {

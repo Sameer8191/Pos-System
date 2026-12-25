@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { rateLimiting } from "@/src/server/middleware/rate-limit";
+import { routeRateLimiting as rateLimiting } from "@/src/server/middleware/rate-limit";
 import { createInvoiceNumber } from "@/src/server/services/sales/invoice.service";
 import { getReceipt } from "@/src/server/services/sales/receipt.service";
 import { parseJsonBody } from "@/src/server/utils/request";

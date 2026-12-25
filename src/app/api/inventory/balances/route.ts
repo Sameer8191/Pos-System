@@ -15,7 +15,7 @@ export const GET = async (request: NextRequest) => {
         { status: 400 },
       );
     }
-    const user = await requireStorePermission(query.data.storeId, "inventory:manage");
+    const user = await requireStorePermission(query.data.storeId, "inventory:read");
     const data = await getBalances(query.data, user.organizationId);
     return NextResponse.json({ success: true, data }, { status: 200 });
   } catch (error) {

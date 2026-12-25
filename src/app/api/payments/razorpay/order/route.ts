@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { rateLimiting } from "@/src/server/middleware/rate-limit";
+import { routeRateLimiting as rateLimiting } from "@/src/server/middleware/rate-limit";
 import { findSaleForPayment } from "@/src/server/repositories/sales/payment.repo";
 import { createRazorpayOrder, getRazorpayKeyId } from "@/src/server/integrations/payments/razorpay.service";
 import AppError from "@/src/server/utils/error";

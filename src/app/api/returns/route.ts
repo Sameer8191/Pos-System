@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { rateLimiting } from "@/src/server/middleware/rate-limit";
+import { routeRateLimiting as rateLimiting } from "@/src/server/middleware/rate-limit";
 import { returnSaleItems } from "@/src/server/services/sales/sale-workflow.service";
 import { db } from "@/src/server/prisma/db";
 import { createReturnSchema } from "@/src/server/validators/sales/return.schema";
@@ -31,7 +31,7 @@ export const POST = async (request: NextRequest) => {
     if (limited) return limited;
     const parsed = await parseJsonBody(request, bodySchema);
     if (!parsed.ok) return parsed.response;
-    const user = await requireStorePermission(parsed.data.storeId, "sales:create");
+    const user = await requireStorePermission(parsed.data.storeId, "sales:refund");
     const { storeId, ...data } = parsed.data;
     const result = await returnSaleItems(data, user.organizationId, storeId, user.userId);
     return NextResponse.json({ success: true, message: "Return recorded", data: result }, { status: 201 });

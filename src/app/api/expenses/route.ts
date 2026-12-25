@@ -25,7 +25,7 @@ export const POST = async (request: NextRequest) => {
     if (!storeId.success) return NextResponse.json({ success: false, message: "Invalid store ID" }, { status: 400 });
     const parsed = await parseJsonBody(request, createExpenseSchema);
     if (!parsed.ok) return parsed.response;
-    const user = await requireStorePermission(storeId.data, "sales:create");
+    const user = await requireStorePermission(storeId.data, "cash:manage");
     const data = await createExpense(parsed.data, user.organizationId, storeId.data, user.userId);
     return NextResponse.json({ success: true, message: "Expense created", data }, { status: 201 });
   } catch (error) { return errorHandler(error); }

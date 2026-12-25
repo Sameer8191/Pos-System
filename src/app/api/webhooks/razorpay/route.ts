@@ -6,21 +6,43 @@ import AppError from "@/src/server/utils/error";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { createPaymentSchema } from "@/src/server/validators/sales/payment.schema";
 import { fetchRazorpayOrder } from "@/src/server/integrations/payments/razorpay.service";
+import { createHash } from "node:crypto";
+import { db } from "@/src/server/prisma/db";
 
 const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === "object" && value !== null && !Array.isArray(value)
     ? value as Record<string, unknown>
     : null;
 
+const recordProcessedEvent = async (eventId: string, payloadHash: string) => {
+  try {
+    await db.orm.public.PaymentWebhookEvent.create({ provider: "RAZORPAY", eventId, payloadHash });
+  } catch (error) {
+    const existing = await db.orm.public.PaymentWebhookEvent.where({ provider: "RAZORPAY", eventId }).first();
+    if (!existing || existing.payloadHash !== payloadHash) throw error;
+  }
+};
+
 export const POST = async (request: NextRequest) => {
   try {
+    const maxBytes = 1_048_576;
+    const contentLength = Number(request.headers.get("content-length"));
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) return NextResponse.json({ success: false, message: "Request body too large" }, { status: 413 });
     const rawBody = Buffer.from(await request.arrayBuffer());
+    if (rawBody.byteLength > maxBytes) return NextResponse.json({ success: false, message: "Request body too large" }, { status: 413 });
     const verified = verifyAndParseRazorpayWebhook(
       rawBody,
       request.headers.get("x-razorpay-signature") ?? "",
       request.headers.get("x-razorpay-event-id"),
     );
+    const payloadHash = createHash("sha256").update(rawBody).digest("hex");
+    const priorEvent = await db.orm.public.PaymentWebhookEvent.where({ provider: "RAZORPAY", eventId: verified.eventId }).first();
+    if (priorEvent) {
+      if (priorEvent.payloadHash !== payloadHash) throw new AppError("Webhook event ID was reused with different content", 409);
+      return NextResponse.json({ success: true, received: true, duplicate: true });
+    }
     if (verified.event.event !== "payment.captured") {
+      await recordProcessedEvent(verified.eventId, payloadHash);
       return NextResponse.json({ success: true, received: true });
     }
 
@@ -52,14 +74,17 @@ export const POST = async (request: NextRequest) => {
       orderNotes?.tenantId !== tenantId || orderNotes?.storeId !== storeId ||
       amount > sale.total
     ) throw new AppError("Payment webhook does not match the outstanding sale", 409);
-    const existing = await findPaymentByClientId(`razorpay:${paymentId}`);
+    const existing = await findPaymentByClientId(`razorpay:${paymentId}`, sale.tenantId, sale.storeId);
     if (existing) {
       if (existing.tenantId !== tenantId || existing.storeId !== storeId || existing.saleId !== saleId || existing.amount !== amount || existing.reference !== paymentId) {
         throw new AppError("Razorpay payment ID has already been used", 409);
       }
+      await recordProcessedEvent(verified.eventId, payloadHash);
       return NextResponse.json({ success: true, received: true });
     }
-    if (amount !== sale.total - sale.amountPaid) {
+    const returns = await db.orm.public.SaleReturn.where({ tenantId, storeId, saleId }).all();
+    const returnCredit = returns.reduce((sum, item) => sum + item.refundAmount - item.cashRefundAmount, 0);
+    if (amount !== sale.total - sale.amountPaid - returnCredit) {
       throw new AppError("Payment webhook does not match the outstanding sale", 409);
     }
     const input = createPaymentSchema.parse({
@@ -71,6 +96,7 @@ export const POST = async (request: NextRequest) => {
       reference: paymentId,
     });
     await createPayment(input, tenantId, storeId, sale.cashierId);
+    await recordProcessedEvent(verified.eventId, payloadHash);
     return NextResponse.json({ success: true, received: true });
   } catch (error) {
     return errorHandler(error);

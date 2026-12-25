@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requirePermission } from "@/src/server/auth/guard";
+import { requireAnyStorePermission, requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { deleteUnit, getUnit, updateUnit } from "@/src/server/services/catalog/unit.service";
@@ -9,7 +9,7 @@ import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 type RouteContext = { params: Promise<{ id: string }> };
 export const GET = async (_request: NextRequest, { params }: RouteContext) => {
   try {
-    const user = await requirePermission("products:manage");
+    const user = await requireAnyStorePermission("products:read");
     const { id } = await params;
     const parsedId = parseCuid2Param(id, "unit ID");
     if (!parsedId.ok) return parsedId.response;

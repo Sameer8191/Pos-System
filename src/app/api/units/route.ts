@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requirePermission } from "@/src/server/auth/guard";
+import { requireAnyStorePermission, requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { createUnit, getUnitsByTenantId } from "@/src/server/services/catalog/unit.service";
@@ -8,7 +8,7 @@ import { parseJsonBody } from "@/src/server/utils/request";
 
 export const GET = async () => {
   try {
-    const user = await requirePermission("products:manage");
+    const user = await requireAnyStorePermission("products:read");
     return NextResponse.json({ success: true, data: await getUnitsByTenantId(user.organizationId) }, { status: 200 });
   } catch (error) { return errorHandler(error); }
 };

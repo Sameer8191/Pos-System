@@ -18,7 +18,7 @@ export const POST = async (request: NextRequest, { params }: Context) => {
     if (!body.ok) return body.response;
     const session = await requireAuth();
     const shift = await getShift(id, session.organizationId);
-    const user = await requireStorePermission(shift.storeId, "sales:create");
+    const user = await requireStorePermission(shift.storeId, "cash:manage");
     const data = await closeShift(id, user.organizationId, user.userId, body.data);
     return NextResponse.json({ success: true, message: "Shift closed", data }, { status: 200 });
   } catch (error) { return errorHandler(error); }

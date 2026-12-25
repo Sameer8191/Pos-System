@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { rateLimiting } from "@/src/server/middleware/rate-limit";
+import { routeRateLimiting as rateLimiting } from "@/src/server/middleware/rate-limit";
 import { createSale } from "@/src/server/services/sales/sale.service";
 import { db } from "@/src/server/prisma/db";
 import { createSaleSchema } from "@/src/server/validators/sales/sale.schema";
@@ -28,6 +28,7 @@ export const POST = async (request: NextRequest) => {
     if (!parsed.ok) return parsed.response;
     if (parsed.data.amountPaid !== 0) return NextResponse.json({ success: false, message: "Held bills cannot have payments" }, { status: 400 });
     const user = await requireStorePermission(parsed.data.storeId, "sales:create");
+    if (parsed.data.discount > 0) await requireStorePermission(parsed.data.storeId, "sales:discount");
     const sale = await createSale(parsed.data, user.organizationId, user.userId, true);
     return NextResponse.json({ success: true, message: "Bill held", data: sale }, { status: 201 });
   } catch (error) {

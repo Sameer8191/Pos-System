@@ -5,7 +5,7 @@ import { errorHandler } from "@/src/server/middleware/error-handler";
 import { adjustStock } from "@/src/server/services/inventory/inventory.service";
 import { stockAdjustmentSchema } from "@/src/server/validators/inventory/stock.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
-import { rateLimiting } from "@/src/server/middleware/rate-limit";
+import { routeRateLimiting as rateLimiting } from "@/src/server/middleware/rate-limit";
 
 export const POST = async (request: NextRequest) => {
   try {

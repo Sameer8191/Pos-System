@@ -16,7 +16,7 @@ export const GET = async (request: NextRequest) => {
       );
     }
     const user = query.data.storeId
-      ? await requireStorePermission(query.data.storeId, "inventory:manage")
+      ? await requireStorePermission(query.data.storeId, "inventory:read")
       : await requirePermission("inventory:manage");
     const data = await getLedger(query.data, user.organizationId);
     return NextResponse.json({ success: true, data }, { status: 200 });

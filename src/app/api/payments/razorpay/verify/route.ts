@@ -3,12 +3,13 @@ import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { rateLimiting } from "@/src/server/middleware/rate-limit";
+import { routeRateLimiting as rateLimiting } from "@/src/server/middleware/rate-limit";
 import { fetchRazorpayOrder, fetchRazorpayPayment, verifyRazorpayPaymentSignature } from "@/src/server/integrations/payments/razorpay.service";
 import { findPaymentByClientId, findSaleForPayment } from "@/src/server/repositories/sales/payment.repo";
 import { createPayment } from "@/src/server/services/sales/payment.service";
 import AppError from "@/src/server/utils/error";
 import { parseJsonBody } from "@/src/server/utils/request";
+import { db } from "@/src/server/prisma/db";
 
 const schema = z.strictObject({
   storeId: z.cuid2(), saleId: z.cuid2(),
@@ -40,11 +41,17 @@ export async function POST(request: NextRequest) {
     ]);
     if (!sale) throw new AppError("Sale not found", 404);
     const clientId = `razorpay:${parsed.data.razorpay_payment_id}`;
-    const existing = await findPaymentByClientId(clientId);
+    const existing = await findPaymentByClientId(clientId, user.organizationId, parsed.data.storeId);
     const order = record(orderResult);
     const payment = record(paymentResult);
     const notes = record(order?.notes);
-    const amount = sale.total - sale.amountPaid;
+    const returns = await db.orm.public.SaleReturn.where({
+      tenantId: user.organizationId,
+      storeId: parsed.data.storeId,
+      saleId: sale.id,
+    }).all();
+    const returnCredit = returns.reduce((sum, item) => sum + item.refundAmount - item.cashRefundAmount, 0);
+    const amount = sale.total - sale.amountPaid - returnCredit;
     if (
       order?.id !== parsed.data.razorpay_order_id || order?.receipt !== sale.id ||
       order?.currency !== "INR" ||

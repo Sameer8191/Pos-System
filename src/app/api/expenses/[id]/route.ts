@@ -31,7 +31,7 @@ export const PATCH = async (request: NextRequest, { params }: Context) => {
     if (!parsedId.success || !storeId.success) return NextResponse.json({ success: false, message: "Invalid expense or store ID" }, { status: 400 });
     const body = await parseJsonBody(request, updateExpenseSchema);
     if (!body.ok) return body.response;
-    const user = await requireStorePermission(storeId.data, "sales:create");
+    const user = await requireStorePermission(storeId.data, "cash:manage");
     const data = await updateExpense(id, user.organizationId, storeId.data, body.data, user.userId);
     return NextResponse.json({ success: true, message: "Expense updated", data }, { status: 200 });
   } catch (error) { return errorHandler(error); }
@@ -44,7 +44,7 @@ export const DELETE = async (request: NextRequest, { params }: Context) => {
     const parsedId = expenseIdSchema.safeParse({ id });
     const storeId = storeIdFrom(request);
     if (!parsedId.success || !storeId.success) return NextResponse.json({ success: false, message: "Invalid expense or store ID" }, { status: 400 });
-    const user = await requireStorePermission(storeId.data, "sales:create");
+    const user = await requireStorePermission(storeId.data, "cash:manage");
     const data = await deleteExpense(id, user.organizationId, storeId.data, user.userId);
     return NextResponse.json({ success: true, message: "Expense deleted", data }, { status: 200 });
   } catch (error) { return errorHandler(error); }

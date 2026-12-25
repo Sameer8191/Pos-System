@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { rateLimiting } from "@/src/server/middleware/rate-limit";
+import { routeRateLimiting as rateLimiting } from "@/src/server/middleware/rate-limit";
 import { createCustomer, listCustomers } from "@/src/server/services/sales/customer.service";
 import { createCustomerSchema } from "@/src/server/validators/sales/customer.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
@@ -39,6 +39,9 @@ export const POST = async (request: NextRequest) => {
     const parsed = await parseJsonBody(request, createSchema);
     if (!parsed.ok) return parsed.response;
     const user = await requireStorePermission(parsed.data.storeId, "sales:create");
+    if ((parsed.data.customer.creditLimit ?? 0) > 0) {
+      await requireStorePermission(parsed.data.storeId, "customers:credit-limit");
+    }
     const customer = await createCustomer(parsed.data.customer, user.organizationId);
     return NextResponse.json({ success: true, message: "Customer created", data: customer }, { status: 201 });
   } catch (error) {

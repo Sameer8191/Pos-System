@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
-import { rateLimiting } from "@/src/server/middleware/rate-limit";
+import { routeRateLimiting as rateLimiting } from "@/src/server/middleware/rate-limit";
 import { createSale } from "@/src/server/services/sales/sale.service";
 import { createSaleSchema } from "@/src/server/validators/sales/sale.schema";
 import { adjustStock } from "@/src/server/services/inventory/inventory.service";
@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
     const user = await requireStorePermission(storeId, "sales:create");
     const operationIds = new Set<string>();
     const results: { operationId: string; status: "SYNCED" | "FAILED"; message?: string }[] = [];
+    const saleMappings: { operationId: string; saleId: string; invoiceNumber: string | null }[] = [];
 
     for (const operation of parsed.data.operations) {
       if (operationIds.has(operation.id)) {
@@ -112,7 +113,8 @@ export async function POST(request: NextRequest) {
       }
 
       try {
-        await createSale(saleInput.data, user.organizationId, user.userId);
+        const sale = await createSale(saleInput.data, user.organizationId, user.userId);
+        saleMappings.push({ operationId: operation.id, saleId: sale.id, invoiceNumber: sale.invoiceNumber ?? null });
         results.push({ operationId: operation.id, status: "SYNCED" });
       } catch (error) {
         results.push({
@@ -126,6 +128,6 @@ export async function POST(request: NextRequest) {
     const acknowledgedIds = results
       .filter((result) => result.status === "SYNCED")
       .map((result) => result.operationId);
-    return NextResponse.json({ success: results.every((result) => result.status === "SYNCED"), data: { acknowledgedIds, results } });
+    return NextResponse.json({ success: results.every((result) => result.status === "SYNCED"), data: { acknowledgedIds, results, saleMappings } });
   } catch (error) { return errorHandler(error); }
 }

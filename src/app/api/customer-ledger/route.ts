@@ -21,7 +21,7 @@ export const POST = async (request: NextRequest) => {
     assertSafeOrigin(request);
     const parsed = await parseJsonBody(request, recordCustomerPaymentSchema);
     if (!parsed.ok) return parsed.response;
-    const user = await requireStorePermission(parsed.data.storeId, "sales:create");
+    const user = await requireStorePermission(parsed.data.storeId, "cash:manage");
     const data = await recordCustomerPayment(parsed.data, user.organizationId, user.userId);
     return NextResponse.json({ success: true, message: "Customer payment recorded", data }, { status: 201 });
   } catch (error) { return errorHandler(error); }
