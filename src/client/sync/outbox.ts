@@ -73,6 +73,16 @@ export async function getOutboxOperation(
 export async function getPendingOutboxOperations(
   options: OutboxQueryOptions = {},
 ): Promise<LocalOutbox[]> {
+  const staleCutoff = getCurrentTimestamp() - 5 * 60 * 1000;
+  const stale = await localDb.outbox.where("status").equals("PROCESSING")
+    .filter((operation) => operation.updatedAt <= staleCutoff).toArray();
+  if (stale.length) {
+    await localDb.transaction("rw", localDb.outbox, async () => {
+      await Promise.all(stale.map((operation) => localDb.outbox.update(operation.id, {
+        status: "PENDING", updatedAt: getCurrentTimestamp(),
+      })));
+    });
+  }
   const limit = Math.min(
     Math.max(options.limit ?? DEFAULT_BATCH_SIZE, 1),
     MAX_BATCH_SIZE,

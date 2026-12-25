@@ -5,7 +5,10 @@ import type { PullChangesResult, PushBatchResult, SyncTransport } from "./sync-e
 
 type PushResponse = {
   success: boolean;
-  data?: { acknowledgedIds: string[] };
+  data?: {
+    acknowledgedIds: string[];
+    saleMappings?: { operationId: string; saleId: string; invoiceNumber: string | null }[];
+  };
   message?: string;
 };
 

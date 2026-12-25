@@ -18,6 +18,7 @@ import { runWithSyncLock } from "./sync-lock";
 
 export type PushBatchResult = {
   acknowledgedIds: string[];
+  saleMappings?: { operationId: string; saleId: string; invoiceNumber: string | null }[];
 };
 
 export type PullChangesResult<T = unknown> = {
@@ -41,6 +42,7 @@ export type SyncEngineOptions<T = unknown> = {
   maxBatchesPerRun?: number;
 
   transport: SyncTransport<T>;
+  onOperationSynced?: (operation: LocalOutbox, response: PushBatchResult) => Promise<void>;
 
   applyChanges: (changes: T[]) => Promise<void>;
 
@@ -147,6 +149,7 @@ async function pushPendingOperations<T>(options: SyncEngineOptions<T>): Promise<
       // Process server acknowledgements.
       for (const operation of processingOperations) {
         if (acknowledgedIds.has(operation.id)) {
+          await options.onOperationSynced?.(operation, response);
           const deleted = await markOutboxOperationAsSynced(operation.id);
 
           if (deleted) {
