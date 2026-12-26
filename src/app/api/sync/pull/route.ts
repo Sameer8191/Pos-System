@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { hasStorePermission } from "@/src/server/auth/rbac";
 import { errorHandler } from "@/src/server/middleware/error-handler";
+import { routeRateLimiting } from "@/src/server/middleware/rate-limit";
 import { db } from "@/src/server/prisma/db";
 
 export const dynamic = "force-dynamic";
@@ -11,17 +12,21 @@ type Cursor = { createdAt: string; id: string };
 
 function decodeCursor(value: string | null): Cursor | null {
   if (!value) return null;
+  if (value.length > 512) return null;
   try {
     const parsed: unknown = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
     if (typeof parsed !== "object" || parsed === null) return null;
     const cursor = parsed as Record<string, unknown>;
-    if (typeof cursor.createdAt !== "string" || typeof cursor.id !== "string" || Number.isNaN(Date.parse(cursor.createdAt))) return null;
+    if (typeof cursor.createdAt !== "string" || typeof cursor.id !== "string" ||
+        cursor.id.length < 1 || cursor.id.length > 100 || Number.isNaN(Date.parse(cursor.createdAt))) return null;
     return { createdAt: cursor.createdAt, id: cursor.id };
   } catch { return null; }
 }
 
 export async function GET(request: NextRequest) {
   try {
+    const limited = await routeRateLimiting(request);
+    if (limited) return limited;
     const storeId = request.nextUrl.searchParams.get("storeId");
     if (!storeId) return NextResponse.json({ success: false, message: "storeId is required" }, { status: 400 });
     const user = await requireStorePermission(storeId, "sales:read");
@@ -44,7 +49,10 @@ export async function GET(request: NextRequest) {
     else {
       const date = new Date(cursor.createdAt);
       const [sameTimestamp, newer] = await Promise.all([
-        base.where((change) => change.createdAt.gte(date)).where((change) => change.createdAt.lte(date)).all(),
+        base.where((change) => change.createdAt.gte(date)).where((change) => change.createdAt.lte(date))
+          .where((change) => change.id.gt(cursor.id))
+          .orderBy([(change) => change.createdAt.asc(), (change) => change.id.asc()])
+          .limit(PAGE_SIZE + 1).all(),
         sort(base.where((change) => change.createdAt.gt(date))).all(),
       ]);
       rows = [...sameTimestamp, ...newer]

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requirePermission } from "@/src/server/auth/guard";
+import { requireAnyStorePermission, requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import {
@@ -13,7 +13,7 @@ type Context = { params: Promise<{ productId: string }> };
 
 export const GET = async (_request: NextRequest, { params }: Context) => {
   try {
-    const user = await requirePermission("products:manage");
+    const user = await requireAnyStorePermission("products:read");
     const { productId } = await params;
     const parsedId = parseCuid2Param(productId, "product ID");
     if (!parsedId.ok) return parsedId.response;

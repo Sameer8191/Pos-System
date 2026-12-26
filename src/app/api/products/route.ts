@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requirePermission, requireStorePermission } from "@/src/server/auth/guard";
+import { requireAnyStorePermission, requirePermission, requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import {
@@ -27,7 +27,7 @@ export const GET = async (request: NextRequest) => {
 
     const user = query.data.storeId
       ? await requireStorePermission(query.data.storeId, "products:read")
-      : await requirePermission("products:read");
+      : await requireAnyStorePermission("products:read");
 
     const data = await getProductsByTenantId(user.organizationId, query.data);
 
