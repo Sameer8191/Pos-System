@@ -68,6 +68,10 @@
       "model": "Payment",
       "namespace": "public"
     },
+    "PaymentWebhookEvent": {
+      "model": "PaymentWebhookEvent",
+      "namespace": "public"
+    },
     "Product": {
       "model": "Product",
       "namespace": "public"
@@ -278,6 +282,10 @@
               {
                 "name": "MANUAL_ADJUSTMENT",
                 "value": "MANUAL_ADJUSTMENT"
+              },
+              {
+                "name": "SALE_VOID",
+                "value": "SALE_VOID"
               },
               {
                 "name": "STOCK_COUNT_ADJUSTMENT",
@@ -1163,6 +1171,13 @@
                   }
                 }
               },
+              "creditLimit": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "deletedAt": {
                 "nullable": true,
                 "type": {
@@ -1295,6 +1310,9 @@
                 },
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "creditLimit": {
+                  "column": "creditLimit"
                 },
                 "deletedAt": {
                   "column": "deletedAt"
@@ -3146,6 +3164,70 @@
               "table": "Payment"
             }
           },
+          "PaymentWebhookEvent": {
+            "fields": {
+              "eventId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "payloadHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "processedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "provider": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "eventId": {
+                  "column": "eventId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "payloadHash": {
+                  "column": "payloadHash"
+                },
+                "processedAt": {
+                  "column": "processedAt"
+                },
+                "provider": {
+                  "column": "provider"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PaymentWebhookEvent"
+            }
+          },
           "Product": {
             "fields": {
               "categoryId": {
@@ -3631,6 +3713,13 @@
                   "kind": "scalar"
                 }
               },
+              "clientId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -3680,6 +3769,13 @@
                 }
               },
               "reference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "requestHash": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
@@ -3880,6 +3976,9 @@
                 "amountPaid": {
                   "column": "amountPaid"
                 },
+                "clientId": {
+                  "column": "clientId"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -3900,6 +3999,9 @@
                 },
                 "reference": {
                   "column": "reference"
+                },
+                "requestHash": {
+                  "column": "requestHash"
                 },
                 "status": {
                   "column": "status"
@@ -10385,6 +10487,15 @@
                     "precision": 3
                   }
                 },
+                "creditLimit": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
                 "deletedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -12448,7 +12559,69 @@
               "uniques": [
                 {
                   "columns": [
+                    "tenantId",
+                    "storeId",
                     "clientId"
+                  ]
+                }
+              ]
+            },
+            "PaymentWebhookEvent": {
+              "columns": {
+                "eventId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "payloadHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "processedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "provider": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "processedAt"
+                  ],
+                  "name": "PaymentWebhookEvent_processedAt_idx_e83f4a54",
+                  "prefix": "PaymentWebhookEvent_processedAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "provider",
+                    "eventId"
                   ]
                 }
               ]
@@ -12858,6 +13031,11 @@
                   },
                   "nullable": false
                 },
+                "clientId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -12903,6 +13081,11 @@
                   }
                 },
                 "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "requestHash": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -13120,6 +13303,12 @@
                   "columns": [
                     "id",
                     "tenantId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "clientId"
                   ]
                 }
               ]
@@ -15215,8 +15404,8 @@
             "StockLedger": {
               "checks": [
                 {
-                  "expression": "\"reason\" IN ('PURCHASE', 'PURCHASE_RETURN', 'SALE', 'SALE_RETURN', 'MANUAL_ADJUSTMENT', 'STOCK_COUNT_ADJUSTMENT', 'DAMAGE', 'EXPIRY', 'TRANSFER_IN', 'TRANSFER_OUT', 'OPENING_STOCK')",
-                  "name": "StockLedger_reason_check_0fe5e737",
+                  "expression": "\"reason\" IN ('PURCHASE', 'PURCHASE_RETURN', 'SALE', 'SALE_RETURN', 'MANUAL_ADJUSTMENT', 'SALE_VOID', 'STOCK_COUNT_ADJUSTMENT', 'DAMAGE', 'EXPIRY', 'TRANSFER_IN', 'TRANSFER_OUT', 'OPENING_STOCK')",
+                  "name": "StockLedger_reason_check_6d9dbbbe",
                   "prefix": "StockLedger_reason_check"
                 }
               ],
@@ -17831,6 +18020,7 @@
                 "SALE",
                 "SALE_RETURN",
                 "MANUAL_ADJUSTMENT",
+                "SALE_VOID",
                 "STOCK_COUNT_ADJUSTMENT",
                 "DAMAGE",
                 "EXPIRY",
@@ -17944,10 +18134,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "dcd45c857ed6de20a0c424c4b366cb39dba9e50ee0cd582f00d57984101ee417"
+    "storageHash": "d5b465145595d1dfd0dc43f61438ac41ad3e2dc862c1ebc9a176b20c14277c5b"
   },
   "execution": {
-    "executionHash": "578c1975389b1b06e48d49f584dd238d6dccebfbc0222aa18224107963aca992",
+    "executionHash": "a2389bf48dfa0e1093f1abbfef375197c35a180ade15784a25ad32179d60c38f",
     "mutations": {
       "defaults": [
         {
@@ -18248,6 +18438,17 @@
           },
           "ref": {
             "entry": "Payment",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "PaymentWebhookEvent",
             "field": "id",
             "namespace": "public"
           }

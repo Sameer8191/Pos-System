@@ -26,6 +26,8 @@ model Supplier {
 
 model Purchase {
   id          String         @id @onCreate(cuid(2))
+  clientId    String?
+  requestHash String?
   status      PurchaseStatus @default(DRAFT)
   reference   String?
   subtotal    Int
@@ -52,6 +54,7 @@ model Purchase {
   returns PurchaseReturn[]
 
   @@unique([id, tenantId])
+  @@unique([tenantId, clientId])
   @@index([tenantId, storeId, createdAt])
   @@index([tenantId, supplierId, createdAt])
 }

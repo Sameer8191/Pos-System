@@ -77,11 +77,23 @@ export async function reconcileSyncedSale(
   tenantId: string,
   storeId: string,
 ): Promise<void> {
-  await localDb.transaction("rw", localDb.sales, async () => {
+  await localDb.transaction("rw", localDb.sales, localDb.outbox, async () => {
     const local = await localDb.sales.get(operationId);
     if (!local || local.tenantId !== tenantId || local.storeId !== storeId) return;
     await localDb.sales.delete(operationId);
     await localDb.sales.put({ ...local, id: saleId, invoiceNumber, syncedAt: Date.now() });
+    const pending = await localDb.outbox
+      .where("tenantId").equals(tenantId)
+      .filter((operation) => operation.storeId === storeId)
+      .toArray();
+    for (const operation of pending) {
+      const payload = asRecord(operation.payload);
+      if (payload?.saleId !== operationId) continue;
+      await localDb.outbox.update(operation.id, {
+        payload: { ...payload, saleId },
+        updatedAt: Date.now(),
+      });
+    }
   });
 }
 

@@ -2,7 +2,7 @@
 
 model Payment {
   id         String        @id @onCreate(cuid(2))
-  clientId   String        @unique        // idempotency key from the terminal
+  clientId   String        // idempotency key scoped to a store
   tenantId   String
   storeId    String
   saleId     String
@@ -22,5 +22,6 @@ model Payment {
   terminal   Terminal?     @relation(fields: [terminalId, storeId], references: [id, storeId])
 
   @@index([saleId])
+  @@unique([tenantId, storeId, clientId])
   @@index([tenantId, storeId, createdAt])
 }

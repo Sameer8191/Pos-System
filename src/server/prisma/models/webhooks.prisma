@@ -1,6 +1,17 @@
 // use prisma-8
 
 // Outbound webhook subscriptions and durable delivery state.
+model PaymentWebhookEvent {
+  id          String   @id @onCreate(cuid(2))
+  provider    String
+  eventId     String
+  payloadHash String
+  processedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
+  @@index([processedAt])
+}
+
 model WebhookEndpoint {
   id        String   @id @onCreate(cuid(2))
   url       String

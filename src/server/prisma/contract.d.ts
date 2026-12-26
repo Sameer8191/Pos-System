@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'dcd45c857ed6de20a0c424c4b366cb39dba9e50ee0cd582f00d57984101ee417'>;
+  StorageHashBase<'d5b465145595d1dfd0dc43f61438ac41ad3e2dc862c1ebc9a176b20c14277c5b'>;
 export type ExecutionHash =
-  ExecutionHashBase<'578c1975389b1b06e48d49f584dd238d6dccebfbc0222aa18224107963aca992'>;
+  ExecutionHashBase<'a2389bf48dfa0e1093f1abbfef375197c35a180ade15784a25ad32179d60c38f'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -364,6 +364,7 @@ type FieldTypeOverrides = {
             | 'SALE'
             | 'SALE_RETURN'
             | 'MANUAL_ADJUSTMENT'
+            | 'SALE_VOID'
             | 'STOCK_COUNT_ADJUSTMENT'
             | 'DAMAGE'
             | 'EXPIRY'
@@ -376,6 +377,7 @@ type FieldTypeOverrides = {
             | 'SALE'
             | 'SALE_RETURN'
             | 'MANUAL_ADJUSTMENT'
+            | 'SALE_VOID'
             | 'STOCK_COUNT_ADJUSTMENT'
             | 'DAMAGE'
             | 'EXPIRY'
@@ -521,6 +523,7 @@ type ColumnTypeOverrides = {
           | 'SALE'
           | 'SALE_RETURN'
           | 'MANUAL_ADJUSTMENT'
+          | 'SALE_VOID'
           | 'STOCK_COUNT_ADJUSTMENT'
           | 'DAMAGE'
           | 'EXPIRY'
@@ -533,6 +536,7 @@ type ColumnTypeOverrides = {
           | 'SALE'
           | 'SALE_RETURN'
           | 'MANUAL_ADJUSTMENT'
+          | 'SALE_VOID'
           | 'STOCK_COUNT_ADJUSTMENT'
           | 'DAMAGE'
           | 'EXPIRY'
@@ -651,6 +655,7 @@ export namespace Models {
   export type public_Customer = {
     address: FieldOutputTypes['public']['Customer']['address'];
     createdAt: FieldOutputTypes['public']['Customer']['createdAt'];
+    creditLimit: FieldOutputTypes['public']['Customer']['creditLimit'];
     deletedAt: FieldOutputTypes['public']['Customer']['deletedAt'];
     email: FieldOutputTypes['public']['Customer']['email'];
     id: FieldOutputTypes['public']['Customer']['id'];
@@ -830,6 +835,14 @@ export namespace Models {
     terminal: public_Terminal | null;
     readonly [RelationKeys]?: 'sale' | 'store' | 'terminal';
   };
+  export type public_PaymentWebhookEvent = {
+    eventId: FieldOutputTypes['public']['PaymentWebhookEvent']['eventId'];
+    id: FieldOutputTypes['public']['PaymentWebhookEvent']['id'];
+    payloadHash: FieldOutputTypes['public']['PaymentWebhookEvent']['payloadHash'];
+    processedAt: FieldOutputTypes['public']['PaymentWebhookEvent']['processedAt'];
+    provider: FieldOutputTypes['public']['PaymentWebhookEvent']['provider'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_Product = {
     categoryId: FieldOutputTypes['public']['Product']['categoryId'];
     createdAt: FieldOutputTypes['public']['Product']['createdAt'];
@@ -884,6 +897,7 @@ export namespace Models {
   };
   export type public_Purchase = {
     amountPaid: FieldOutputTypes['public']['Purchase']['amountPaid'];
+    clientId: FieldOutputTypes['public']['Purchase']['clientId'];
     createdAt: FieldOutputTypes['public']['Purchase']['createdAt'];
     createdById: FieldOutputTypes['public']['Purchase']['createdById'];
     discount: FieldOutputTypes['public']['Purchase']['discount'];
@@ -891,6 +905,7 @@ export namespace Models {
     notes: FieldOutputTypes['public']['Purchase']['notes'];
     receivedAt: FieldOutputTypes['public']['Purchase']['receivedAt'];
     reference: FieldOutputTypes['public']['Purchase']['reference'];
+    requestHash: FieldOutputTypes['public']['Purchase']['requestHash'];
     status: FieldOutputTypes['public']['Purchase']['status'];
     storeId: FieldOutputTypes['public']['Purchase']['storeId'];
     subtotal: FieldOutputTypes['public']['Purchase']['subtotal'];
@@ -1507,6 +1522,7 @@ export declare const models: {
     InvitationStore: Models.public_InvitationStore;
     InvoiceSequence: Models.public_InvoiceSequence;
     Payment: Models.public_Payment;
+    PaymentWebhookEvent: Models.public_PaymentWebhookEvent;
     Product: Models.public_Product;
     ProductBarcode: Models.public_ProductBarcode;
     Purchase: Models.public_Purchase;
@@ -2057,6 +2073,16 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly creditLimit: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
                   readonly many: false;
                 };
                 readonly deletedAt: {
@@ -3451,7 +3477,9 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['clientId'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['tenantId', 'storeId', 'clientId'] },
+              ];
               indexes: readonly [
                 {
                   readonly name: 'Payment_saleId_idx_b4c0fb73';
@@ -3522,6 +3550,53 @@ type ContractBase = Omit<
                   };
                 },
               ];
+            };
+            readonly PaymentWebhookEvent: {
+              columns: {
+                readonly eventId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly payloadHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly processedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly provider: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['provider', 'eventId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'PaymentWebhookEvent_processedAt_idx_e83f4a54';
+                  readonly prefix: 'PaymentWebhookEvent_processedAt_idx';
+                  readonly columns: readonly ['processedAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
             };
             readonly Product: {
               columns: {
@@ -3838,6 +3913,12 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly clientId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -3882,6 +3963,12 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly reference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly requestHash: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
@@ -3946,7 +4033,10 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['id', 'tenantId'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['id', 'tenantId'] },
+                { readonly columns: readonly ['tenantId', 'clientId'] },
+              ];
               indexes: readonly [
                 {
                   readonly name: 'Purchase_createdById_tenantId_idx_dbb9ce37';
@@ -7497,6 +7587,7 @@ type ContractBase = Omit<
                 'SALE',
                 'SALE_RETURN',
                 'MANUAL_ADJUSTMENT',
+                'SALE_VOID',
                 'STOCK_COUNT_ADJUSTMENT',
                 'DAMAGE',
                 'EXPIRY',
@@ -7614,6 +7705,10 @@ type ContractBase = Omit<
       readonly model: 'InvoiceSequence';
     };
     readonly Payment: { readonly namespace: 'public' & NamespaceId; readonly model: 'Payment' };
+    readonly PaymentWebhookEvent: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PaymentWebhookEvent';
+    };
     readonly Product: { readonly namespace: 'public' & NamespaceId; readonly model: 'Product' };
     readonly ProductBarcode: {
       readonly namespace: 'public' & NamespaceId;
@@ -8085,6 +8180,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly creditLimit: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly deletedAt: {
                 readonly nullable: true;
                 readonly type: {
@@ -8173,6 +8272,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly address: { readonly column: 'address' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly creditLimit: { readonly column: 'creditLimit' };
                 readonly deletedAt: { readonly column: 'deletedAt' };
                 readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
@@ -9284,6 +9384,46 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly PaymentWebhookEvent: {
+            readonly fields: {
+              readonly eventId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly payloadHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly processedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly provider: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'PaymentWebhookEvent';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly eventId: { readonly column: 'eventId' };
+                readonly id: { readonly column: 'id' };
+                readonly payloadHash: { readonly column: 'payloadHash' };
+                readonly processedAt: { readonly column: 'processedAt' };
+                readonly provider: { readonly column: 'provider' };
+              };
+            };
+          };
           readonly Product: {
             readonly fields: {
               readonly categoryId: {
@@ -9578,6 +9718,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly clientId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -9611,6 +9755,10 @@ type ContractBase = Omit<
                 };
               };
               readonly reference: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly requestHash: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -9736,6 +9884,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly amountPaid: { readonly column: 'amountPaid' };
+                readonly clientId: { readonly column: 'clientId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly createdById: { readonly column: 'createdById' };
                 readonly discount: { readonly column: 'discount' };
@@ -9743,6 +9892,7 @@ type ContractBase = Omit<
                 readonly notes: { readonly column: 'notes' };
                 readonly receivedAt: { readonly column: 'receivedAt' };
                 readonly reference: { readonly column: 'reference' };
+                readonly requestHash: { readonly column: 'requestHash' };
                 readonly status: { readonly column: 'status' };
                 readonly storeId: { readonly column: 'storeId' };
                 readonly subtotal: { readonly column: 'subtotal' };
@@ -13319,6 +13469,7 @@ type ContractBase = Omit<
               { readonly name: 'SALE'; readonly value: 'SALE' },
               { readonly name: 'SALE_RETURN'; readonly value: 'SALE_RETURN' },
               { readonly name: 'MANUAL_ADJUSTMENT'; readonly value: 'MANUAL_ADJUSTMENT' },
+              { readonly name: 'SALE_VOID'; readonly value: 'SALE_VOID' },
               { readonly name: 'STOCK_COUNT_ADJUSTMENT'; readonly value: 'STOCK_COUNT_ADJUSTMENT' },
               { readonly name: 'DAMAGE'; readonly value: 'DAMAGE' },
               { readonly name: 'EXPIRY'; readonly value: 'EXPIRY' },
@@ -13452,6 +13603,7 @@ type ContractBase = Omit<
             { readonly name: 'SALE'; readonly value: 'SALE' },
             { readonly name: 'SALE_RETURN'; readonly value: 'SALE_RETURN' },
             { readonly name: 'MANUAL_ADJUSTMENT'; readonly value: 'MANUAL_ADJUSTMENT' },
+            { readonly name: 'SALE_VOID'; readonly value: 'SALE_VOID' },
             { readonly name: 'STOCK_COUNT_ADJUSTMENT'; readonly value: 'STOCK_COUNT_ADJUSTMENT' },
             { readonly name: 'DAMAGE'; readonly value: 'DAMAGE' },
             { readonly name: 'EXPIRY'; readonly value: 'EXPIRY' },
@@ -13785,6 +13937,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'cuid2'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'Payment';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'cuid2'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'PaymentWebhookEvent';
             readonly field: 'id';
             readonly namespace: 'public';
           };
