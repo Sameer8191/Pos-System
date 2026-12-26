@@ -1,0 +1,580 @@
+[
+  {
+    "id": "dropConstraint.Payment.Payment_clientId_key",
+    "label": "Drop constraint \"Payment_clientId_key\" on \"Payment\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Payment_clientId_key",
+        "table": "Payment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Payment_clientId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Payment_clientId_key",
+          "public",
+          "\"public\".\"Payment\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"Payment_clientId_key\" on \"Payment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"Payment_clientId_key\"",
+        "sql": "ALTER TABLE \"public\".\"Payment\" DROP CONSTRAINT \"Payment_clientId_key\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Payment_clientId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Payment_clientId_key",
+          "public",
+          "\"public\".\"Payment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Payment_clientId_key\" on \"Payment\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.StockLedger.StockLedger_reason_check_0fe5e737",
+    "label": "Drop check constraint \"StockLedger_reason_check_0fe5e737\" on \"StockLedger\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "StockLedger_reason_check_0fe5e737",
+        "table": "StockLedger"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"StockLedger_reason_check_0fe5e737\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "StockLedger_reason_check_0fe5e737",
+          "public",
+          "\"public\".\"StockLedger\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"StockLedger_reason_check_0fe5e737\" on \"StockLedger\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"StockLedger_reason_check_0fe5e737\"",
+        "sql": "ALTER TABLE \"public\".\"StockLedger\" DROP CONSTRAINT \"StockLedger_reason_check_0fe5e737\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"StockLedger_reason_check_0fe5e737\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "StockLedger_reason_check_0fe5e737",
+          "public",
+          "\"public\".\"StockLedger\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"StockLedger_reason_check_0fe5e737\" on \"StockLedger\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.PaymentWebhookEvent",
+    "label": "Create table \"PaymentWebhookEvent\"",
+    "summary": "Creates table \"PaymentWebhookEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "PaymentWebhookEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"PaymentWebhookEvent\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentWebhookEvent\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"PaymentWebhookEvent\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"PaymentWebhookEvent\"",
+        "sql": "CREATE TABLE \"public\".\"PaymentWebhookEvent\" (\n  \"eventId\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"payloadHash\" text NOT NULL,\n  \"processedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"provider\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"PaymentWebhookEvent\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentWebhookEvent\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"PaymentWebhookEvent\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.Customer.creditLimit",
+    "label": "Add column \"creditLimit\" to \"Customer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "creditLimit",
+        "table": "Customer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"creditLimit\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "creditLimit"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"creditLimit\" on \"Customer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"creditLimit\"",
+        "sql": "ALTER TABLE \"public\".\"Customer\" ADD COLUMN \"creditLimit\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"creditLimit\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "creditLimit"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"creditLimit\" on \"Customer\""
+        }
+      },
+      {
+        "description": "verify column \"creditLimit\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "creditLimit",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"creditLimit\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "creditLimit",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Purchase.clientId",
+    "label": "Add column \"clientId\" to \"Purchase\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "clientId",
+        "table": "Purchase"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"clientId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Purchase",
+          "clientId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"clientId\" on \"Purchase\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"clientId\"",
+        "sql": "ALTER TABLE \"public\".\"Purchase\" ADD COLUMN \"clientId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"clientId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Purchase",
+          "clientId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"clientId\" on \"Purchase\""
+        }
+      },
+      {
+        "description": "verify column \"clientId\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Purchase",
+          "clientId",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Purchase.requestHash",
+    "label": "Add column \"requestHash\" to \"Purchase\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "requestHash",
+        "table": "Purchase"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"requestHash\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Purchase",
+          "requestHash"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"requestHash\" on \"Purchase\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"requestHash\"",
+        "sql": "ALTER TABLE \"public\".\"Purchase\" ADD COLUMN \"requestHash\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"requestHash\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Purchase",
+          "requestHash"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"requestHash\" on \"Purchase\""
+        }
+      },
+      {
+        "description": "verify column \"requestHash\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Purchase",
+          "requestHash",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Payment.Payment_tenantId_storeId_clientId_key",
+    "label": "Add unique constraint on \"Payment\" (tenantId, storeId, clientId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Payment_tenantId_storeId_clientId_key",
+        "table": "Payment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Payment_tenantId_storeId_clientId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Payment_tenantId_storeId_clientId_key",
+          "public",
+          "\"public\".\"Payment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Payment_tenantId_storeId_clientId_key\" on \"Payment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Payment_tenantId_storeId_clientId_key\"",
+        "sql": "ALTER TABLE \"public\".\"Payment\" ADD CONSTRAINT \"Payment_tenantId_storeId_clientId_key\" UNIQUE (\"tenantId\", \"storeId\", \"clientId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Payment_tenantId_storeId_clientId_key\" exists on (tenantId, storeId, clientId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Payment_tenantId_storeId_clientId_key",
+          "public",
+          "\"public\".\"Payment\"",
+          "u",
+          "[\"tenantId\",\"storeId\",\"clientId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.PaymentWebhookEvent.PaymentWebhookEvent_provider_eventId_key",
+    "label": "Add unique constraint on \"PaymentWebhookEvent\" (provider, eventId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "PaymentWebhookEvent_provider_eventId_key",
+        "table": "PaymentWebhookEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"PaymentWebhookEvent_provider_eventId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PaymentWebhookEvent_provider_eventId_key",
+          "public",
+          "\"public\".\"PaymentWebhookEvent\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"PaymentWebhookEvent_provider_eventId_key\" on \"PaymentWebhookEvent\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"PaymentWebhookEvent_provider_eventId_key\"",
+        "sql": "ALTER TABLE \"public\".\"PaymentWebhookEvent\" ADD CONSTRAINT \"PaymentWebhookEvent_provider_eventId_key\" UNIQUE (\"provider\", \"eventId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"PaymentWebhookEvent_provider_eventId_key\" exists on (provider, eventId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "PaymentWebhookEvent_provider_eventId_key",
+          "public",
+          "\"public\".\"PaymentWebhookEvent\"",
+          "u",
+          "[\"provider\",\"eventId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Purchase.Purchase_tenantId_clientId_key",
+    "label": "Add unique constraint on \"Purchase\" (tenantId, clientId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Purchase_tenantId_clientId_key",
+        "table": "Purchase"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Purchase_tenantId_clientId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Purchase_tenantId_clientId_key",
+          "public",
+          "\"public\".\"Purchase\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Purchase_tenantId_clientId_key\" on \"Purchase\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Purchase_tenantId_clientId_key\"",
+        "sql": "ALTER TABLE \"public\".\"Purchase\" ADD CONSTRAINT \"Purchase_tenantId_clientId_key\" UNIQUE (\"tenantId\", \"clientId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Purchase_tenantId_clientId_key\" exists on (tenantId, clientId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Purchase_tenantId_clientId_key",
+          "public",
+          "\"public\".\"Purchase\"",
+          "u",
+          "[\"tenantId\",\"clientId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.StockLedger.StockLedger_reason_check_6d9dbbbe",
+    "label": "Add check constraint \"StockLedger_reason_check_6d9dbbbe\" on \"StockLedger\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "StockLedger_reason_check_6d9dbbbe",
+        "table": "StockLedger"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"StockLedger_reason_check_6d9dbbbe\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "StockLedger_reason_check_6d9dbbbe",
+          "public",
+          "\"public\".\"StockLedger\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"StockLedger_reason_check_6d9dbbbe\" on \"StockLedger\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"StockLedger_reason_check_6d9dbbbe\"",
+        "sql": "ALTER TABLE \"public\".\"StockLedger\" ADD CONSTRAINT \"StockLedger_reason_check_6d9dbbbe\" CHECK (\"reason\" IN ('PURCHASE', 'PURCHASE_RETURN', 'SALE', 'SALE_RETURN', 'MANUAL_ADJUSTMENT', 'SALE_VOID', 'STOCK_COUNT_ADJUSTMENT', 'DAMAGE', 'EXPIRY', 'TRANSFER_IN', 'TRANSFER_OUT', 'OPENING_STOCK'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"StockLedger_reason_check_6d9dbbbe\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "StockLedger_reason_check_6d9dbbbe",
+          "public",
+          "\"public\".\"StockLedger\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PaymentWebhookEvent.PaymentWebhookEvent_processedAt_idx_e83f4a54",
+    "label": "Create index \"PaymentWebhookEvent_processedAt_idx_e83f4a54\" on \"PaymentWebhookEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PaymentWebhookEvent_processedAt_idx_e83f4a54",
+        "table": "PaymentWebhookEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PaymentWebhookEvent_processedAt_idx_e83f4a54\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentWebhookEvent_processedAt_idx_e83f4a54\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PaymentWebhookEvent_processedAt_idx_e83f4a54\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PaymentWebhookEvent_processedAt_idx_e83f4a54\"",
+        "sql": "CREATE INDEX \"PaymentWebhookEvent_processedAt_idx_e83f4a54\" ON \"public\".\"PaymentWebhookEvent\" (\"processedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PaymentWebhookEvent_processedAt_idx_e83f4a54\" exists on \"PaymentWebhookEvent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentWebhookEvent_processedAt_idx_e83f4a54\"",
+          "i",
+          "I",
+          "\"public\".\"PaymentWebhookEvent\"",
+          "btree",
+          "[\"processedAt\"]"
+        ]
+      }
+    ]
+  }
+]

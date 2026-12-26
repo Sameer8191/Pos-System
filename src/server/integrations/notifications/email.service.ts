@@ -43,18 +43,25 @@ export const sendEmail = async (
   return transport.send({ ...message, to: recipients });
 };
 
-/** Resend adapter used by auth recovery. Configure RESEND_API_KEY and EMAIL_FROM. */
+/** Brevo adapter used by auth recovery. Configure BREVO_API_KEY and EMAIL_USER. */
 export const sendTransactionalEmail = async (message: EmailMessage) => {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim();
-  if (!apiKey || !from) throw new Error("Email delivery is not configured");
-  const response = await fetch("https://api.resend.com/emails", {
+  const apiKey = process.env.BREVO_API_KEY?.trim();
+  const senderEmail = process.env.EMAIL_USER?.trim();
+  if (!apiKey || !senderEmail) throw new Error("Email delivery is not configured");
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      "api-key": apiKey,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from, ...message }),
+    body: JSON.stringify({
+      sender: { email: senderEmail },
+      to: (Array.isArray(message.to) ? message.to : [message.to]).map((email) => ({ email })),
+      subject: message.subject,
+      textContent: message.text,
+      htmlContent: message.html,
+      replyTo: message.replyTo ? { email: message.replyTo } : undefined,
+    }),
   });
   if (!response.ok) throw new Error("Email delivery failed");
   return (await response.json()) as EmailSendResult;

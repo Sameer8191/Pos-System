@@ -87,10 +87,14 @@ export const rateLimiting = async (req: NextRequest):Promise<NextResponse | null
   }
 };
 
+export const routeRateLimiting = (req: NextRequest) =>
+  req.headers.get("x-next-rate-limit-checked") === "1" ? Promise.resolve(null) : rateLimiting(req);
+
 export const loginRateLimiting = async (
   req: NextRequest,
   _email?: string,
 ): Promise<NextResponse | null> => {
+  void _email; // Keep the existing call signature; the limiter is IP-based.
   const ip = getRequestIp(req);
   if (!ip && process.env.NODE_ENV === "production") {
     return NextResponse.json(

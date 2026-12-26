@@ -80,11 +80,9 @@ export const createPayment = async (
   withDbRetry(() =>
     db.transaction(
       async (tx) => {
-        const existing = await findPaymentByClientId(data.clientId, tx);
+        const existing = await findPaymentByClientId(data.clientId, tenantId, storeId, tx);
         if (existing) {
-          // clientId is globally unique, so ownership must be checked here.
-          // Same generic 409 for "other tenant" and "different payload" so
-          // nothing leaks about IDs used elsewhere.
+          // Idempotency keys are store scoped; verify the payload for a safe replay.
           const matches =
             existing.tenantId === tenantId &&
             existing.storeId === storeId &&

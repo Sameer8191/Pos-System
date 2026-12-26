@@ -12,8 +12,35 @@ export const parseJsonBody = async <S extends z.ZodType>(
 ): Promise<ParseResult<S>> => {
   let body: unknown;
 
+  const maxBytes = 1_048_576;
+  const contentLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    return { ok: false, response: NextResponse.json(
+      { success: false, message: "Request body too large" }, { status: 413 },
+    ) };
+  }
+
   try {
-    body = await request.json();
+    if (!request.body) throw new Error("Missing request body");
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > maxBytes) {
+        await reader.cancel();
+        return { ok: false, response: NextResponse.json(
+          { success: false, message: "Request body too large" }, { status: 413 },
+        ) };
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    body = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return {
       ok: false,

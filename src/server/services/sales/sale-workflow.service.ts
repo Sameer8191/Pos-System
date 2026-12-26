@@ -25,7 +25,7 @@ const restoreStock = async (
     saleId: string;
     productId: string;
     quantityMilli: bigint;
-    reason: "SALE_RETURN" | "MANUAL_ADJUSTMENT";
+    reason: "SALE_RETURN" | "SALE_VOID";
   },
 ) => {
   await recordMovements(
@@ -242,7 +242,7 @@ export const voidSale = async (
               saleId,
               productId: entry.productId,
               quantityMilli,
-              reason: "MANUAL_ADJUSTMENT",
+              reason: "SALE_VOID",
             });
         }
         if (sale.paymentMethod === "CASH" && sale.amountPaid > 0) {
@@ -360,11 +360,9 @@ export const returnSaleItems = async (
       }).first();
       if (
         !sale ||
-        !["COMPLETED", "PARTIALLY_REFUNDED"].includes(String(sale.status))
+        !["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(String(sale.status))
       )
         throw new AppError("Sale cannot be returned", 409);
-      const shift = await lockOpenShiftByStore(tenantId, storeId, tx);
-      if (!shift) throw new AppError("An open shift is required to process returns", 409);
       const auditRows = await tx.orm.public.AuditLog.where({
         tenantId,
         storeId,
@@ -409,6 +407,9 @@ export const returnSaleItems = async (
         }
         return duplicate.metadata;
       }
+      if (sale.status === "REFUNDED") throw new AppError("Sale cannot be returned", 409);
+      const shift = await lockOpenShiftByStore(tenantId, storeId, tx);
+      if (!shift) throw new AppError("An open shift is required to process returns", 409);
       const completedPayments = (
         await findPaymentsBySaleId(data.saleId, tenantId, storeId, tx)
       ).filter((payment) => payment.status === "COMPLETED");

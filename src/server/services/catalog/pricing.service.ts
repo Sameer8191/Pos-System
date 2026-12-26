@@ -38,8 +38,8 @@ export const priceSale = (items: PricedLineInput[], discount: number) => {
     return { ...item, gross };
   });
   const subtotal = grossLines.reduce((sum, line) => sum + line.gross, 0);
-  if (!Number.isSafeInteger(subtotal) || discount > subtotal) {
-    throw new RangeError("Discount cannot exceed subtotal");
+  if (!Number.isSafeInteger(subtotal) || discount >= subtotal && subtotal > 0) {
+    throw new RangeError("Discount must be less than subtotal");
   }
 
   // Cumulative allocation: shares always add up to the discount and no line's

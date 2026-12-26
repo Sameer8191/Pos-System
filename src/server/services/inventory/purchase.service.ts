@@ -1,11 +1,12 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import { db } from "../../prisma/db";
 import {
   createPurchase as createPurchaseRecord,
   findPurchaseByStore,
   findPurchases,
-  updatePurchase as updatePurchaseRecord,
+  updatePurchaseIfStatus,
 } from "../../repositories/inventory/purchase.repo";
 import {
   createPurchaseLines,
@@ -187,8 +188,18 @@ export const createPurchase = async (
     withDbRetry(() =>
       db.transaction(
         async (tx) => {
+          const requestHash = createHash("sha256").update(JSON.stringify(data)).digest("hex");
+          const existing = await tx.orm.public.Purchase.where({ tenantId, clientId: data.clientId }).first();
+          if (existing) {
+            if (existing.storeId !== data.storeId || existing.requestHash !== requestHash) {
+              throw new AppError("Purchase client ID has already been used", 409);
+            }
+            return { ...existing, items: await findPurchaseLines(existing.id, tenantId, tx) };
+          }
           const purchase = await createPurchaseRecord(
             {
+              clientId: data.clientId,
+              requestHash,
               tenantId,
               storeId: data.storeId,
               createdById: actorId,
@@ -273,9 +284,10 @@ export const updatePurchase = async (
     withDbRetry(() =>
       db.transaction(
         async (tx) => {
-          const updated = await updatePurchaseRecord(
+          const updated = await updatePurchaseIfStatus(
             id,
             tenantId,
+            "DRAFT",
             {
               supplierId: data.supplierId,
               reference: data.reference,
@@ -288,7 +300,7 @@ export const updatePurchase = async (
             },
             tx,
           );
-          if (!updated) throw new AppError("Purchase not found", 404);
+          if (!updated) throw new AppError("Purchase changed or is no longer a draft", 409);
           if (prepared) {
             await deletePurchaseLines(id, tenantId, tx);
             const items = await createPurchaseLines(

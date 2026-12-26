@@ -165,6 +165,7 @@ export const createSale = async (
       const lines = priced.lines.map((line, index) => ({
         ...line,
         product: productLines[index].product,
+        sellingPrice: productLines[index].sellingPrice,
       }));
       if (
         !Number.isSafeInteger(total) ||
@@ -178,6 +179,14 @@ export const createSale = async (
         throw new AppError("Amount paid cannot exceed total", 400);
       if (data.paymentMethod === "CREDIT" && !data.customerId) {
         throw new AppError("Credit sales require a customer", 400);
+      }
+      if (data.paymentMethod === "CREDIT" && data.customerId) {
+        const customer = await tx.orm.public.Customer.where({ id: data.customerId, tenantId }).first();
+        const ledger = await tx.orm.public.CustomerLedgerEntry.where({ tenantId, customerId: data.customerId }).all();
+        const balance = ledger.reduce((sum, entry) => sum + entry.amount, 0);
+        if (!customer || balance + total > customer.creditLimit) {
+          throw new AppError("Sale exceeds the customer's credit limit", 409);
+        }
       }
       if (held && data.amountPaid !== 0)
         throw new AppError("Held bills cannot have payments", 400);
@@ -289,7 +298,7 @@ export const createSale = async (
           productName: line.product.name,
           sku: line.product.sku,
           quantity: line.quantity,
-          unitPrice: line.product.sellingPrice,
+          unitPrice: line.sellingPrice,
           taxRateBps: line.taxRateBps,
           taxInclusive: line.product.taxInclusive,
           discountAmount: line.discountAmount,

@@ -39,7 +39,7 @@ export const getGstReport = async (
   const sales = allSales.filter((sale) =>
     ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(String(sale.status)),
   );
-  const purchases = allPurchases.filter((purchase) => purchase.status !== "CANCELLED");
+  const purchases = allPurchases.filter((purchase) => ["RECEIVED", "PARTIALLY_RECEIVED"].includes(String(purchase.status)));
   const [saleLines, purchaseLines] = await Promise.all([
     sales.length
       ? db.orm.public.SaleLine.where({ tenantId })

@@ -46,17 +46,18 @@ export const getReceipt = async (
     return sum + (metadata?.cashRefundAmount ?? 0);
   }, 0);
 
+  const completedPayments = payments.filter((payment) => payment.status === "COMPLETED");
   return {
     sale,
     store,
     items,
-    payments: payments.filter((payment) => payment.status === "COMPLETED"),
+    payments: completedPayments,
     refundedAmount,
     balanceDue: Math.max(
       0,
       sale.total - sale.amountPaid - (refundedAmount - cashRefunded),
     ),
-    changeDue: payments.reduce(
+    changeDue: completedPayments.reduce(
       (change, payment) =>
         change + Math.max(0, (payment.tendered ?? payment.amount) - payment.amount),
       0,

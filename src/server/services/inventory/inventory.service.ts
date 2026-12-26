@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db } from "../../prisma/db";
+import { db, type DbClient } from "../../prisma/db";
 import type { Tx } from "../../prisma/db";
 
 import {
@@ -19,7 +19,6 @@ import {
 import {
   createLedgerEntry,
   findLedgerByClientRefs,
-  findLedgerEntries,
   findLedgerPage,
   sumLedgerQuantity,
 } from "../../repositories/inventory/stock-ledger.repo";
@@ -137,8 +136,9 @@ const findDuplicate = async (
   clientRefs: string[],
   tenantId: string,
   movements: MovementInput[],
+  client: DbClient | Tx = db,
 ) => {
-  const existing = await findLedgerByClientRefs(clientRefs, tenantId);
+  const existing = await findLedgerByClientRefs(clientRefs, tenantId, client);
   if (existing.length === 0) return null;
   const byRef = new Map(existing.map((entry) => [entry.clientRef, entry]));
   const matches = existing.length === clientRefs.length && movements.every((movement) => {
@@ -170,8 +170,11 @@ export const recordMovements = async (
   tx: Tx,
 ) => {
   const results = [];
+  const orderedEntries = [...entries].sort((a, b) =>
+    a.storeId.localeCompare(b.storeId) || a.productId.localeCompare(b.productId),
+  );
 
-  for (const entry of entries) {
+  for (const entry of orderedEntries) {
     const balance = await applyBalanceDelta(
       {
         storeId: entry.storeId,
@@ -284,24 +287,21 @@ const addStock = async (
     };
   });
 
-  if (data.clientRef) {
-    const duplicate = await findDuplicate(
-      data.items.map((_, i) => refFor(i) as string), tenantId, movements,
-    );
-    if (duplicate) return { entries: duplicate, duplicate: true };
-  }
-
-  const entries = await withDbErrors(() =>
+  const result = await withDbErrors(() =>
     withDbRetry(() =>
-      db.transaction((tx) =>
-        recordMovements(movements, tenantId, actorId, tx),
-      ),
+      db.transaction(async (tx) => {
+        if (data.clientRef) {
+          const duplicate = await findDuplicate(data.items.map((_, i) => refFor(i) as string), tenantId, movements, tx);
+          if (duplicate) return { entries: duplicate, duplicate: true };
+        }
+        return { entries: await recordMovements(movements, tenantId, actorId, tx), duplicate: false };
+      }),
     ),
   );
 
-  await enqueueLowStockAlerts(tenantId, data.storeId, data.items.map((item) => item.productId), entries[0]?.id ?? "stock-receive");
+  if (!result.duplicate) await enqueueLowStockAlerts(tenantId, data.storeId, data.items.map((item) => item.productId), result.entries[0]?.id ?? "stock-receive");
 
-  return { entries, duplicate: false };
+  return result;
 };
 
 export const receiveStock = (
@@ -324,6 +324,7 @@ export const adjustStock = async (
   data: AdjustStockInput,
   tenantId: string,
   actorId: string,
+  options: { enqueueAlerts?: boolean } = {},
 ) => {
   await assertStore(data.storeId, tenantId);
 
@@ -339,30 +340,24 @@ export const adjustStock = async (
     note: data.note, clientRef: data.clientRef, occurredAt: data.occurredAt,
     label: product.name,
   };
-  if (data.clientRef) {
-    const duplicate = await findDuplicate([data.clientRef], tenantId, [movement]);
-    if (duplicate) return { entries: duplicate, duplicate: true };
-  }
-
   // Manual removals can't take stock below zero.
-  const entries = await withDbErrors(() =>
+  const result = await withDbErrors(() =>
     withDbRetry(() =>
-      db.transaction((tx) =>
-        recordMovements(
-        [
-          movement,
-        ],
-        tenantId,
-        actorId,
-        tx,
-        ),
-      ),
+      db.transaction(async (tx) => {
+        if (data.clientRef) {
+          const duplicate = await findDuplicate([data.clientRef], tenantId, [movement], tx);
+          if (duplicate) return { entries: duplicate, duplicate: true };
+        }
+        return { entries: await recordMovements([movement], tenantId, actorId, tx), duplicate: false };
+      }),
     ),
   );
 
-  await enqueueLowStockAlerts(tenantId, data.storeId, [data.productId], entries[0]?.id ?? "stock-adjustment");
+  if (!result.duplicate && options.enqueueAlerts !== false) {
+    await enqueueLowStockAlerts(tenantId, data.storeId, [data.productId], result.entries[0]?.id ?? "stock-adjustment");
+  }
 
-  return { entries, duplicate: false };
+  return result;
 };
 
 // The user enters the physically counted quantity. The ledger row records the

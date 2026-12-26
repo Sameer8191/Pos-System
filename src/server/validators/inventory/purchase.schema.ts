@@ -21,6 +21,7 @@ const purchaseItemSchema = z.strictObject({
 });
 
 export const createPurchaseSchema = z.strictObject({
+  clientId: z.string().trim().min(8).max(100),
   storeId: z.cuid2("Invalid store ID"),
   supplierId: z.cuid2("Invalid supplier ID").nullable().optional(),
   reference: optionalLabel(100, "Reference"),

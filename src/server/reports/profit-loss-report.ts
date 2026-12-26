@@ -1,9 +1,10 @@
 import "server-only";
 
 import { db } from "../prisma/db";
-import { paiseForQuantity } from "../utils/decimal";
+import { fromMilli, paiseForQuantity, toMilli } from "../utils/decimal";
 import type { ReportFilters } from "./report-utils";
 import { validateReportFilters } from "./report-utils";
+import { getSaleReturnLineTotals } from "./sale-return-totals";
 
 export const getProfitLossReport = async (
   tenantId: string,
@@ -31,7 +32,7 @@ export const getProfitLossReport = async (
 
   const [allSales, expenses] = await Promise.all([saleQuery.all(), expenseQuery.all()]);
   const sales = allSales.filter((sale) =>
-    sale.status === "COMPLETED" || sale.status === "PARTIALLY_REFUNDED",
+    ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(String(sale.status)),
   );
   const saleIds = sales.map((sale) => sale.id);
   const lines = saleIds.length
@@ -39,6 +40,7 @@ export const getProfitLossReport = async (
       .where((line) => line.saleId.in(saleIds)).all()
     : [];
   const productIds = [...new Set(lines.map((line) => line.productId))];
+  const returnTotals = await getSaleReturnLineTotals(tenantId, saleIds, lines, filters.storeId);
   const products = productIds.length
     ? await db.orm.public.Product.where({ tenantId })
       .where((product) => product.id.in(productIds)).all()
@@ -53,20 +55,24 @@ export const getProfitLossReport = async (
       uncostedLineCount++;
       continue;
     }
-    const cost = paiseForQuantity(purchasePrice, line.quantity);
+    const returned = returnTotals.get(line.id)?.quantityMilli ?? 0n;
+    const remainingMilli = toMilli(line.quantity) - returned;
+    const cost = paiseForQuantity(purchasePrice, fromMilli(remainingMilli));
     if (cost > BigInt(Number.MAX_SAFE_INTEGER)) {
       throw new Error("Estimated cost of goods sold exceeds the supported range");
     }
     estimatedCostOfGoods += Number(cost);
   }
 
-  const netSales = sales.reduce((sum, sale) => sum + sale.total - sale.taxTotal, 0);
+  const grossNetSales = sales.reduce((sum, sale) => sum + sale.total - sale.taxTotal, 0);
+  const returnedNetSales = lines.reduce((sum, line) => sum + (returnTotals.get(line.id)?.amount ?? 0) - (returnTotals.get(line.id)?.taxAmount ?? 0), 0);
+  const netSales = grossNetSales - returnedNetSales;
   const expenseTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
   return {
     filters,
     summary: {
       netSales,
-      taxCollected: sales.reduce((sum, sale) => sum + sale.taxTotal, 0),
+      taxCollected: sales.reduce((sum, sale) => sum + sale.taxTotal, 0) - lines.reduce((sum, line) => sum + (returnTotals.get(line.id)?.taxAmount ?? 0), 0),
       estimatedCostOfGoods,
       operatingExpenses: expenseTotal,
       estimatedGrossProfit: netSales - estimatedCostOfGoods,

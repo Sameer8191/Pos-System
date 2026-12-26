@@ -3,6 +3,8 @@ import { db, type DbClient, type Tx } from "../../prisma/db";
 import type { Models } from "../../prisma/contract.d";
 type Client = DbClient | Tx;
 export type CreatePurchaseData = {
+  clientId?: string | null;
+  requestHash?: string | null;
   tenantId: string;
   storeId: string;
   createdById: string;

@@ -38,7 +38,7 @@ export const createCacheRedis = (): Redis =>
       lazyConnect: true,
       maxRetriesPerRequest: 1,
       connectTimeout: 10000,
-      enableOfflineQueue: false,
+      commandTimeout: 2000,
       retryStrategy: (times) => Math.min(times * 500, 5000),
     }),
     "cache",

@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { paiseSchema } from "../common/money.schema";
 
 export const createCustomerSchema = z.strictObject({
   name: z
@@ -21,6 +22,7 @@ export const createCustomerSchema = z.strictObject({
     .trim()
     .max(250, "Address cannot exceed 250 characters")
     .optional(),
+  creditLimit: paiseSchema.default(0),
   whatsappReceiptOptIn: z.boolean().default(false),
 }).refine((customer) => customer.email || customer.phone, {
   message: "Provide an email or phone number",

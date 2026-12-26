@@ -69,7 +69,10 @@ export const resolveWebhookTarget = async (input: string) => {
 
 export const validateWebhookUrl = async (input: string) => (await resolveWebhookTarget(input)).url.toString();
 
-const publicEndpoint = ({ secret: _secret, ...endpoint }: { secret: string } & Record<string, unknown>) => endpoint;
+const publicEndpoint = ({ secret: _secret, ...endpoint }: { secret: string } & Record<string, unknown>) => {
+  void _secret;
+  return endpoint;
+};
 
 export const listWebhookEndpoints = async (tenantId: string) => {
   const endpoints = await db.orm.public.WebhookEndpoint.where({ tenantId }).orderBy((item) => item.createdAt.desc()).all();

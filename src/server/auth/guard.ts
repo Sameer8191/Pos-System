@@ -66,6 +66,23 @@ export const requireStorePermission = async (
   return session;
 };
 
+/** Authorize an assigned user when a read endpoint spans store-independent tenant data. */
+export const requireAnyStorePermission = async (permission: Permission): Promise<JWTPayload> => {
+  const session = await requireAuth();
+  if (session.tenantRole === "OWNER" || session.tenantRole === "ADMIN") return session;
+  const assignments = await db.orm.public.UserStore.where({
+    userId: session.userId,
+    tenantId: session.organizationId,
+    ...(session.sessionType === "PIN" && session.storeId ? { storeId: session.storeId } : {}),
+  }).all();
+  const eligibleStoreIds = assignments.filter((assignment) => hasStorePermission(assignment.role, permission)).map((assignment) => assignment.storeId);
+  if (eligibleStoreIds.length === 0) throw new AppError("Insufficient permissions", 403);
+  const activeStore = await db.orm.public.Store.where({ tenantId: session.organizationId, isActive: true, deletedAt: null })
+    .where((store) => store.id.in(eligibleStoreIds)).first();
+  if (!activeStore) throw new AppError("Insufficient permissions", 403);
+  return session;
+};
+
 export const requirePermission = async (
   permission: Permission,
 ): Promise<JWTPayload> => {
