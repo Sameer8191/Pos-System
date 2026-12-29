@@ -52,6 +52,7 @@ model Purchase {
   items PurchaseLine[]
   goodsReceipts GoodsReceipt[]
   returns PurchaseReturn[]
+  payments SupplierPayment[]
 
   @@unique([id, tenantId])
   @@unique([tenantId, clientId])
@@ -88,6 +89,8 @@ model PurchaseLine {
 
 model GoodsReceipt {
   id          String   @id @onCreate(cuid(2))
+  clientId    String?
+  requestHash String?
   reference   String?
   notes       String?
   receivedAt  DateTime @default(now())
@@ -101,6 +104,7 @@ model GoodsReceipt {
   items GoodsReceiptLine[]
 
   @@unique([id, tenantId])
+  @@unique([tenantId, clientId])
   @@index([tenantId, purchaseId, receivedAt])
 }
 
@@ -127,6 +131,8 @@ model GoodsReceiptLine {
 
 model PurchaseReturn {
   id        String   @id @onCreate(cuid(2))
+  clientId  String?
+  requestHash String?
   reference String?
   reason    String?
   total     Int
@@ -140,6 +146,7 @@ model PurchaseReturn {
   items PurchaseReturnLine[]
 
   @@unique([id, tenantId])
+  @@unique([tenantId, clientId])
   @@index([tenantId, purchaseId, createdAt])
 }
 
@@ -163,4 +170,26 @@ model PurchaseReturnLine {
   @@unique([id, tenantId])
   @@index([tenantId, purchaseReturnId])
   @@index([tenantId, purchaseLineId])
+}
+
+model SupplierPayment {
+  id        String      @id @onCreate(cuid(2))
+  clientId  String
+  amount    Int
+  method    PaymentMode
+  reference String?
+  createdAt DateTime    @default(now())
+
+  tenantId   String
+  tenant     Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId    String
+  purchaseId String
+  actorId    String
+  purchase   Purchase @relation(fields: [purchaseId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  store      Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  actor      User @relation(fields: [actorId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([id, tenantId])
+  @@unique([tenantId, storeId, clientId])
+  @@index([tenantId, purchaseId, createdAt])
 }

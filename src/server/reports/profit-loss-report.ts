@@ -39,18 +39,12 @@ export const getProfitLossReport = async (
     ? await db.orm.public.SaleLine.where({ tenantId })
       .where((line) => line.saleId.in(saleIds)).all()
     : [];
-  const productIds = [...new Set(lines.map((line) => line.productId))];
   const returnTotals = await getSaleReturnLineTotals(tenantId, saleIds, lines, filters.storeId);
-  const products = productIds.length
-    ? await db.orm.public.Product.where({ tenantId })
-      .where((product) => product.id.in(productIds)).all()
-    : [];
-  const purchasePriceByProduct = new Map(products.map((product) => [product.id, product.purchasePrice]));
 
   let estimatedCostOfGoods = 0;
   let uncostedLineCount = 0;
   for (const line of lines) {
-    const purchasePrice = purchasePriceByProduct.get(line.productId);
+    const purchasePrice = line.purchaseCost;
     if (purchasePrice === null || purchasePrice === undefined) {
       uncostedLineCount++;
       continue;
@@ -81,6 +75,6 @@ export const getProfitLossReport = async (
       expenseCount: expenses.length,
       uncostedSalesLineCount: uncostedLineCount,
     },
-    costBasis: "Current product purchase price; historical sale cost is not stored.",
+    costBasis: "Sale-time purchase cost snapshot; legacy lines without a cost snapshot are excluded and counted as uncosted.",
   };
 };

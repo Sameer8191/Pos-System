@@ -45,6 +45,7 @@ const expenseDateSchema = z.iso.datetime({ offset: true });
 // --------------------------------------------------
 
 export const createExpenseSchema = z.strictObject({
+  clientRef: z.string().trim().min(8, "Client reference is too short").max(100),
   category: expenseCategorySchema,
   description: expenseDescriptionSchema,
   amount: expenseAmountSchema,
@@ -59,8 +60,10 @@ export const createExpenseSchema = z.strictObject({
 // --------------------------------------------------
 
 export const updateExpenseSchema = createExpenseSchema
+  .omit({ clientRef: true })
+  .extend({ cashCorrection: z.enum(["RECONCILE", "RECORD_ONLY"]).default("RECONCILE") })
   .partial()
-  .refine((data) => Object.keys(data).length > 0, {
+  .refine((data) => Object.keys(data).some((key) => key !== "cashCorrection"), {
     message: "At least one field must be provided for update",
   });
 

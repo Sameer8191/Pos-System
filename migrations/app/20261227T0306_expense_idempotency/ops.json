@@ -1,0 +1,110 @@
+[
+  {
+    "id": "column.public.Expense.clientRef",
+    "label": "Add column \"clientRef\" to \"Expense\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "clientRef",
+        "table": "Expense"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"clientRef\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Expense",
+          "clientRef"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"clientRef\" on \"Expense\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"clientRef\"",
+        "sql": "ALTER TABLE \"public\".\"Expense\" ADD COLUMN \"clientRef\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"clientRef\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Expense",
+          "clientRef"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"clientRef\" on \"Expense\""
+        }
+      },
+      {
+        "description": "verify column \"clientRef\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Expense",
+          "clientRef",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Expense.Expense_tenantId_clientRef_key",
+    "label": "Add unique constraint on \"Expense\" (tenantId, clientRef)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Expense_tenantId_clientRef_key",
+        "table": "Expense"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Expense_tenantId_clientRef_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Expense_tenantId_clientRef_key",
+          "public",
+          "\"public\".\"Expense\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Expense_tenantId_clientRef_key\" on \"Expense\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Expense_tenantId_clientRef_key\"",
+        "sql": "ALTER TABLE \"public\".\"Expense\" ADD CONSTRAINT \"Expense_tenantId_clientRef_key\" UNIQUE (\"tenantId\", \"clientRef\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Expense_tenantId_clientRef_key\" exists on (tenantId, clientRef)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Expense_tenantId_clientRef_key",
+          "public",
+          "\"public\".\"Expense\"",
+          "u",
+          "[\"tenantId\",\"clientRef\"]"
+        ]
+      }
+    ]
+  }
+]

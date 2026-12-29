@@ -20,6 +20,6 @@ export const POST = async (request: NextRequest, { params }: Context) => {
     if (!parsed.ok) return parsed.response;
     const user = await requireStorePermission(parsed.data.storeId, "inventory:manage");
     const data = await receivePurchase(id.data, parsed.data, user.organizationId, user.userId);
-    return NextResponse.json({ success: true, message: "Purchase received", data }, { status: 201 });
+    return NextResponse.json({ success: true, message: data.duplicate ? "Purchase receipt already recorded" : "Purchase received", data }, { status: data.duplicate ? 200 : 201 });
   } catch (error) { return errorHandler(error); }
 };

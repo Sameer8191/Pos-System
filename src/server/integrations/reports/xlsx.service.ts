@@ -31,6 +31,8 @@ export const createGstWorkbook = async (
   summary.addRow(["Taxable purchases", report.summary.taxablePurchases]);
   summary.addRow(["Input tax / ITC", report.summary.inputTax]);
   summary.addRow(["Net tax", report.summary.netTax]);
+  summary.addRow(["Filing status", "Not filing ready; accountant review required"]);
+  summary.addRow(["Input tax date basis", report.inputTaxBasis]);
   summary.getRow(4).font = { bold: true };
   summary.columns = [{ width: 28 }, { width: 22 }];
 
@@ -38,6 +40,24 @@ export const createGstWorkbook = async (
   byRate.addRow(["Tax rate (basis points)", "Taxable sales (paise)", "Output tax (paise)"]);
   report.byRate.forEach((row) => byRate.addRow([row.rateBps, row.salesTaxable, row.outputTax]));
   styleHeader(byRate);
+
+  const creditNotes = workbook.addWorksheet("Credit Notes");
+  creditNotes.addRow(["Credit note number", "Issued at", "Refund (paise)", "Taxable amount (paise)", "Tax amount (paise)"]);
+  report.creditNotes.forEach((row) => creditNotes.addRow([
+    row.creditNoteNumber ?? "",
+    row.issuedAt.toISOString(),
+    row.refundAmount,
+    row.taxableAmount,
+    row.taxAmount,
+  ]));
+  styleHeader(creditNotes);
+
+  const salesByHsn = workbook.addWorksheet("Sales by HSN");
+  salesByHsn.addRow(["HSN code", "Tax rate (basis points)", "Taxable amount (paise)", "CGST (paise)", "SGST (paise)", "IGST (paise)"]);
+  report.salesByHsn.forEach((row) => salesByHsn.addRow([
+    row.hsnCode ?? "", row.rateBps, row.taxableAmount, row.cgstAmount, row.sgstAmount, row.igstAmount,
+  ]));
+  styleHeader(salesByHsn);
 
   const purchases = workbook.addWorksheet("Purchase Tax Summary");
   purchases.addRow(["Tax rate (basis points)", "Taxable purchases (paise)", "Input tax (paise)"]);

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requirePermission } from "@/src/server/auth/guard";
+import { requireAnyStorePermission, requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { createExpenseCategory, listExpenseCategories } from "@/src/server/services/operations/expense.service";
@@ -8,7 +8,7 @@ import { parseJsonBody } from "@/src/server/utils/request";
 
 export const GET = async () => {
   try {
-    const user = await requirePermission("sales:read");
+    const user = await requireAnyStorePermission("sales:read");
     return NextResponse.json({ success: true, data: await listExpenseCategories(user.organizationId) });
   } catch (error) { return errorHandler(error); }
 };

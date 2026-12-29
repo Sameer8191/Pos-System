@@ -19,6 +19,7 @@ model Tenant {
   products    Product[]
   customers   Customer[]
   sales       Sale[]
+  paymentRefunds PaymentRefund[]
   saleReturns SaleReturn[]
   inventoryBalances InventoryBalance[]
   stockLedger StockLedger[]
@@ -26,6 +27,7 @@ model Tenant {
   cashTransactions CashTransaction[]
   suppliers Supplier[]
   purchases Purchase[]
+  supplierPayments SupplierPayment[]
   expenses Expense[]
   expenseCategories ExpenseCategory[]
   shifts Shift[]
@@ -63,7 +65,9 @@ model Store {
 
   terminals   Terminal[]
   invoiceSequences InvoiceSequence[]
+  creditNoteSequences CreditNoteSequence[]
   payments Payment[]
+  paymentRefunds PaymentRefund[]
   devices     Device[]
   users       UserStore[]
   invitations InvitationStore[]
@@ -77,6 +81,7 @@ model Store {
   customerLedgerEntries CustomerLedgerEntry[]
   cashTransactions CashTransaction[]
   purchases Purchase[]
+  supplierPayments SupplierPayment[]
   expenses Expense[]
   shifts Shift[]
   receiptDeliveries ReceiptChannelDelivery[]
@@ -112,7 +117,7 @@ model Terminal {
 
 // Invoice numbers must be sequential per store per financial year. Offline
 // terminals can't share one counter, so each terminal owns its own series
-// (e.g. STORE-TERM-2026-27-0001). This table holds the last number the
+// (e.g. S1T1/2627/000001). This table holds the last number the
 // server has seen for each terminal + financial year.
 model InvoiceSequence {
   id            String   @id @onCreate(cuid(2))
@@ -127,6 +132,20 @@ model InvoiceSequence {
   store      Store    @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
 
   @@unique([terminalId, financialYear])
+}
+
+// Credit note numbers are consecutive per store and GST financial year.
+model CreditNoteSequence {
+  id            String   @id @onCreate(cuid(2))
+  financialYear String   // "2026-27" (April to March)
+  lastNumber    Int      @default(0)
+  updatedAt     temporal.UpdatedAt
+
+  storeId  String
+  tenantId String
+  store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([storeId, financialYear])
 }
 
 model Device {

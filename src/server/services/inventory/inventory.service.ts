@@ -146,7 +146,7 @@ const findDuplicate = async (
     const saved = byRef.get(movement.clientRef);
     return saved && saved.storeId === movement.storeId &&
       saved.productId === movement.productId &&
-      saved.quantityDelta === movement.quantityDelta &&
+      toMilli(saved.quantityDelta) === toMilli(movement.quantityDelta) &&
       saved.reason === movement.reason &&
       (saved.note ?? null) === (movement.note ?? null) &&
       (saved.unitCost ?? null) === (movement.unitCost ?? null) &&
@@ -294,8 +294,17 @@ const addStock = async (
           const duplicate = await findDuplicate(data.items.map((_, i) => refFor(i) as string), tenantId, movements, tx);
           if (duplicate) return { entries: duplicate, duplicate: true };
         }
+        if (reason === "OPENING_STOCK") {
+          const existingHistory = await tx.orm.public.StockLedger.where({
+            tenantId,
+            storeId: data.storeId,
+          }).where((entry) => entry.productId.in(data.items.map((item) => item.productId))).first();
+          if (existingHistory) {
+            throw new AppError("Opening stock can only be recorded before a product has stock history in this store", 409);
+          }
+        }
         return { entries: await recordMovements(movements, tenantId, actorId, tx), duplicate: false };
-      }),
+      }, { isolationLevel: "Serializable" }),
     ),
   );
 

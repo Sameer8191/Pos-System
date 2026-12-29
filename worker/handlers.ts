@@ -15,6 +15,9 @@ import { getTenantWhatsAppConfig } from "@/src/server/integrations/notifications
 import type { WorkerHandlers } from "./index";
 
 type ReceiptChannel = "EMAIL" | "SMS" | "WHATSAPP";
+const formatRupees = (paise: number) => new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2,
+}).format(paise / 100);
 
 const deliverReceiptChannel = async (
   channel: ReceiptChannel,
@@ -32,7 +35,7 @@ const deliverReceiptChannel = async (
   let delivery = await db.orm.public.ReceiptChannelDelivery.where({
     tenantId: context.tenantId, saleId: context.saleId, channel,
   }).first();
-  if (delivery?.status === "SENT") return;
+  if (delivery?.status === "SENT" || delivery?.status === "DELIVERED") return;
   const attempts = (delivery?.attempts ?? 0) + 1;
   if (delivery) {
     delivery = await db.orm.public.ReceiptChannelDelivery.whereUnique({ id: delivery.id, tenantId: context.tenantId }).update({
@@ -56,7 +59,7 @@ const deliverReceiptChannel = async (
       const sent = await sendTransactionalEmail({
         to: context.customer.email,
         subject: `Receipt from ${context.storeName}`,
-        text: [`Sale: ${context.saleId}`, ...context.lines, `Total: ${context.total} paise`, `Paid: ${context.paid} paise`].join("\n"),
+        text: [`Sale: ${context.saleId}`, ...context.lines, `Total: ${formatRupees(context.total)}`, `Paid: ${formatRupees(context.paid)}`].join("\n"),
       });
       providerMessageId = sent.messageId;
     } else if (channel === "SMS") {
@@ -180,7 +183,7 @@ export const handlers: WorkerHandlers = {
     if (!customer) throw new Error("Receipt customer was not found");
 
     const lines = receipt.items.map((item) =>
-      `${item.productName} (${item.quantity}) — ${item.lineTotal} paise`,
+      `${item.productName} (${item.quantity}) — ${formatRupees(item.lineTotal)}`,
     );
     const failures: string[] = [];
     for (const channel of channels) {
@@ -267,7 +270,7 @@ export const handlers: WorkerHandlers = {
     return { storeId, summaryDate, status: artifact.created ? "GENERATED" : "ALREADY_EXISTS" };
   },
 
-  async gstExport({ tenantId, storeId, fromDate, toDate, format }) {
+  async gstExport({ tenantId, storeId, fromDate, toDate, format, requestId }) {
     const store = await db.orm.public.Store.where({ id: storeId, tenantId }).first();
     if (!store) throw new Error("Store not found for GST export");
     const report = await getGstReport(tenantId, {
@@ -280,13 +283,15 @@ export const handlers: WorkerHandlers = {
       let file = await db.orm.public.GstExportArtifact.where({ tenantId, storeId, fromDate, toDate, format }).first();
       if (!file) {
         file = await db.orm.public.GstExportArtifact.create({ tenantId, storeId, fromDate, toDate, format, content });
+      } else {
+        file = await db.orm.public.GstExportArtifact.whereUnique({ id: file.id, tenantId, storeId }).update({ content }) ?? file;
       }
       const audit = await saveArtifact(
         tenantId,
         storeId,
         "gst.export",
         "GstExport",
-        `${fromDate}_${toDate}_${format}`,
+        `${fromDate}_${toDate}_${format}_${requestId}`,
         { fromDate, toDate, format, artifactId: file.id, fileName: `gst-${fromDate}-${toDate}.xlsx` },
       );
       return {
@@ -297,15 +302,16 @@ export const handlers: WorkerHandlers = {
     const content = format === "JSON"
       ? JSON.stringify(report)
       : [
-          "rateBps,salesTaxable,outputTax,purchaseTaxable,inputTax",
-          ...report.byRate.map((row) => [row.rateBps, row.salesTaxable, row.outputTax, row.purchaseTaxable, row.inputTax].map(escapeCsv).join(",")),
+          "recordType,creditNoteNumber,issuedAt,rateBps,salesTaxable,outputTax,purchaseTaxable,inputTax",
+          ...report.byRate.map((row) => ["RATE", "", "", row.rateBps, row.salesTaxable, row.outputTax, row.purchaseTaxable, row.inputTax].map(escapeCsv).join(",")),
+          ...report.creditNotes.map((row) => ["CREDIT_NOTE", row.creditNoteNumber ?? "", row.issuedAt.toISOString(), "", -row.taxableAmount, -row.taxAmount, "", ""].map(escapeCsv).join(",")),
         ].join("\n");
     const artifact = await saveArtifact(
       tenantId,
       storeId,
       "gst.export",
       "GstExport",
-      `${fromDate}_${toDate}_${format}`,
+      `${fromDate}_${toDate}_${format}_${requestId}`,
       { fromDate, toDate, format, content },
     );
     return { storeId, fromDate, toDate, format, status: "GENERATED", exportId: artifact.id };

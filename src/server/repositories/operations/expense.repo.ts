@@ -9,6 +9,7 @@ export type PaymentMode = Models.public_Expense["method"];
 type ExpenseClient = DbClient | Tx;
 
 export type CreateExpenseData = {
+  clientRef: string;
   tenantId: string;
   storeId: string;
   createdById: string;
@@ -142,6 +143,12 @@ export const findExpensesByStoreId = async (
 
   return { items, total: count.total, skip, take };
 };
+
+export const findExpenseByClientRef = (
+  tenantId: string,
+  clientRef: string,
+  client: ExpenseClient = db,
+) => client.orm.public.Expense.whereUnique({ tenantId, clientRef }).first();
 
 // Create expense. The service must verify that categoryId belongs to the tenant.
 export const createExpense = async (

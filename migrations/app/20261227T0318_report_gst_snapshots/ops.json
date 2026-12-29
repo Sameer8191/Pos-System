@@ -1,0 +1,500 @@
+[
+  {
+    "id": "column.public.Sale.placeOfSupplyStateCode",
+    "label": "Add column \"placeOfSupplyStateCode\" to \"Sale\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "placeOfSupplyStateCode",
+        "table": "Sale"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"placeOfSupplyStateCode\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Sale",
+          "placeOfSupplyStateCode"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"placeOfSupplyStateCode\" on \"Sale\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"placeOfSupplyStateCode\"",
+        "sql": "ALTER TABLE \"public\".\"Sale\" ADD COLUMN \"placeOfSupplyStateCode\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"placeOfSupplyStateCode\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Sale",
+          "placeOfSupplyStateCode"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"placeOfSupplyStateCode\" on \"Sale\""
+        }
+      },
+      {
+        "description": "verify column \"placeOfSupplyStateCode\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Sale",
+          "placeOfSupplyStateCode",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.SaleLine.cgstAmount",
+    "label": "Add column \"cgstAmount\" to \"SaleLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "cgstAmount",
+        "table": "SaleLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"cgstAmount\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "cgstAmount"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"cgstAmount\" on \"SaleLine\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"cgstAmount\"",
+        "sql": "ALTER TABLE \"public\".\"SaleLine\" ADD COLUMN \"cgstAmount\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"cgstAmount\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "cgstAmount"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"cgstAmount\" on \"SaleLine\""
+        }
+      },
+      {
+        "description": "verify column \"cgstAmount\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "cgstAmount",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"cgstAmount\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "cgstAmount",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.SaleLine.hsnCode",
+    "label": "Add column \"hsnCode\" to \"SaleLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "hsnCode",
+        "table": "SaleLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"hsnCode\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "hsnCode"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"hsnCode\" on \"SaleLine\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"hsnCode\"",
+        "sql": "ALTER TABLE \"public\".\"SaleLine\" ADD COLUMN \"hsnCode\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"hsnCode\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "hsnCode"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"hsnCode\" on \"SaleLine\""
+        }
+      },
+      {
+        "description": "verify column \"hsnCode\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "hsnCode",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.SaleLine.igstAmount",
+    "label": "Add column \"igstAmount\" to \"SaleLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "igstAmount",
+        "table": "SaleLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"igstAmount\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "igstAmount"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"igstAmount\" on \"SaleLine\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"igstAmount\"",
+        "sql": "ALTER TABLE \"public\".\"SaleLine\" ADD COLUMN \"igstAmount\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"igstAmount\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "igstAmount"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"igstAmount\" on \"SaleLine\""
+        }
+      },
+      {
+        "description": "verify column \"igstAmount\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "igstAmount",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"igstAmount\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "igstAmount",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.SaleLine.purchaseCost",
+    "label": "Add column \"purchaseCost\" to \"SaleLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "purchaseCost",
+        "table": "SaleLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"purchaseCost\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "purchaseCost"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"purchaseCost\" on \"SaleLine\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"purchaseCost\"",
+        "sql": "ALTER TABLE \"public\".\"SaleLine\" ADD COLUMN \"purchaseCost\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"purchaseCost\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "purchaseCost"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"purchaseCost\" on \"SaleLine\""
+        }
+      },
+      {
+        "description": "verify column \"purchaseCost\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "purchaseCost",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.SaleLine.sgstAmount",
+    "label": "Add column \"sgstAmount\" to \"SaleLine\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "sgstAmount",
+        "table": "SaleLine"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"sgstAmount\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "sgstAmount"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"sgstAmount\" on \"SaleLine\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"sgstAmount\"",
+        "sql": "ALTER TABLE \"public\".\"SaleLine\" ADD COLUMN \"sgstAmount\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"sgstAmount\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "sgstAmount"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"sgstAmount\" on \"SaleLine\""
+        }
+      },
+      {
+        "description": "verify column \"sgstAmount\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "sgstAmount",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"sgstAmount\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleLine",
+          "sgstAmount",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.SaleReturn.creditNoteNumber",
+    "label": "Add column \"creditNoteNumber\" to \"SaleReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "creditNoteNumber",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"creditNoteNumber\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleReturn",
+          "creditNoteNumber"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"creditNoteNumber\" on \"SaleReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"creditNoteNumber\"",
+        "sql": "ALTER TABLE \"public\".\"SaleReturn\" ADD COLUMN \"creditNoteNumber\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"creditNoteNumber\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SaleReturn",
+          "creditNoteNumber"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"creditNoteNumber\" on \"SaleReturn\""
+        }
+      },
+      {
+        "description": "verify column \"creditNoteNumber\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "SaleReturn",
+          "creditNoteNumber",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.SaleReturn.SaleReturn_tenantId_storeId_creditNoteNumber_key",
+    "label": "Add unique constraint on \"SaleReturn\" (tenantId, storeId, creditNoteNumber)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "SaleReturn_tenantId_storeId_creditNoteNumber_key",
+        "table": "SaleReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"SaleReturn_tenantId_storeId_creditNoteNumber_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SaleReturn_tenantId_storeId_creditNoteNumber_key",
+          "public",
+          "\"public\".\"SaleReturn\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"SaleReturn_tenantId_storeId_creditNoteNumber_key\" on \"SaleReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"SaleReturn_tenantId_storeId_creditNoteNumber_key\"",
+        "sql": "ALTER TABLE \"public\".\"SaleReturn\" ADD CONSTRAINT \"SaleReturn_tenantId_storeId_creditNoteNumber_key\" UNIQUE (\"tenantId\", \"storeId\", \"creditNoteNumber\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"SaleReturn_tenantId_storeId_creditNoteNumber_key\" exists on (tenantId, storeId, creditNoteNumber)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "SaleReturn_tenantId_storeId_creditNoteNumber_key",
+          "public",
+          "\"public\".\"SaleReturn\"",
+          "u",
+          "[\"tenantId\",\"storeId\",\"creditNoteNumber\"]"
+        ]
+      }
+    ]
+  }
+]

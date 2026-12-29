@@ -2,26 +2,32 @@ import "server-only";
 
 import { db } from "../prisma/db";
 import type { ReportFilters } from "./report-utils";
-import { validateReportFilters } from "./report-utils";
+import { reportDateInTimeZone, validateReportFilters } from "./report-utils";
 import { fromMilli, toMilli } from "../utils/decimal";
 import { getSaleReturnLineTotals } from "./sale-return-totals";
+import AppError from "../utils/error";
 
 export const getSalesReport = async (
   tenantId: string,
   filters: ReportFilters = {},
 ) => {
   await validateReportFilters(tenantId, filters);
+  if (!filters.from || !filters.to) throw new AppError("Sales reports require both a start and end date", 400);
 
   let query = db.orm.public.Sale.where({
     tenantId,
     ...(filters.storeId && { storeId: filters.storeId }),
   });
-  if (filters.from) query = query.where((sale) => sale.createdAt.gte(filters.from!));
-  if (filters.to) query = query.where((sale) => sale.createdAt.lte(filters.to!));
+  query = query.where((sale) => sale.createdAt.gte(filters.from!));
+  query = query.where((sale) => sale.createdAt.lte(filters.to!));
+  query = query.where((sale) => sale.status.in(["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"]));
+  const sqlTotals = await query.aggregate((aggregate) => ({
+    total: aggregate.sum("total"),
+    taxTotal: aggregate.sum("taxTotal"),
+    saleCount: aggregate.count(),
+  }));
   const allSales = await query.all();
-  const sales = allSales.filter((sale) =>
-    ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(String(sale.status)),
-  );
+  const sales = allSales;
 
   const saleIds = sales.map((sale) => sale.id);
   const lines = saleIds.length
@@ -66,13 +72,15 @@ export const getSalesReport = async (
 
   const paymentMethods = new Map<string, { count: number; total: number }>();
   const daily = new Map<string, { count: number; total: number; tax: number }>();
+  const stores = await db.orm.public.Store.where({ tenantId }).all();
+  const timeZoneByStore = new Map(stores.map((store) => [store.id, store.timezone]));
   for (const sale of sales) {
     const method = paymentMethods.get(sale.paymentMethod) ?? { count: 0, total: 0 };
     method.count++;
     method.total += sale.total - (returnsBySale.get(sale.id)?.amount ?? 0);
     paymentMethods.set(sale.paymentMethod, method);
 
-    const date = sale.createdAt.toISOString().slice(0, 10);
+    const date = reportDateInTimeZone(sale.createdAt, timeZoneByStore.get(sale.storeId) ?? "Asia/Kolkata");
     const day = daily.get(date) ?? { count: 0, total: 0, tax: 0 };
     day.count++;
     day.total += sale.total - (returnsBySale.get(sale.id)?.amount ?? 0);
@@ -107,13 +115,13 @@ export const getSalesReport = async (
   return {
     filters,
     summary: {
-      transactionCount: sales.length,
-      grossSales: sales.reduce((sum, sale) => sum + sale.total, 0),
+      transactionCount: sqlTotals.saleCount ?? 0,
+      grossSales: sqlTotals.total ?? 0,
       refunds: [...returnsBySale.values()].reduce((sum, returned) => sum + returned.amount, 0),
       netSales: sales.reduce((sum, sale) => sum + sale.total - (returnsBySale.get(sale.id)?.amount ?? 0), 0),
       taxableSales: sales.reduce((sum, sale) => sum + sale.total - sale.taxTotal - (returnsBySale.get(sale.id)?.amount ?? 0) + (returnsBySale.get(sale.id)?.taxAmount ?? 0), 0),
       discounts: sales.reduce((sum, sale) => sum + sale.discount, 0),
-      taxCollected: sales.reduce((sum, sale) => sum + sale.taxTotal - (returnsBySale.get(sale.id)?.taxAmount ?? 0), 0),
+      taxCollected: (sqlTotals.taxTotal ?? 0) - [...returnsBySale.values()].reduce((sum, returned) => sum + returned.taxAmount, 0),
       amountPaid: sales.reduce((sum, sale) => sum + sale.amountPaid, 0),
       outstanding: sales.reduce((sum, sale) => sum + Math.max(
         0,

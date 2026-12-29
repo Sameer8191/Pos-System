@@ -67,11 +67,13 @@ const purchaseWorkflowLine = z.strictObject({
   purchaseLineId: z.cuid2("Invalid purchase line ID"),
   quantity: positiveQuantitySchema,
 });
+const purchaseWorkflowClientId = z.string().trim().min(8).max(100);
 const purchaseWorkflowItems = z.array(purchaseWorkflowLine).min(1).max(200)
   .refine((items) => new Set(items.map((item) => item.purchaseLineId)).size === items.length,
     "A purchase line can only appear once");
 
 export const receivePurchaseSchema = z.strictObject({
+  clientId: purchaseWorkflowClientId,
   storeId: z.cuid2(),
   reference: optionalLabel(100, "Reference"),
   notes: optionalLabel(1000, "Notes"),
@@ -79,10 +81,19 @@ export const receivePurchaseSchema = z.strictObject({
 });
 
 export const returnPurchaseSchema = z.strictObject({
+  clientId: purchaseWorkflowClientId,
   storeId: z.cuid2(),
   reference: optionalLabel(100, "Reference"),
   reason: z.string().trim().min(3).max(500),
   items: purchaseWorkflowItems,
+});
+
+export const supplierPaymentSchema = z.strictObject({
+  storeId: z.cuid2(),
+  clientId: purchaseWorkflowClientId,
+  amount: paiseSchema.refine((amount) => amount > 0, "Payment amount must be greater than zero"),
+  method: z.enum(["CASH", "CARD", "UPI", "WALLET", "OTHER"]),
+  reference: optionalLabel(100, "Reference"),
 });
 
 export const purchaseQuerySchema = z
@@ -108,4 +119,5 @@ export type UpdatePurchaseInput = z.infer<typeof updatePurchaseSchema>;
 export type PurchaseIdInput = z.infer<typeof purchaseIdSchema>;
 export type ReceivePurchaseInput = z.infer<typeof receivePurchaseSchema>;
 export type ReturnPurchaseInput = z.infer<typeof returnPurchaseSchema>;
+export type SupplierPaymentInput = z.infer<typeof supplierPaymentSchema>;
 export type PurchaseQueryInput = z.infer<typeof purchaseQuerySchema>;

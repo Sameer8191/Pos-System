@@ -1,0 +1,931 @@
+[
+  {
+    "id": "table.SupplierPayment",
+    "label": "Create table \"SupplierPayment\"",
+    "summary": "Creates table \"SupplierPayment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"SupplierPayment\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"SupplierPayment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"SupplierPayment\"",
+        "sql": "CREATE TABLE \"public\".\"SupplierPayment\" (\n  \"actorId\" text NOT NULL,\n  \"amount\" int4 NOT NULL,\n  \"clientId\" text NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"method\" text NOT NULL,\n  \"purchaseId\" text NOT NULL,\n  \"reference\" text,\n  \"storeId\" text NOT NULL,\n  \"tenantId\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"SupplierPayment_method_check_ede62451\" CHECK (\"method\" IN ('CASH', 'CARD', 'UPI', 'CREDIT', 'WALLET', 'OTHER'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"SupplierPayment\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"SupplierPayment\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.GoodsReceipt.clientId",
+    "label": "Add column \"clientId\" to \"GoodsReceipt\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "clientId",
+        "table": "GoodsReceipt"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"clientId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "GoodsReceipt",
+          "clientId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"clientId\" on \"GoodsReceipt\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"clientId\"",
+        "sql": "ALTER TABLE \"public\".\"GoodsReceipt\" ADD COLUMN \"clientId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"clientId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "GoodsReceipt",
+          "clientId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"clientId\" on \"GoodsReceipt\""
+        }
+      },
+      {
+        "description": "verify column \"clientId\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "GoodsReceipt",
+          "clientId",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.GoodsReceipt.requestHash",
+    "label": "Add column \"requestHash\" to \"GoodsReceipt\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "requestHash",
+        "table": "GoodsReceipt"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"requestHash\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "GoodsReceipt",
+          "requestHash"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"requestHash\" on \"GoodsReceipt\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"requestHash\"",
+        "sql": "ALTER TABLE \"public\".\"GoodsReceipt\" ADD COLUMN \"requestHash\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"requestHash\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "GoodsReceipt",
+          "requestHash"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"requestHash\" on \"GoodsReceipt\""
+        }
+      },
+      {
+        "description": "verify column \"requestHash\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "GoodsReceipt",
+          "requestHash",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.PurchaseReturn.clientId",
+    "label": "Add column \"clientId\" to \"PurchaseReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "clientId",
+        "table": "PurchaseReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"clientId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "PurchaseReturn",
+          "clientId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"clientId\" on \"PurchaseReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"clientId\"",
+        "sql": "ALTER TABLE \"public\".\"PurchaseReturn\" ADD COLUMN \"clientId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"clientId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "PurchaseReturn",
+          "clientId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"clientId\" on \"PurchaseReturn\""
+        }
+      },
+      {
+        "description": "verify column \"clientId\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "PurchaseReturn",
+          "clientId",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.PurchaseReturn.requestHash",
+    "label": "Add column \"requestHash\" to \"PurchaseReturn\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "requestHash",
+        "table": "PurchaseReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"requestHash\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "PurchaseReturn",
+          "requestHash"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"requestHash\" on \"PurchaseReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"requestHash\"",
+        "sql": "ALTER TABLE \"public\".\"PurchaseReturn\" ADD COLUMN \"requestHash\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"requestHash\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "PurchaseReturn",
+          "requestHash"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"requestHash\" on \"PurchaseReturn\""
+        }
+      },
+      {
+        "description": "verify column \"requestHash\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "PurchaseReturn",
+          "requestHash",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.GoodsReceipt.GoodsReceipt_tenantId_clientId_key",
+    "label": "Add unique constraint on \"GoodsReceipt\" (tenantId, clientId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "GoodsReceipt_tenantId_clientId_key",
+        "table": "GoodsReceipt"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"GoodsReceipt_tenantId_clientId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "GoodsReceipt_tenantId_clientId_key",
+          "public",
+          "\"public\".\"GoodsReceipt\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"GoodsReceipt_tenantId_clientId_key\" on \"GoodsReceipt\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"GoodsReceipt_tenantId_clientId_key\"",
+        "sql": "ALTER TABLE \"public\".\"GoodsReceipt\" ADD CONSTRAINT \"GoodsReceipt_tenantId_clientId_key\" UNIQUE (\"tenantId\", \"clientId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"GoodsReceipt_tenantId_clientId_key\" exists on (tenantId, clientId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "GoodsReceipt_tenantId_clientId_key",
+          "public",
+          "\"public\".\"GoodsReceipt\"",
+          "u",
+          "[\"tenantId\",\"clientId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.PurchaseReturn.PurchaseReturn_tenantId_clientId_key",
+    "label": "Add unique constraint on \"PurchaseReturn\" (tenantId, clientId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "PurchaseReturn_tenantId_clientId_key",
+        "table": "PurchaseReturn"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"PurchaseReturn_tenantId_clientId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PurchaseReturn_tenantId_clientId_key",
+          "public",
+          "\"public\".\"PurchaseReturn\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"PurchaseReturn_tenantId_clientId_key\" on \"PurchaseReturn\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"PurchaseReturn_tenantId_clientId_key\"",
+        "sql": "ALTER TABLE \"public\".\"PurchaseReturn\" ADD CONSTRAINT \"PurchaseReturn_tenantId_clientId_key\" UNIQUE (\"tenantId\", \"clientId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"PurchaseReturn_tenantId_clientId_key\" exists on (tenantId, clientId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "PurchaseReturn_tenantId_clientId_key",
+          "public",
+          "\"public\".\"PurchaseReturn\"",
+          "u",
+          "[\"tenantId\",\"clientId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.SupplierPayment.SupplierPayment_id_tenantId_key",
+    "label": "Add unique constraint on \"SupplierPayment\" (id, tenantId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "SupplierPayment_id_tenantId_key",
+        "table": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"SupplierPayment_id_tenantId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SupplierPayment_id_tenantId_key",
+          "public",
+          "\"public\".\"SupplierPayment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"SupplierPayment_id_tenantId_key\" on \"SupplierPayment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"SupplierPayment_id_tenantId_key\"",
+        "sql": "ALTER TABLE \"public\".\"SupplierPayment\" ADD CONSTRAINT \"SupplierPayment_id_tenantId_key\" UNIQUE (\"id\", \"tenantId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"SupplierPayment_id_tenantId_key\" exists on (id, tenantId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "SupplierPayment_id_tenantId_key",
+          "public",
+          "\"public\".\"SupplierPayment\"",
+          "u",
+          "[\"id\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.SupplierPayment.SupplierPayment_tenantId_storeId_clientId_key",
+    "label": "Add unique constraint on \"SupplierPayment\" (tenantId, storeId, clientId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "SupplierPayment_tenantId_storeId_clientId_key",
+        "table": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"SupplierPayment_tenantId_storeId_clientId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SupplierPayment_tenantId_storeId_clientId_key",
+          "public",
+          "\"public\".\"SupplierPayment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"SupplierPayment_tenantId_storeId_clientId_key\" on \"SupplierPayment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"SupplierPayment_tenantId_storeId_clientId_key\"",
+        "sql": "ALTER TABLE \"public\".\"SupplierPayment\" ADD CONSTRAINT \"SupplierPayment_tenantId_storeId_clientId_key\" UNIQUE (\"tenantId\", \"storeId\", \"clientId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"SupplierPayment_tenantId_storeId_clientId_key\" exists on (tenantId, storeId, clientId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "SupplierPayment_tenantId_storeId_clientId_key",
+          "public",
+          "\"public\".\"SupplierPayment\"",
+          "u",
+          "[\"tenantId\",\"storeId\",\"clientId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SupplierPayment.SupplierPayment_actorId_tenantId_idx_f1980a09",
+    "label": "Create index \"SupplierPayment_actorId_tenantId_idx_f1980a09\" on \"SupplierPayment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SupplierPayment_actorId_tenantId_idx_f1980a09",
+        "table": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SupplierPayment_actorId_tenantId_idx_f1980a09\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment_actorId_tenantId_idx_f1980a09\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SupplierPayment_actorId_tenantId_idx_f1980a09\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SupplierPayment_actorId_tenantId_idx_f1980a09\"",
+        "sql": "CREATE INDEX \"SupplierPayment_actorId_tenantId_idx_f1980a09\" ON \"public\".\"SupplierPayment\" (\"actorId\", \"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SupplierPayment_actorId_tenantId_idx_f1980a09\" exists on \"SupplierPayment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment_actorId_tenantId_idx_f1980a09\"",
+          "i",
+          "I",
+          "\"public\".\"SupplierPayment\"",
+          "btree",
+          "[\"actorId\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SupplierPayment.SupplierPayment_purchaseId_tenantId_idx_4f21aabf",
+    "label": "Create index \"SupplierPayment_purchaseId_tenantId_idx_4f21aabf\" on \"SupplierPayment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SupplierPayment_purchaseId_tenantId_idx_4f21aabf",
+        "table": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SupplierPayment_purchaseId_tenantId_idx_4f21aabf\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment_purchaseId_tenantId_idx_4f21aabf\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SupplierPayment_purchaseId_tenantId_idx_4f21aabf\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SupplierPayment_purchaseId_tenantId_idx_4f21aabf\"",
+        "sql": "CREATE INDEX \"SupplierPayment_purchaseId_tenantId_idx_4f21aabf\" ON \"public\".\"SupplierPayment\" (\"purchaseId\", \"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SupplierPayment_purchaseId_tenantId_idx_4f21aabf\" exists on \"SupplierPayment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment_purchaseId_tenantId_idx_4f21aabf\"",
+          "i",
+          "I",
+          "\"public\".\"SupplierPayment\"",
+          "btree",
+          "[\"purchaseId\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SupplierPayment.SupplierPayment_storeId_tenantId_idx_faf6d451",
+    "label": "Create index \"SupplierPayment_storeId_tenantId_idx_faf6d451\" on \"SupplierPayment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SupplierPayment_storeId_tenantId_idx_faf6d451",
+        "table": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SupplierPayment_storeId_tenantId_idx_faf6d451\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment_storeId_tenantId_idx_faf6d451\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SupplierPayment_storeId_tenantId_idx_faf6d451\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SupplierPayment_storeId_tenantId_idx_faf6d451\"",
+        "sql": "CREATE INDEX \"SupplierPayment_storeId_tenantId_idx_faf6d451\" ON \"public\".\"SupplierPayment\" (\"storeId\", \"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SupplierPayment_storeId_tenantId_idx_faf6d451\" exists on \"SupplierPayment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment_storeId_tenantId_idx_faf6d451\"",
+          "i",
+          "I",
+          "\"public\".\"SupplierPayment\"",
+          "btree",
+          "[\"storeId\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SupplierPayment.SupplierPayment_tenantId_idx_c93ed4f1",
+    "label": "Create index \"SupplierPayment_tenantId_idx_c93ed4f1\" on \"SupplierPayment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SupplierPayment_tenantId_idx_c93ed4f1",
+        "table": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SupplierPayment_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SupplierPayment_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SupplierPayment_tenantId_idx_c93ed4f1\"",
+        "sql": "CREATE INDEX \"SupplierPayment_tenantId_idx_c93ed4f1\" ON \"public\".\"SupplierPayment\" (\"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SupplierPayment_tenantId_idx_c93ed4f1\" exists on \"SupplierPayment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment_tenantId_idx_c93ed4f1\"",
+          "i",
+          "I",
+          "\"public\".\"SupplierPayment\"",
+          "btree",
+          "[\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SupplierPayment.SupplierPayment_tenantId_purchaseId_createdAt_idx_b562c83d",
+    "label": "Create index \"SupplierPayment_tenantId_purchaseId_createdAt_idx_b562c83d\" on \"SupplierPayment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SupplierPayment_tenantId_purchaseId_createdAt_idx_b562c83d",
+        "table": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SupplierPayment_tenantId_purchaseId_createdAt_idx_b562c83d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment_tenantId_purchaseId_createdAt_idx_b562c83d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SupplierPayment_tenantId_purchaseId_createdAt_idx_b562c83d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SupplierPayment_tenantId_purchaseId_createdAt_idx_b562c83d\"",
+        "sql": "CREATE INDEX \"SupplierPayment_tenantId_purchaseId_createdAt_idx_b562c83d\" ON \"public\".\"SupplierPayment\" (\"tenantId\", \"purchaseId\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SupplierPayment_tenantId_purchaseId_createdAt_idx_b562c83d\" exists on \"SupplierPayment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SupplierPayment_tenantId_purchaseId_createdAt_idx_b562c83d\"",
+          "i",
+          "I",
+          "\"public\".\"SupplierPayment\"",
+          "btree",
+          "[\"tenantId\",\"purchaseId\",\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SupplierPayment.SupplierPayment_tenantId_fkey",
+    "label": "Add foreign key \"SupplierPayment_tenantId_fkey\" on \"SupplierPayment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SupplierPayment_tenantId_fkey",
+        "table": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SupplierPayment_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SupplierPayment_tenantId_fkey",
+          "public",
+          "\"public\".\"SupplierPayment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SupplierPayment_tenantId_fkey\" on \"SupplierPayment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SupplierPayment_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SupplierPayment\"\nADD CONSTRAINT \"SupplierPayment_tenantId_fkey\"\nFOREIGN KEY (\"tenantId\")\nREFERENCES \"public\".\"Tenant\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SupplierPayment_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SupplierPayment_tenantId_fkey",
+          "public",
+          "\"public\".\"SupplierPayment\"",
+          "f",
+          "[\"tenantId\"]",
+          "\"public\".\"Tenant\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SupplierPayment.SupplierPayment_purchaseId_tenantId_fkey",
+    "label": "Add foreign key \"SupplierPayment_purchaseId_tenantId_fkey\" on \"SupplierPayment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SupplierPayment_purchaseId_tenantId_fkey",
+        "table": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SupplierPayment_purchaseId_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SupplierPayment_purchaseId_tenantId_fkey",
+          "public",
+          "\"public\".\"SupplierPayment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SupplierPayment_purchaseId_tenantId_fkey\" on \"SupplierPayment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SupplierPayment_purchaseId_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SupplierPayment\"\nADD CONSTRAINT \"SupplierPayment_purchaseId_tenantId_fkey\"\nFOREIGN KEY (\"purchaseId\", \"tenantId\")\nREFERENCES \"public\".\"Purchase\" (\"id\", \"tenantId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SupplierPayment_purchaseId_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SupplierPayment_purchaseId_tenantId_fkey",
+          "public",
+          "\"public\".\"SupplierPayment\"",
+          "f",
+          "[\"purchaseId\",\"tenantId\"]",
+          "\"public\".\"Purchase\"",
+          "[\"id\",\"tenantId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SupplierPayment.SupplierPayment_storeId_tenantId_fkey",
+    "label": "Add foreign key \"SupplierPayment_storeId_tenantId_fkey\" on \"SupplierPayment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SupplierPayment_storeId_tenantId_fkey",
+        "table": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SupplierPayment_storeId_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SupplierPayment_storeId_tenantId_fkey",
+          "public",
+          "\"public\".\"SupplierPayment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SupplierPayment_storeId_tenantId_fkey\" on \"SupplierPayment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SupplierPayment_storeId_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SupplierPayment\"\nADD CONSTRAINT \"SupplierPayment_storeId_tenantId_fkey\"\nFOREIGN KEY (\"storeId\", \"tenantId\")\nREFERENCES \"public\".\"Store\" (\"id\", \"tenantId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SupplierPayment_storeId_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SupplierPayment_storeId_tenantId_fkey",
+          "public",
+          "\"public\".\"SupplierPayment\"",
+          "f",
+          "[\"storeId\",\"tenantId\"]",
+          "\"public\".\"Store\"",
+          "[\"id\",\"tenantId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SupplierPayment.SupplierPayment_actorId_tenantId_fkey",
+    "label": "Add foreign key \"SupplierPayment_actorId_tenantId_fkey\" on \"SupplierPayment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SupplierPayment_actorId_tenantId_fkey",
+        "table": "SupplierPayment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SupplierPayment_actorId_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SupplierPayment_actorId_tenantId_fkey",
+          "public",
+          "\"public\".\"SupplierPayment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SupplierPayment_actorId_tenantId_fkey\" on \"SupplierPayment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SupplierPayment_actorId_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SupplierPayment\"\nADD CONSTRAINT \"SupplierPayment_actorId_tenantId_fkey\"\nFOREIGN KEY (\"actorId\", \"tenantId\")\nREFERENCES \"public\".\"User\" (\"id\", \"tenantId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SupplierPayment_actorId_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SupplierPayment_actorId_tenantId_fkey",
+          "public",
+          "\"public\".\"SupplierPayment\"",
+          "f",
+          "[\"actorId\",\"tenantId\"]",
+          "\"public\".\"User\"",
+          "[\"id\",\"tenantId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

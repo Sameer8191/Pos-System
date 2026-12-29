@@ -3,6 +3,7 @@
 // Business expenses are recorded in integer paise for consistent accounting.
 model Expense {
   id          String      @id @onCreate(cuid(2))
+  clientRef   String?
   // Keep the category label as a snapshot for stable historical display.
   category    String
   categoryId  String?
@@ -24,6 +25,7 @@ model Expense {
   createdBy User @relation("ExpenseCreator", fields: [createdById, tenantId], references: [id, tenantId], onDelete: Restrict)
 
   @@unique([id, tenantId])
+  @@unique([tenantId, clientRef])
   @@index([tenantId, storeId, spentAt])
   @@index([tenantId, category, spentAt])
   @@index([tenantId, categoryId])

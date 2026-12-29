@@ -35,7 +35,7 @@ describe("purchase routes", () => {
 
   it("creates a purchase from a valid body", async () => {
     vi.mocked(createPurchase).mockResolvedValue({ id: "purchase123" } as never);
-    const response = await POST(request("https://pos.test/api/purchases", "POST", { storeId: "store123", items: [{ productId: "product123", quantity: "1", unitCost: 100 }] }));
+    const response = await POST(request("https://pos.test/api/purchases", "POST", { clientId: "purchase-client-123", storeId: "store123", items: [{ productId: "product123", quantity: "1", unitCost: 100 }] }));
     expect(response.status).toBe(201);
     expect(createPurchase).toHaveBeenCalledWith(expect.objectContaining({ storeId: "store123" }), "tenant123", "user123");
   });

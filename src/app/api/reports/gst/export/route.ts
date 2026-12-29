@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
@@ -23,10 +24,11 @@ export async function POST(request: NextRequest) {
     const parsed = await parseJsonBody(request, exportSchema);
     if (!parsed.ok) return parsed.response;
     const user = await requireStorePermission(parsed.data.storeId, "reports:read");
+    const requestId = randomUUID();
     const job = await addReportJob(
       WORKER_JOB_NAMES.GST_EXPORT,
-      { ...parsed.data, tenantId: user.organizationId },
-      { jobId: `gst-${user.organizationId}-${parsed.data.storeId}-${parsed.data.fromDate}-${parsed.data.toDate}-${parsed.data.format}`.replaceAll(":", "-") },
+      { ...parsed.data, tenantId: user.organizationId, requestId },
+      { jobId: `gst-${user.organizationId}-${parsed.data.storeId}-${parsed.data.fromDate}-${parsed.data.toDate}-${parsed.data.format}-${requestId}` },
     );
     return NextResponse.json({
       success: true,

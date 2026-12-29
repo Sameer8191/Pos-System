@@ -11,6 +11,7 @@ export const gstExportJobSchema = z
   .object({
     tenantId: z.string().min(1),
     storeId: z.string().min(1),
+    requestId: z.string().uuid(),
 
     // Reporting period
     fromDate: z.iso.date(),

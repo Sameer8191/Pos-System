@@ -35,7 +35,7 @@ describe("expense routes", () => {
 
   it("creates an expense and supports scoped read, update, and delete", async () => {
     vi.mocked(createExpense).mockResolvedValue({ id: "expense123" } as never);
-    const created = await POST(req("https://pos.test/api/expenses?storeId=store123", "POST", { category: "Travel", description: "Taxi", amount: 2500 }));
+    const created = await POST(req("https://pos.test/api/expenses?storeId=store123", "POST", { clientRef: "expense-client-123", category: "Travel", description: "Taxi", amount: 2500 }));
     expect(created.status).toBe(201);
     expect(createExpense).toHaveBeenCalledWith(expect.objectContaining({ amount: 2500 }), "tenant123", "store123", "user123");
 

@@ -25,6 +25,7 @@ import type {
   UpdatePurchaseInput,
   ReceivePurchaseInput,
   ReturnPurchaseInput,
+  SupplierPaymentInput,
 } from "../../validators/inventory/purchase.schema";
 import AppError from "../../utils/error";
 import {
@@ -36,6 +37,8 @@ import {
 import { recordMovements } from "./inventory.service";
 import { withDbErrors } from "../../utils/prisma-error";
 import { withDbRetry } from "../../utils/db-retry";
+import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
+import { createCashTransaction } from "../../repositories/operations/cash-transaction.repo";
 
 const MAX_INT = 2_147_483_647;
 
@@ -256,6 +259,7 @@ export const updatePurchase = async (
   await assertSupplier(data.supplierId, tenantId);
 
   const prepared = data.items ? await prepareLines(data.items, tenantId) : null;
+  const oldItems = prepared ? await findPurchaseLines(id, tenantId) : null;
   const currentItems = prepared ? null : await findPurchaseLines(id, tenantId);
   const subtotal = prepared?.subtotal ?? purchase.subtotal;
   const taxTotal = prepared?.taxTotal ?? purchase.taxTotal;
@@ -264,7 +268,9 @@ export const updatePurchase = async (
     currentItems!.reduce((sum, item) => sum + item.discountAmount, 0);
   // Purchase.discount stores both line and document discounts.
   const documentDiscount =
-    data.discount ?? Math.max(0, purchase.discount - lineDiscount);
+    data.discount ?? Math.max(0, purchase.discount - (oldItems
+      ? oldItems.reduce((sum, item) => sum + item.discountAmount, 0)
+      : lineDiscount));
   const discount = lineDiscount + documentDiscount;
   const total = subtotal + taxTotal - discount;
   const amountPaid = purchase.amountPaid;
@@ -334,6 +340,36 @@ export const receivePurchase = async (
           })
             .forUpdate()
             .first();
+          const requestHash = createHash("sha256").update(JSON.stringify({
+            purchaseId: id,
+            storeId: data.storeId,
+            reference: data.reference ?? null,
+            notes: data.notes ?? null,
+            items: data.items,
+          })).digest("hex");
+          const existingReceipt = await tx.orm.public.GoodsReceipt.where({
+            tenantId,
+            clientId: data.clientId,
+          }).first();
+          if (existingReceipt) {
+            if (existingReceipt.purchaseId !== id || existingReceipt.requestHash !== requestHash) {
+              throw new AppError("Purchase receipt client ID has already been used with a different payload", 409);
+            }
+            const savedItems = await tx.orm.public.GoodsReceiptLine.where({
+              tenantId,
+              purchaseId: id,
+              goodsReceiptId: existingReceipt.id,
+            }).all();
+            return {
+              ...existingReceipt,
+              purchase,
+              items: savedItems.map((item) => ({
+                purchaseLineId: item.purchaseLineId,
+                quantity: item.quantity,
+              })),
+              duplicate: true,
+            };
+          }
           if (
             !purchase ||
             !["DRAFT", "PARTIALLY_RECEIVED"].includes(String(purchase.status))
@@ -394,6 +430,8 @@ export const receivePurchase = async (
           const receipt = await tx.orm.public.GoodsReceipt.create({
             tenantId,
             purchaseId: id,
+            clientId: data.clientId,
+            requestHash,
             reference: data.reference ?? null,
             notes: data.notes ?? null,
             receivedAt: new Date(),
@@ -462,6 +500,7 @@ export const receivePurchase = async (
           return {
             ...receipt,
             purchase: updatedPurchase,
+            duplicate: false,
             items: selected.map(({ item, line }) => ({
               purchaseLineId: line.id,
               quantity: item.quantity,
@@ -490,6 +529,37 @@ export const returnPurchase = async (
           })
             .forUpdate()
             .first();
+          const requestHash = createHash("sha256").update(JSON.stringify({
+            purchaseId: id,
+            storeId: data.storeId,
+            reference: data.reference ?? null,
+            reason: data.reason,
+            items: data.items,
+          })).digest("hex");
+          const existingReturn = await tx.orm.public.PurchaseReturn.where({
+            tenantId,
+            clientId: data.clientId,
+          }).first();
+          if (existingReturn) {
+            if (existingReturn.purchaseId !== id || existingReturn.requestHash !== requestHash) {
+              throw new AppError("Purchase return client ID has already been used with a different payload", 409);
+            }
+            const savedItems = await tx.orm.public.PurchaseReturnLine.where({
+              tenantId,
+              purchaseId: id,
+              purchaseReturnId: existingReturn.id,
+            }).all();
+            return {
+              ...existingReturn,
+              items: savedItems.map((item) => ({
+                purchaseLineId: item.purchaseLineId,
+                quantity: item.quantity,
+                taxAmount: item.taxAmount,
+                lineTotal: item.lineTotal,
+              })),
+              duplicate: true,
+            };
+          }
           if (
             !purchase ||
             !["PARTIALLY_RECEIVED", "RECEIVED"].includes(
@@ -532,6 +602,20 @@ export const returnPurchase = async (
             );
           }
           const lineMap = new Map(lines.map((line) => [line.id, line]));
+          const lineDiscountTotal = lines.reduce((sum, line) => sum + line.discountAmount, 0);
+          const documentDiscount = Math.max(0, purchase.discount - lineDiscountTotal);
+          const discountBase = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+          const documentDiscountByLine = new Map<string, number>();
+          let allocatedDiscount = 0;
+          for (const [index, line] of lines.entries()) {
+            const share = index === lines.length - 1
+              ? documentDiscount - allocatedDiscount
+              : discountBase > 0
+                ? Number((BigInt(documentDiscount) * BigInt(line.lineTotal)) / BigInt(discountBase))
+                : 0;
+            documentDiscountByLine.set(line.id, share);
+            allocatedDiscount += share;
+          }
           const products = await findProductsByIds(
             [
               ...new Set(
@@ -577,16 +661,18 @@ export const returnPurchase = async (
               );
             const priorQuantity = returnedByLine.get(line.id) ?? 0n;
             const finalReturn =
-              priorQuantity + quantity === toMilli(line.quantity);
+              priorQuantity + quantity === toMilli(line.quantity) &&
+              toMilli(line.receivedQuantity) === toMilli(line.quantity);
             const taxAmount = finalReturn
               ? line.taxAmount - (returnedTaxByLine.get(line.id) ?? 0)
               : Number(
                   (BigInt(line.taxAmount) * quantity) / toMilli(line.quantity),
                 );
+            const discountedLineTotal = line.lineTotal - (documentDiscountByLine.get(line.id) ?? 0);
             const lineTotal = finalReturn
-              ? line.lineTotal - (returnedValueByLine.get(line.id) ?? 0)
+              ? discountedLineTotal - (returnedValueByLine.get(line.id) ?? 0)
               : Number(
-                  (BigInt(line.lineTotal) * quantity) / toMilli(line.quantity),
+                  (BigInt(discountedLineTotal) * quantity) / toMilli(line.quantity),
                 );
             return { item, line, taxAmount, lineTotal };
           });
@@ -599,6 +685,8 @@ export const returnPurchase = async (
           const purchaseReturn = await tx.orm.public.PurchaseReturn.create({
             tenantId,
             purchaseId: id,
+            clientId: data.clientId,
+            requestHash,
             reference: data.reference ?? null,
             reason: data.reason,
             total,
@@ -639,6 +727,7 @@ export const returnPurchase = async (
           });
           return {
             ...purchaseReturn,
+            duplicate: false,
             items: selected.map(({ item, line, taxAmount, lineTotal }) => ({
               purchaseLineId: line.id,
               quantity: item.quantity,
@@ -651,3 +740,115 @@ export const returnPurchase = async (
       ),
     ),
   );
+
+export const recordSupplierPayment = async (
+  id: string,
+  data: SupplierPaymentInput,
+  tenantId: string,
+  actorId: string,
+) => withDbErrors(() => withDbRetry(() => db.transaction(async (tx) => {
+  const existing = await tx.orm.public.SupplierPayment.where({
+    tenantId,
+    storeId: data.storeId,
+    clientId: data.clientId,
+  }).first();
+  if (existing) {
+    if (existing.purchaseId !== id || existing.amount !== data.amount ||
+      existing.method !== data.method || existing.reference !== (data.reference ?? null)) {
+      throw new AppError("Supplier payment client ID has already been used with a different payload", 409);
+    }
+    return { ...existing, duplicate: true };
+  }
+  const shift = data.method === "CASH"
+    ? await lockOpenShiftByStore(tenantId, data.storeId, tx)
+    : null;
+  if (data.method === "CASH" && !shift) {
+    throw new AppError("An open shift is required for cash supplier payments", 409);
+  }
+  const purchase = await tx.orm.public.Purchase.where({
+    id,
+    tenantId,
+    storeId: data.storeId,
+  }).forUpdate().first();
+  if (!purchase || purchase.status === "CANCELLED") {
+    throw new AppError("Purchase not found or cancelled", 409);
+  }
+  const returns = await tx.orm.public.PurchaseReturn.where({ tenantId, purchaseId: id }).select("total").all();
+  const returnedTotal = returns.reduce((sum, entry) => sum + entry.total, 0);
+  const outstanding = Math.max(0, purchase.total - returnedTotal - purchase.amountPaid);
+  if (data.amount > outstanding) {
+    throw new AppError("Payment exceeds the outstanding supplier balance", 400);
+  }
+  const payment = await tx.orm.public.SupplierPayment.create({
+    tenantId,
+    storeId: data.storeId,
+    purchaseId: id,
+    actorId,
+    clientId: data.clientId,
+    amount: data.amount,
+    method: data.method,
+    reference: data.reference ?? null,
+  });
+  const updated = await tx.orm.public.Purchase.where({
+    id,
+    tenantId,
+    storeId: data.storeId,
+    amountPaid: purchase.amountPaid,
+  }).update({ amountPaid: purchase.amountPaid + data.amount });
+  if (!updated) throw new AppError("Purchase changed while recording payment", 409);
+  if (data.method === "CASH") {
+    await createCashTransaction({
+      tenantId,
+      storeId: data.storeId,
+      actorId,
+      shiftId: shift!.id,
+      amount: -data.amount,
+      method: "CASH",
+      sourceType: "PURCHASE_PAYMENT",
+      sourceId: payment.id,
+      idempotencyKey: `purchase-payment:${payment.id}:cash`,
+      note: data.reference ?? "Supplier payment",
+    }, tx);
+  }
+  await tx.orm.public.AuditLog.create({
+    tenantId,
+    storeId: data.storeId,
+    userId: actorId,
+    deviceId: null,
+    action: "purchase.payment_recorded",
+    entityType: "SupplierPayment",
+    entityId: payment.id,
+    idempotencyKey: data.clientId,
+    metadata: { purchaseId: id, amount: data.amount, method: data.method },
+    ipAddress: null,
+  });
+  return { ...payment, duplicate: false };
+}, { isolationLevel: "Serializable" })));
+
+export const cancelPurchase = async (
+  id: string,
+  tenantId: string,
+  storeId: string,
+  actorId: string,
+) => withDbErrors(() => withDbRetry(() => db.transaction(async (tx) => {
+  const purchase = await tx.orm.public.Purchase.where({ id, tenantId, storeId }).forUpdate().first();
+  if (!purchase) throw new AppError("Purchase not found", 404);
+  if (purchase.status === "CANCELLED") return purchase;
+  if (purchase.status !== "DRAFT" || purchase.amountPaid > 0) {
+    throw new AppError("Only unpaid draft purchases can be cancelled", 409);
+  }
+  const updated = await tx.orm.public.Purchase.where({ id, tenantId, storeId, status: "DRAFT", amountPaid: 0 }).update({ status: "CANCELLED" });
+  if (!updated) throw new AppError("Purchase changed while cancelling", 409);
+  await tx.orm.public.AuditLog.create({
+    tenantId,
+    storeId,
+    userId: actorId,
+    deviceId: null,
+    action: "purchase.cancelled",
+    entityType: "Purchase",
+    entityId: id,
+    metadata: { total: purchase.total },
+    ipAddress: null,
+  });
+  return { ...purchase, status: "CANCELLED" as const };
+}, { isolationLevel: "Serializable" })));
