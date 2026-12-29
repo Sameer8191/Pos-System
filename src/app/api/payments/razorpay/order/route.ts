@@ -8,6 +8,7 @@ import { findSaleForPayment } from "@/src/server/repositories/sales/payment.repo
 import { createRazorpayOrder, getRazorpayKeyId } from "@/src/server/integrations/payments/razorpay.service";
 import AppError from "@/src/server/utils/error";
 import { parseJsonBody } from "@/src/server/utils/request";
+import { getSaleOutstandingBalance } from "@/src/server/services/sales/payment.service";
 
 const schema = z.strictObject({ storeId: z.cuid2(), saleId: z.cuid2() });
 
@@ -22,7 +23,7 @@ export const POST = async (request: NextRequest) => {
     const sale = await findSaleForPayment(parsed.data.saleId, user.organizationId, parsed.data.storeId);
     if (!sale) throw new AppError("Sale not found", 404);
     if (String(sale.status) !== "COMPLETED") throw new AppError("Cannot take payment on this sale", 409);
-    const amount = sale.total - sale.amountPaid;
+    const amount = await getSaleOutstandingBalance(sale.id, user.organizationId, parsed.data.storeId);
     if (amount <= 0) throw new AppError("Sale is already fully paid", 409);
     const order = await createRazorpayOrder({
       amount,

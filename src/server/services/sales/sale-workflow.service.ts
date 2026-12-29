@@ -1,4 +1,3 @@
-import { splitRefund } from "../sales/refund";
 import "server-only";
 import { db, type Tx } from "../../prisma/db";
 import AppError from "../../utils/error";
@@ -9,12 +8,43 @@ import { createCustomerLedgerEntry } from "../../repositories/sales/customer-led
 import { createCashTransaction } from "../../repositories/operations/cash-transaction.repo";
 import {
   createPayment as createPaymentRecord,
-  findPaymentsBySaleId,
 } from "../../repositories/sales/payment.repo";
 import { withDbRetry } from "../../utils/db-retry";
+import { getFinancialYear } from "../../lib/date";
 import { recordMovements, type MovementInput } from "../inventory/inventory.service";
 import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
 import { createWebhookDeliveries } from "../webhooks/webhook.service";
+import { assertCustomerCreditLimit } from "./customer-credit.service";
+import { reserveInvoiceNumber, resolveActiveTerminal } from "./invoice.service";
+
+const getCompletedSalePayments = async (
+  tx: Tx,
+  sale: { id: string; tenantId: string; storeId: string; amountPaid: number; paymentMethod: string },
+) => {
+  const payments = await tx.orm.public.Payment.where({
+    tenantId: sale.tenantId,
+    storeId: sale.storeId,
+    saleId: sale.id,
+    status: "COMPLETED",
+  }).orderBy([(payment) => payment.createdAt.asc(), (payment) => payment.id.asc()]).all();
+  const recorded = payments.reduce((sum, payment) => sum + payment.amount, 0);
+  const missing = sale.amountPaid - recorded;
+  if (missing > 0 && sale.paymentMethod !== "CREDIT") {
+    const legacyPayment = await tx.orm.public.Payment.create({
+      clientId: `sale:${sale.id}:legacy-payment-recovery`,
+      tenantId: sale.tenantId,
+      storeId: sale.storeId,
+      saleId: sale.id,
+      terminalId: null,
+      method: sale.paymentMethod as "CASH" | "CARD" | "UPI" | "WALLET" | "OTHER",
+      amount: missing,
+      tendered: sale.paymentMethod === "CASH" ? missing : null,
+      reference: "",
+    });
+    payments.push(legacyPayment);
+  }
+  return payments;
+};
 
 const restoreStock = async (
   tx: Tx,
@@ -53,6 +83,7 @@ export const resumeSale = async (
   paymentMethod: "CASH" | "CARD" | "UPI" | "CREDIT" | "WALLET" | "OTHER",
   amountPaid: number,
   tendered?: number,
+  terminalId?: string,
 ) =>
   withDbRetry(() => db.transaction(
     async (tx) => {
@@ -65,6 +96,7 @@ export const resumeSale = async (
         throw new AppError("Held sale not found", 404);
       const shift = await lockOpenShiftByStore(tenantId, storeId, tx);
       if (!shift) throw new AppError("An open shift is required to resume sales", 409);
+      const terminal = await resolveActiveTerminal(tx, storeId, terminalId);
       if (
         amountPaid > sale.total ||
         (paymentMethod === "CREDIT" && amountPaid !== 0) ||
@@ -76,6 +108,9 @@ export const resumeSale = async (
       }
       if (paymentMethod === "CREDIT" && !sale.customerId) {
         throw new AppError("Credit sales require a customer", 400);
+      }
+      if (paymentMethod === "CREDIT" && sale.customerId) {
+        await assertCustomerCreditLimit(tx, tenantId, sale.customerId, sale.total);
       }
       const lines = await tx.orm.public.SaleLine.where({
         saleId,
@@ -166,9 +201,9 @@ export const resumeSale = async (
           amount: amountPaid,
           tendered: paymentMethod === "CASH" ? (tendered ?? amountPaid) : undefined,
           reference: "",
-        }, tenantId, storeId, undefined, tx);
+        }, tenantId, storeId, terminal.id, tx);
       }
-      const updated = await tx.orm.public.Sale.where({
+      let updated = await tx.orm.public.Sale.where({
         id: saleId,
         tenantId,
         storeId,
@@ -182,6 +217,10 @@ export const resumeSale = async (
       if (!updated) {
         throw new AppError("Held sale changed concurrently", 409);
       }
+      const invoiceNumber = await reserveInvoiceNumber(tx, terminal.id, storeId, tenantId, new Date());
+      const invoiceAssigned = await tx.orm.public.Sale.where({ id: saleId, tenantId, storeId, invoiceNumber: null }).update({ invoiceNumber });
+      if (!invoiceAssigned) throw new AppError("Invoice assignment changed concurrently", 409);
+      updated = { ...updated, invoiceNumber };
       await createAuditLog({
         tenantId,
         storeId,
@@ -196,7 +235,41 @@ export const resumeSale = async (
         },
         ipAddress: null,
       }, tx);
-      return updated;
+      const saleItems = lines.map((line) => ({
+        productId: line.productId,
+        productName: line.productName,
+        sku: line.sku,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        taxRateBps: line.taxRateBps,
+        taxInclusive: line.taxInclusive,
+        hsnCode: line.hsnCode,
+        purchaseCost: line.purchaseCost,
+        discountAmount: line.discountAmount,
+        taxAmount: line.taxAmount,
+        cgstAmount: line.cgstAmount,
+        sgstAmount: line.sgstAmount,
+        igstAmount: line.igstAmount,
+        lineTotal: line.lineTotal,
+      }));
+      await tx.orm.public.SyncChange.create({
+        tenantId,
+        storeId,
+        entityType: "SALE",
+        entityId: saleId,
+        operation: "UPSERT",
+        payload: {
+          id: saleId, tenantId, storeId, invoiceNumber: updated.invoiceNumber,
+          items: saleItems, subtotal: updated.subtotal, discount: updated.discount,
+          taxAmount: updated.taxTotal, totalAmount: updated.total,
+          status: "COMPLETED", createdAt: updated.createdAt.getTime(), syncedAt: Date.now(),
+        },
+      });
+      await createWebhookDeliveries(tx, tenantId, "sale.created", {
+        id: saleId, tenantId, storeId, status: "COMPLETED", total: updated.total,
+        amountPaid: updated.amountPaid, createdAt: updated.createdAt.toISOString(), items: saleItems,
+      });
+      return { ...updated, items: saleItems };
     },
     { isolationLevel: "Serializable" },
   ));
@@ -219,12 +292,9 @@ export const voidSale = async (
         throw new AppError("Sale cannot be voided", 409);
       const shift = await lockOpenShiftByStore(tenantId, storeId, tx);
       if (!shift) throw new AppError("An open shift is required to void sales", 409);
-      const completedPayments = await tx.orm.public.Payment.where({
-        tenantId,
-        storeId,
-        saleId,
-        status: "COMPLETED",
-      }).all();
+      const completedPayments = sale.status === "COMPLETED"
+        ? await getCompletedSalePayments(tx, sale)
+        : [];
       if (sale.status === "COMPLETED") {
         const entries = await tx.orm.public.StockLedger.where({
           tenantId,
@@ -245,34 +315,51 @@ export const voidSale = async (
               reason: "SALE_VOID",
             });
         }
-        if (sale.paymentMethod === "CASH" && sale.amountPaid > 0) {
-          await createCashTransaction({
-            tenantId,
-            storeId,
-            actorId,
-            shiftId: shift.id,
-            amount: -sale.amountPaid,
-            method: "CASH",
-            sourceType: "SALE_VOID",
-            sourceId: saleId,
-            idempotencyKey: `sale-void:${saleId}:initial-cash-reversal`,
-            note: "Reverse cash received at sale void",
-          }, tx);
+        const previousRefunds = await tx.orm.public.PaymentRefund.where({
+          tenantId,
+          storeId,
+          saleId,
+        }).all();
+        const refundedByPayment = new Map<string, number>();
+        for (const refund of previousRefunds) {
+          refundedByPayment.set(
+            refund.paymentId,
+            (refundedByPayment.get(refund.paymentId) ?? 0) + refund.amount,
+          );
         }
         for (const payment of completedPayments) {
-          if (payment.method !== "CASH") continue;
-          await createCashTransaction({
+          const refundAmount = Math.max(0, payment.amount - (refundedByPayment.get(payment.id) ?? 0));
+          if (refundAmount === 0) continue;
+          const cash = payment.method === "CASH";
+          if (cash) {
+            await createCashTransaction({
+              tenantId,
+              storeId,
+              actorId,
+              shiftId: shift.id,
+              amount: -refundAmount,
+              method: "CASH",
+              sourceType: "PAYMENT_VOID",
+              sourceId: payment.id,
+              idempotencyKey: `sale-void:${saleId}:payment:${payment.id}:cash-reversal`,
+              note: "Reverse cash payment for voided sale",
+            }, tx);
+          }
+          await tx.orm.public.PaymentRefund.create({
             tenantId,
             storeId,
-            actorId,
-            shiftId: shift.id,
-            amount: -payment.amount,
-            method: "CASH",
-            sourceType: "PAYMENT_VOID",
-            sourceId: payment.id,
-            idempotencyKey: `sale-void:${saleId}:payment:${payment.id}:cash-reversal`,
-            note: "Reverse cash payment for voided sale",
-          }, tx);
+            saleId,
+            paymentId: payment.id,
+            amount: refundAmount,
+            method: payment.method,
+            status: cash ? "COMPLETED" : "PENDING",
+            sourceType: "SALE_VOID",
+            sourceId: saleId,
+            clientRef: `sale-void:${saleId}:payment:${payment.id}:refund`,
+            reference: payment.reference || null,
+            confirmedAt: cash ? new Date() : null,
+            confirmedById: cash ? actorId : null,
+          });
         }
         await tx.orm.public.Payment.where({
           tenantId,
@@ -410,16 +497,7 @@ export const returnSaleItems = async (
       if (sale.status === "REFUNDED") throw new AppError("Sale cannot be returned", 409);
       const shift = await lockOpenShiftByStore(tenantId, storeId, tx);
       if (!shift) throw new AppError("An open shift is required to process returns", 409);
-      const completedPayments = (
-        await findPaymentsBySaleId(data.saleId, tenantId, storeId, tx)
-      ).filter((payment) => payment.status === "COMPLETED");
-      // amountPaid includes later payments, so subtract them to get the checkout amount.
-      const laterPaid = completedPayments.reduce((sum, p) => sum + p.amount, 0);
-      const cashPaid =
-        (sale.paymentMethod === "CASH" ? sale.amountPaid - laterPaid : 0) +
-        completedPayments
-          .filter((payment) => payment.method === "CASH")
-          .reduce((sum, payment) => sum + payment.amount, 0);
+      const completedPayments = await getCompletedSalePayments(tx, sale);
       const saleLines = await tx.orm.public.SaleLine.where({
         saleId: data.saleId,
         tenantId,
@@ -545,37 +623,44 @@ export const returnSaleItems = async (
         if (product.trackStock)
           stockToRestore.push({ productId: line.productId, quantityMilli: toMilli(item.quantity) });
       }
-      const previous = legacyAuditRows.reduce(
-        (totals, row) => {
-          const meta = row.metadata as {
-            refundAmount?: number;
-            cashRefundAmount?: number;
-          } | null;
-          totals.refund += meta?.refundAmount ?? 0;
-          totals.cash += meta?.cashRefundAmount ?? 0;
-          return totals;
-        },
-        { refund: 0, cash: 0 },
+      const priorPaymentRefunds = await tx.orm.public.PaymentRefund.where({
+        tenantId,
+        storeId,
+        saleId: data.saleId,
+        sourceType: "SALE_RETURN",
+      }).all();
+      const refundedByPayment = new Map<string, number>();
+      const refundedByReturn = new Map<string, number>();
+      for (const refund of priorPaymentRefunds) {
+        refundedByPayment.set(refund.paymentId, (refundedByPayment.get(refund.paymentId) ?? 0) + refund.amount);
+        refundedByReturn.set(refund.sourceId, (refundedByReturn.get(refund.sourceId) ?? 0) + refund.amount);
+      }
+      const priorCustomerCredit = legacyAuditRows.reduce((sum, row) => {
+        const metadata = row.metadata as { refundAmount?: number; cashRefundAmount?: number } | null;
+        return sum + Math.max(0, (metadata?.refundAmount ?? 0) - (metadata?.cashRefundAmount ?? 0));
+      }, 0) + persistedReturns.reduce(
+        (sum, item) => sum + Math.max(0, item.refundAmount - (refundedByReturn.get(item.id) ?? 0)),
+        0,
       );
-      for (const item of persistedReturns) {
-        previous.refund += item.refundAmount;
-        previous.cash += item.cashRefundAmount;
+      const unpaidBalance = sale.customerId
+        ? Math.max(0, sale.total - sale.amountPaid - priorCustomerCredit)
+        : 0;
+      const ledgerCreditAmount = Math.min(refundAmount, unpaidBalance);
+      let tenderRefundRemaining = refundAmount - ledgerCreditAmount;
+      const tenderRefunds: { payment: (typeof completedPayments)[number]; amount: number }[] = [];
+      for (const payment of completedPayments) {
+        if (tenderRefundRemaining <= 0) break;
+        const available = Math.max(0, payment.amount - (refundedByPayment.get(payment.id) ?? 0));
+        const amount = Math.min(available, tenderRefundRemaining);
+        if (amount > 0) tenderRefunds.push({ payment, amount });
+        tenderRefundRemaining -= amount;
       }
-      const { cashRefundAmount, ledgerCreditAmount } = splitRefund({
-        refundAmount,
-        saleTotal: sale.total,
-        amountPaid: sale.amountPaid,
-        cashPaid,
-        previousRefund: previous.refund,
-        previousCashRefund: previous.cash,
-        hasCustomer: Boolean(sale.customerId),
-      });
-      if (cashRefundAmount + ledgerCreditAmount !== refundAmount) {
-        throw new AppError(
-          "Refund exceeds the amount available through the original cash tender or customer credit",
-          409,
-        );
+      if (tenderRefundRemaining > 0) {
+        throw new AppError("Refund exceeds the amount paid and customer credit available", 409);
       }
+      const cashRefundAmount = tenderRefunds
+        .filter(({ payment }) => payment.method === "CASH")
+        .reduce((sum, item) => sum + item.amount, 0);
       for (const movement of stockToRestore) {
         await restoreStock(tx, {
           tenantId,
@@ -592,6 +677,9 @@ export const returnSaleItems = async (
         items: processed,
         refundAmount,
         cashRefundAmount,
+        ledgerCreditAmount,
+        refunds: [] as { id: string; method: string; amount: number; status: string; reference: string | null }[],
+        creditNoteNumber: null as string | null,
       };
       const persistedReturn = await tx.orm.public.SaleReturn.create({
         tenantId,
@@ -600,9 +688,29 @@ export const returnSaleItems = async (
         actorId,
         clientId: data.clientId,
         reason: data.reason,
+        creditNoteNumber: null,
         refundAmount,
         cashRefundAmount,
       });
+      const store = await tx.orm.public.Store.where({ id: storeId, tenantId }).first();
+      if (!store) throw new AppError("Store not found", 404);
+      const storeCode = store.code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "STR";
+      const financialYear = getFinancialYear(persistedReturn.createdAt, store.timezone);
+      const sequence = await tx.orm.public.CreditNoteSequence.whereUnique({ storeId, financialYear }).first();
+      let nextCreditNoteNumber: number;
+      if (!sequence) {
+        await tx.orm.public.CreditNoteSequence.create({ storeId, tenantId, financialYear, lastNumber: 1 });
+        nextCreditNoteNumber = 1;
+      } else {
+        nextCreditNoteNumber = sequence.lastNumber + 1;
+        const advanced = await tx.orm.public.CreditNoteSequence.where({ id: sequence.id, lastNumber: sequence.lastNumber }).update({ lastNumber: nextCreditNoteNumber });
+        if (!advanced) throw new AppError("Credit note sequence changed concurrently", 409);
+      }
+      if (nextCreditNoteNumber > 999999) throw new AppError("Credit note sequence is exhausted for this financial year", 409);
+      const creditNoteNumber = `CN${financialYear.replace("-", "").slice(-4)}${storeCode}-${String(nextCreditNoteNumber).padStart(6, "0")}`;
+      const numberedReturn = await tx.orm.public.SaleReturn.whereUnique({ id: persistedReturn.id, tenantId }).update({ creditNoteNumber });
+      if (!numberedReturn) throw new AppError("Credit note assignment failed", 409);
+      metadata.creditNoteNumber = creditNoteNumber;
       for (const item of processed) {
         await tx.orm.public.SaleReturnLine.create({
           tenantId,
@@ -611,6 +719,31 @@ export const returnSaleItems = async (
           quantity: String(item.quantity),
           amount: item.amount,
           taxAmount: item.taxAmount,
+        });
+      }
+      for (const { payment, amount } of tenderRefunds) {
+        const cash = payment.method === "CASH";
+        const refund = await tx.orm.public.PaymentRefund.create({
+          tenantId,
+          storeId,
+          saleId: data.saleId,
+          paymentId: payment.id,
+          amount,
+          method: payment.method,
+          status: cash ? "COMPLETED" : "PENDING",
+          sourceType: "SALE_RETURN",
+          sourceId: persistedReturn.id,
+          clientRef: `return:${data.clientId}:payment:${payment.id}`,
+          reference: payment.reference || null,
+          confirmedAt: cash ? new Date() : null,
+          confirmedById: cash ? actorId : null,
+        });
+        metadata.refunds.push({
+          id: refund.id,
+          method: refund.method,
+          amount: refund.amount,
+          status: refund.status,
+          reference: refund.reference,
         });
       }
       if (sale.customerId && ledgerCreditAmount > 0) {

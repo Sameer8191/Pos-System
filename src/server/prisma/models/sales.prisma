@@ -13,6 +13,7 @@ model Sale {
   amountPaid    Int
   notes         String?
   invoiceNumber String?
+  placeOfSupplyStateCode String?
   createdAt     DateTime   @default(now())
   clientId      String?    // idempotency key from the terminal
   requestHash   String?    // detects a reused clientId with a different cart
@@ -31,6 +32,7 @@ model Sale {
   items SaleLine[]
   stockEntries StockLedger[]
   payments Payment[]
+  refunds PaymentRefund[]
   receiptDeliveries ReceiptChannelDelivery[]
   returns SaleReturn[]
 
@@ -50,8 +52,13 @@ model SaleLine {
   unitPrice       Int
   taxRateBps      Int
   taxInclusive    Boolean
+  hsnCode         String?
+  purchaseCost    Int?
   discountAmount  Int @default(0)
   taxAmount       Int
+  cgstAmount      Int @default(0)
+  sgstAmount      Int @default(0)
+  igstAmount      Int @default(0)
   lineTotal       Int
 
   tenantId String
@@ -72,6 +79,7 @@ model SaleReturn {
   id              String   @id @onCreate(cuid(2))
   clientId        String
   reason          String
+  creditNoteNumber String?
   refundAmount    Int
   cashRefundAmount Int
   createdAt       DateTime @default(now())
@@ -88,6 +96,7 @@ model SaleReturn {
   items SaleReturnLine[]
 
   @@unique([id, tenantId])
+  @@unique([tenantId, storeId, creditNoteNumber])
   @@unique([tenantId, storeId, clientId])
   @@index([tenantId, saleId, createdAt])
 }

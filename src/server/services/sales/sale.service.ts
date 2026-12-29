@@ -17,27 +17,30 @@ import { recordMovements } from "../inventory/inventory.service";
 import { priceSale } from "../catalog/pricing.service";
 import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
 import { createWebhookDeliveries } from "../webhooks/webhook.service";
+import { assertCustomerCreditLimit } from "./customer-credit.service";
+import { reserveInvoiceNumber, resolveActiveTerminal } from "./invoice.service";
+import { verifyOfflinePriceSnapshot } from "./offline-price-snapshot";
 
 const MAX_PRISMA_INT = 2_147_483_647;
 
-const hashSaleRequest = (data: CreateSaleInput, held: boolean) =>
-  createHash("sha256")
-    .update(
-      JSON.stringify([
+const hashSaleRequest = (data: CreateSaleInput, held: boolean) => {
+  const payload: unknown[] = [
         data.storeId,
         data.customerId ?? null,
         data.discount,
         data.paymentMethod,
         data.amountPaid,
         data.tendered ?? null,
+        data.payments ?? null,
         data.notes ?? null,
         held,
         data.items
           .map((item) => [item.productId, String(toMilli(item.quantity))])
           .sort(([a], [b]) => a.localeCompare(b)),
-      ]),
-    )
-    .digest("hex");
+  ];
+  if (data.offlineSnapshot) payload.push(data.offlineSnapshot);
+  return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+};
 
 /** Prices and totals are integer paise; the server never trusts client prices. */
 export const createSale = async (
@@ -50,6 +53,11 @@ export const createSale = async (
     async (tx) => {
       // A retried request returns the sale that was already saved.
       const requestHash = hashSaleRequest(data, held);
+      const paymentEntries = data.payments ?? (
+        data.paymentMethod === "CREDIT" || data.amountPaid === 0
+          ? []
+          : [{ method: data.paymentMethod, amount: data.amountPaid, tendered: data.tendered, reference: "" }]
+      );
       const existing = await tx.orm.public.Sale.where({
         tenantId,
         clientId: data.clientId,
@@ -72,8 +80,31 @@ export const createSale = async (
         deletedAt: null,
       }).first();
       if (!store) throw new AppError("Store not found", 404);
-      const shift = await lockOpenShiftByStore(tenantId, store.id, tx);
-      if (!shift) throw new AppError("An open shift is required to process sales", 409);
+      const saleAt = data.offlineSnapshot ? new Date(data.offlineSnapshot.saleAt) : new Date();
+      if (!Number.isFinite(saleAt.getTime())) throw new AppError("Invalid offline sale time", 400);
+      let shift = null;
+      if (data.offlineSnapshot) {
+        const shifts = await tx.orm.public.Shift.where({ tenantId, storeId: store.id }).all();
+        shift = shifts.filter((candidate) => candidate.openedAt <= saleAt && (!candidate.closedAt || candidate.closedAt >= saleAt))
+          .sort((left, right) => right.openedAt.getTime() - left.openedAt.getTime())[0] ?? null;
+      } else {
+        shift = await lockOpenShiftByStore(tenantId, store.id, tx);
+        if (!shift) throw new AppError("An open shift is required to process sales", 409);
+      }
+      const terminal = held ? null : await resolveActiveTerminal(tx, store.id, data.terminalId);
+      const priceSnapshots = new Map((data.offlineSnapshot?.items ?? []).map((snapshot) => [snapshot.productId, snapshot]));
+      if (data.offlineSnapshot) {
+        const itemIds = new Set(data.items.map((item) => item.productId));
+        if (priceSnapshots.size !== itemIds.size || [...itemIds].some((id) => !priceSnapshots.has(id))) {
+          throw new AppError("Offline price snapshots do not match the sale items", 400);
+        }
+        for (const snapshot of priceSnapshots.values()) {
+          if (!verifyOfflinePriceSnapshot({
+            tenantId, storeId: store.id, productId: snapshot.productId,
+            unitPrice: snapshot.unitPrice, taxRateBps: snapshot.taxRateBps, taxInclusive: snapshot.taxInclusive,
+          }, snapshot.priceProof)) throw new AppError("Offline price proof is invalid", 409);
+        }
+      }
 
       if (data.customerId) {
         const customer = await tx.orm.public.Customer.where({
@@ -86,7 +117,7 @@ export const createSale = async (
 
       const productIds = [...new Set(data.items.map((item) => item.productId))];
       const products = await tx.orm.public.Product
-        .where({ tenantId, isActive: true, deletedAt: null })
+        .where({ tenantId, ...(!data.offlineSnapshot && { isActive: true }), deletedAt: null })
         .where((product) => product.id.in(productIds)).all();
       const productMap = new Map(products.map((product) => [product.id, product]));
       const storeProducts = productIds.length
@@ -98,7 +129,7 @@ export const createSale = async (
       const unitIds = [...new Set(products.map((product) => product.unitId))];
       const [taxRates, units] = await Promise.all([
         taxRateIds.length
-          ? tx.orm.public.TaxRate.where({ tenantId, isActive: true })
+          ? tx.orm.public.TaxRate.where({ tenantId, ...(!data.offlineSnapshot && { isActive: true }) })
             .where((taxRate) => taxRate.id.in(taxRateIds)).all()
           : Promise.resolve([]),
         unitIds.length
@@ -113,10 +144,11 @@ export const createSale = async (
           const product = productMap.get(item.productId);
           if (!product) throw new AppError("One or more products are unavailable", 409);
           const storeProduct = storeProductMap.get(product.id);
-          if (storeProduct?.isAvailable === false) {
+          if (!data.offlineSnapshot && storeProduct?.isAvailable === false) {
             throw new AppError(`${product.name} is unavailable at this store`, 409);
           }
-          const sellingPrice = storeProduct?.sellingPriceOverride ?? product.sellingPrice;
+          const snapshot = priceSnapshots.get(item.productId);
+          const sellingPrice = snapshot?.unitPrice ?? storeProduct?.sellingPriceOverride ?? product.sellingPrice;
           const taxRate = taxRateMap.get(product.taxRateId);
           if (!taxRate) throw new AppError(`Tax rate unavailable for ${product.name}`, 409);
           const unit = unitMap.get(product.unitId);
@@ -137,7 +169,11 @@ export const createSale = async (
           if (grossPaise < 1n) {
             throw new AppError("Sale line total must be at least one paise", 400);
           }
-          return { ...item, product, sellingPrice, taxRateBps: taxRate.rateBps };
+          return {
+            ...item, product, sellingPrice,
+            taxRateBps: snapshot?.taxRateBps ?? taxRate.rateBps,
+            taxInclusive: snapshot?.taxInclusive ?? product.taxInclusive,
+          };
         });
 
       let priced;
@@ -150,7 +186,7 @@ export const createSale = async (
             quantity: line.quantity,
             unitPrice: line.sellingPrice,
             taxRateBps: line.taxRateBps,
-            taxInclusive: line.product.taxInclusive,
+            taxInclusive: line.taxInclusive,
           })),
           data.discount,
         );
@@ -168,8 +204,12 @@ export const createSale = async (
         sellingPrice: productLines[index].sellingPrice,
       }));
       if (
+        !Number.isSafeInteger(subtotal) ||
+        !Number.isSafeInteger(data.discount) ||
         !Number.isSafeInteger(total) ||
         !Number.isSafeInteger(taxTotal) ||
+        subtotal > MAX_PRISMA_INT ||
+        data.discount > MAX_PRISMA_INT ||
         total > MAX_PRISMA_INT ||
         taxTotal > MAX_PRISMA_INT
       ) {
@@ -181,12 +221,7 @@ export const createSale = async (
         throw new AppError("Credit sales require a customer", 400);
       }
       if (data.paymentMethod === "CREDIT" && data.customerId) {
-        const customer = await tx.orm.public.Customer.where({ id: data.customerId, tenantId }).first();
-        const ledger = await tx.orm.public.CustomerLedgerEntry.where({ tenantId, customerId: data.customerId }).all();
-        const balance = ledger.reduce((sum, entry) => sum + entry.amount, 0);
-        if (!customer || balance + total > customer.creditLimit) {
-          throw new AppError("Sale exceeds the customer's credit limit", 409);
-        }
+        await assertCustomerCreditLimit(tx, tenantId, data.customerId, total);
       }
       if (held && data.amountPaid !== 0)
         throw new AppError("Held bills cannot have payments", 400);
@@ -196,12 +231,12 @@ export const createSale = async (
         throw new AppError("Non-credit payments must pay the full total", 400);
       }
 
-      const sale = await createSaleRecord(tx, {
+      let sale = await createSaleRecord(tx, {
         tenantId,
         clientId: data.clientId,
         requestHash,
         storeId: store.id,
-        shiftId: shift.id,
+        shiftId: shift?.id ?? null,
         cashierId,
         customerId: data.customerId ?? null,
         paymentMethod: data.paymentMethod,
@@ -211,20 +246,30 @@ export const createSale = async (
         total,
         amountPaid: data.amountPaid,
         notes: data.notes ?? null,
+        placeOfSupplyStateCode: data.placeOfSupplyStateCode ?? store.stateCode,
         status: held ? "HELD" : "COMPLETED",
+        ...(data.offlineSnapshot && { createdAt: saleAt }),
       });
-      if (!held && data.paymentMethod !== "CREDIT" && data.amountPaid > 0) {
-        await createPaymentRecord({
-          clientId: `sale:${sale.id}:initial-payment`,
-          saleId: sale.id,
-          storeId: store.id,
-          method: data.paymentMethod,
-          amount: data.amountPaid,
-          tendered: data.paymentMethod === "CASH"
-            ? (data.tendered ?? data.amountPaid)
-            : undefined,
-          reference: "",
-        }, tenantId, store.id, undefined, tx);
+      if (terminal) {
+        const invoiceNumber = await reserveInvoiceNumber(tx, terminal.id, store.id, tenantId, sale.createdAt);
+        const assigned = await tx.orm.public.Sale.where({ id: sale.id, tenantId, storeId: store.id, invoiceNumber: null }).update({ invoiceNumber });
+        if (!assigned) throw new AppError("Invoice assignment changed concurrently", 409);
+        sale = { ...sale, invoiceNumber };
+      }
+      if (!held && paymentEntries.length > 0) {
+        for (const [index, payment] of paymentEntries.entries()) {
+          await createPaymentRecord({
+            clientId: paymentEntries.length === 1
+              ? `sale:${sale.id}:initial-payment`
+              : `sale:${sale.id}:initial-payment:${index}`,
+            saleId: sale.id,
+            storeId: store.id,
+            method: payment.method,
+            amount: payment.amount,
+            tendered: payment.method === "CASH" ? payment.tendered ?? payment.amount : undefined,
+            reference: payment.reference ?? "",
+          }, tenantId, store.id, terminal?.id, tx);
+        }
       }
       await createAuditLog({
         tenantId,
@@ -269,19 +314,24 @@ export const createSale = async (
           }, tx);
         }
       }
-      if (!held && data.paymentMethod === "CASH" && data.amountPaid > 0) {
-        await createCashTransaction({
-          tenantId,
-          storeId: store.id,
-          actorId: cashierId,
-          shiftId: shift.id,
-          amount: data.amountPaid,
-          method: "CASH",
-          sourceType: "SALE",
-          sourceId: sale.id,
-          idempotencyKey: `sale:${sale.id}:cash-receipt`,
-          note: "Cash received at sale",
-        }, tx);
+      if (!held) {
+        for (const [index, payment] of paymentEntries.entries()) {
+          if (payment.method !== "CASH") continue;
+          await createCashTransaction({
+            tenantId,
+            storeId: store.id,
+            actorId: cashierId,
+            shiftId: shift?.id ?? null,
+            amount: payment.amount,
+            method: "CASH",
+            sourceType: "SALE",
+            sourceId: sale.id,
+            idempotencyKey: paymentEntries.length === 1
+              ? `sale:${sale.id}:cash-receipt`
+              : `sale:${sale.id}:cash-receipt:${index}`,
+            note: "Cash received at sale",
+          }, tx);
+        }
       }
 
       const stockMovements = new Map<string, {
@@ -300,9 +350,14 @@ export const createSale = async (
           quantity: line.quantity,
           unitPrice: line.sellingPrice,
           taxRateBps: line.taxRateBps,
-          taxInclusive: line.product.taxInclusive,
+          taxInclusive: line.taxInclusive,
+          hsnCode: line.product.hsnCode,
+          purchaseCost: line.product.purchasePrice,
           discountAmount: line.discountAmount,
           taxAmount: line.taxAmount,
+          cgstAmount: store.stateCode && (data.placeOfSupplyStateCode ?? store.stateCode) === store.stateCode ? Math.floor(line.taxAmount / 2) : 0,
+          sgstAmount: store.stateCode && (data.placeOfSupplyStateCode ?? store.stateCode) === store.stateCode ? line.taxAmount - Math.floor(line.taxAmount / 2) : 0,
+          igstAmount: store.stateCode && (data.placeOfSupplyStateCode ?? store.stateCode) !== store.stateCode ? line.taxAmount : 0,
           lineTotal: line.lineTotal,
         });
 
@@ -331,6 +386,8 @@ export const createSale = async (
               reason: "SALE" as const,
               saleId: sale.id,
               label: movement.productName,
+              allowNegative: Boolean(data.offlineSnapshot),
+              ...(data.offlineSnapshot && { occurredAt: saleAt }),
             })),
           tenantId,
           cashierId,
@@ -348,15 +405,15 @@ export const createSale = async (
           id: sale.id,
           tenantId,
           storeId: store.id,
-          invoiceNumber: null,
+          invoiceNumber: sale.invoiceNumber,
           items: lines.map((line) => ({
             productId: line.product.id,
             productName: line.product.name,
             sku: line.product.sku,
             quantity: line.quantity,
-            unitPrice: line.product.sellingPrice,
+            unitPrice: line.sellingPrice,
             taxRateBps: line.taxRateBps,
-            taxInclusive: line.product.taxInclusive,
+            taxInclusive: line.taxInclusive,
             discountAmount: line.discountAmount,
             taxAmount: line.taxAmount,
             lineTotal: line.lineTotal,
@@ -396,9 +453,9 @@ export const createSale = async (
           productName: line.product.name,
           sku: line.product.sku,
           quantity: line.quantity,
-          unitPrice: line.product.sellingPrice,
+          unitPrice: line.sellingPrice,
           taxRateBps: line.taxRateBps,
-          taxInclusive: line.product.taxInclusive,
+          taxInclusive: line.taxInclusive,
           discountAmount: line.discountAmount,
           taxAmount: line.taxAmount,
           lineTotal: line.lineTotal,

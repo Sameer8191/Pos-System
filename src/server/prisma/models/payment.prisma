@@ -20,8 +20,40 @@ model Payment {
   sale       Sale          @relation(fields: [saleId, tenantId, storeId], references: [id, tenantId, storeId])
   store      Store         @relation(fields: [storeId, tenantId], references: [id, tenantId])
   terminal   Terminal?     @relation(fields: [terminalId, storeId], references: [id, storeId])
+  refunds    PaymentRefund[]
 
   @@index([saleId])
   @@unique([tenantId, storeId, clientId])
   @@index([tenantId, storeId, createdAt])
+}
+
+// A refund is tracked separately from its original tender so pending manual
+// and gateway refunds remain visible and cannot be issued twice.
+model PaymentRefund {
+  id            String              @id @onCreate(cuid(2))
+  amount        Int
+  method        PaymentMode
+  status        PaymentRefundStatus @default(PENDING)
+  sourceType    String // SALE_RETURN or SALE_VOID
+  sourceId      String // SaleReturn.id or Sale.id
+  clientRef     String
+  reference     String?
+  confirmationReference String?
+  confirmedAt   DateTime?
+  confirmedById String?
+  createdAt     DateTime            @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  storeId  String
+  store    Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  saleId   String
+  sale     Sale @relation(fields: [saleId, tenantId, storeId], references: [id, tenantId, storeId], onDelete: Restrict)
+  paymentId String
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, clientRef])
+  @@index([tenantId, storeId, status, createdAt])
+  @@index([tenantId, saleId, sourceType])
+  @@index([paymentId])
 }

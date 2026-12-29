@@ -6,10 +6,9 @@ import { errorHandler } from "@/src/server/middleware/error-handler";
 import { routeRateLimiting as rateLimiting } from "@/src/server/middleware/rate-limit";
 import { fetchRazorpayOrder, fetchRazorpayPayment, verifyRazorpayPaymentSignature } from "@/src/server/integrations/payments/razorpay.service";
 import { findPaymentByClientId, findSaleForPayment } from "@/src/server/repositories/sales/payment.repo";
-import { createPayment } from "@/src/server/services/sales/payment.service";
+import { createPayment, getSaleOutstandingBalance } from "@/src/server/services/sales/payment.service";
 import AppError from "@/src/server/utils/error";
 import { parseJsonBody } from "@/src/server/utils/request";
-import { db } from "@/src/server/prisma/db";
 
 const schema = z.strictObject({
   storeId: z.cuid2(), saleId: z.cuid2(),
@@ -45,13 +44,7 @@ export async function POST(request: NextRequest) {
     const order = record(orderResult);
     const payment = record(paymentResult);
     const notes = record(order?.notes);
-    const returns = await db.orm.public.SaleReturn.where({
-      tenantId: user.organizationId,
-      storeId: parsed.data.storeId,
-      saleId: sale.id,
-    }).all();
-    const returnCredit = returns.reduce((sum, item) => sum + item.refundAmount - item.cashRefundAmount, 0);
-    const amount = sale.total - sale.amountPaid - returnCredit;
+    const amount = await getSaleOutstandingBalance(sale.id, user.organizationId, parsed.data.storeId);
     if (
       order?.id !== parsed.data.razorpay_order_id || order?.receipt !== sale.id ||
       order?.currency !== "INR" ||

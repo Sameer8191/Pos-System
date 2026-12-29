@@ -96,4 +96,32 @@ describe("sale schema", () => {
       ).toBe(true);
     }
   });
+
+  it("accepts split tenders that add up to the amount paid", () => {
+    const parsed = createSaleSchema.parse({
+      ...validSale,
+      paymentMethod: "OTHER",
+      payments: [
+        { method: "CASH", amount: 1_000, tendered: 1_000 },
+        { method: "UPI", amount: 1_500, reference: "upi-txn-42" },
+      ],
+    });
+    expect(parsed.payments).toHaveLength(2);
+  });
+
+  it("rejects split tenders with a wrong total or invalid cash tender", () => {
+    const base = {
+      ...validSale,
+      paymentMethod: "OTHER",
+      payments: [
+        { method: "CASH", amount: 1_000, tendered: 1_000 },
+        { method: "UPI", amount: 1_500 },
+      ],
+    };
+    expect(createSaleSchema.safeParse({ ...base, amountPaid: 2_499 }).success).toBe(false);
+    expect(createSaleSchema.safeParse({
+      ...base,
+      payments: [{ method: "CASH", amount: 1_000, tendered: 999 }, { method: "UPI", amount: 1_500 }],
+    }).success).toBe(false);
+  });
 });

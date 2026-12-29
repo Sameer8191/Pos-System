@@ -8,6 +8,7 @@ import { createPaymentSchema } from "@/src/server/validators/sales/payment.schem
 import { fetchRazorpayOrder } from "@/src/server/integrations/payments/razorpay.service";
 import { createHash } from "node:crypto";
 import { db } from "@/src/server/prisma/db";
+import { getSaleOutstandingBalance } from "@/src/server/services/sales/payment.service";
 
 const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -66,6 +67,7 @@ export const POST = async (request: NextRequest) => {
       fetchRazorpayOrder(orderId),
     ]);
     if (!sale) throw new AppError("Payment sale was not found", 404);
+    const outstandingBalance = await getSaleOutstandingBalance(sale.id, tenantId, storeId);
     const order = record(orderResult);
     const orderNotes = record(order?.notes);
     if (
@@ -82,9 +84,7 @@ export const POST = async (request: NextRequest) => {
       await recordProcessedEvent(verified.eventId, payloadHash);
       return NextResponse.json({ success: true, received: true });
     }
-    const returns = await db.orm.public.SaleReturn.where({ tenantId, storeId, saleId }).all();
-    const returnCredit = returns.reduce((sum, item) => sum + item.refundAmount - item.cashRefundAmount, 0);
-    if (amount !== sale.total - sale.amountPaid - returnCredit) {
+    if (amount !== outstandingBalance) {
       throw new AppError("Payment webhook does not match the outstanding sale", 409);
     }
     const input = createPaymentSchema.parse({

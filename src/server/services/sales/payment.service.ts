@@ -16,42 +16,78 @@ import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
 
 const PAYABLE_SALE_STATUSES = new Set(["COMPLETED", "PARTIALLY_REFUNDED"]);
 
-const getReturnCredit = async (
-  saleId: string,
+export const getReturnCredits = async (
+  saleIds: string[],
   tenantId: string,
   storeId: string,
   tx: Tx,
 ) => {
-  const returns = await tx.orm.public.SaleReturn.where({
-    tenantId,
-    storeId,
-    saleId,
-  }).all();
-  const returnIds = new Set(returns.map((item) => item.clientId));
+  const uniqueSaleIds = [...new Set(saleIds)];
+  const credits = new Map(uniqueSaleIds.map((id) => [id, 0]));
+  if (uniqueSaleIds.length === 0) return credits;
+
+  const returns = await tx.orm.public.SaleReturn.where({ tenantId, storeId })
+    .where((item) => item.saleId.in(uniqueSaleIds))
+    .all();
+  const returnIdsBySale = new Map<string, Set<string>>();
+  for (const item of returns) {
+    const ids = returnIdsBySale.get(item.saleId) ?? new Set<string>();
+    ids.add(item.clientId);
+    returnIdsBySale.set(item.saleId, ids);
+    credits.set(item.saleId, (credits.get(item.saleId) ?? 0) + item.refundAmount - item.cashRefundAmount);
+  }
+
   const legacyAuditRows = await tx.orm.public.AuditLog.where({
     tenantId,
     storeId,
     entityType: "SaleReturn",
-    entityId: saleId,
     action: "sale.return",
-  }).all();
-  const legacyCredit = legacyAuditRows.reduce((total, row) => {
+  }).where((row) => row.entityId.in(uniqueSaleIds)).all();
+  for (const row of legacyAuditRows) {
+    const auditSaleId = row.entityId;
+    if (!auditSaleId) continue;
     const metadata = row.metadata as {
       clientId?: string;
       refundAmount?: number;
       cashRefundAmount?: number;
     } | null;
-    if (metadata?.clientId && returnIds.has(metadata.clientId)) return total;
-    return total + Math.max(
+    if (metadata?.clientId && returnIdsBySale.get(auditSaleId)?.has(metadata.clientId)) continue;
+    credits.set(auditSaleId, (credits.get(auditSaleId) ?? 0) + Math.max(
       0,
       (metadata?.refundAmount ?? 0) - (metadata?.cashRefundAmount ?? 0),
-    );
-  }, 0);
-  return legacyCredit + returns.reduce(
-    (total, item) => total + item.refundAmount - item.cashRefundAmount,
-    0,
-  );
+    ));
+  }
+  return credits;
 };
+
+export const getReturnCredit = async (
+  saleId: string,
+  tenantId: string,
+  storeId: string,
+  tx: Tx,
+) => (await getReturnCredits([saleId], tenantId, storeId, tx)).get(saleId) ?? 0;
+
+export const getOutstandingBalanceAfterReturns = (
+  sale: { total: number; amountPaid: number },
+  returnCredit: number,
+) => Math.max(0, sale.total - sale.amountPaid - returnCredit);
+
+export const getOutstandingBalance = async (
+  sale: { id: string; total: number; amountPaid: number },
+  tenantId: string,
+  storeId: string,
+  tx: Tx,
+) => getOutstandingBalanceAfterReturns(sale, await getReturnCredit(sale.id, tenantId, storeId, tx));
+
+export const getSaleOutstandingBalance = async (
+  saleId: string,
+  tenantId: string,
+  storeId: string,
+) => db.transaction(async (tx) => {
+  const sale = await findSaleForPayment(saleId, tenantId, storeId, tx);
+  if (!sale) throw new AppError("Sale not found", 404);
+  return getOutstandingBalance(sale, tenantId, storeId, tx);
+});
 
 export const getPayment = async (id: string, tenantId: string, storeId: string) => {
   const payment = await findPaymentById(id, tenantId, storeId);
@@ -97,8 +133,10 @@ export const createPayment = async (
           return existing;
         }
 
-        const shift = await lockOpenShiftByStore(tenantId, storeId, tx);
-        if (!shift) throw new AppError("An open shift is required to process payments", 409);
+        const shift = data.method === "CASH"
+          ? await lockOpenShiftByStore(tenantId, storeId, tx)
+          : null;
+        if (data.method === "CASH" && !shift) throw new AppError("An open shift is required to process cash payments", 409);
 
         const sale = await findSaleForPayment(data.saleId, tenantId, storeId, tx);
         if (!sale) throw new AppError("Sale not found", 404);
@@ -107,13 +145,7 @@ export const createPayment = async (
           throw new AppError("Cannot take payment on this sale", 409);
         }
 
-        const returnCredit = await getReturnCredit(
-          sale.id,
-          tenantId,
-          storeId,
-          tx,
-        );
-        const remaining = sale.total - sale.amountPaid - returnCredit;
+        const remaining = await getOutstandingBalance(sale, tenantId, storeId, tx);
         if (remaining <= 0) throw new AppError("Sale is already fully paid", 409);
         if (data.amount > remaining) {
           throw new AppError("Payment amount exceeds the outstanding balance", 400);
@@ -151,7 +183,7 @@ export const createPayment = async (
             tenantId,
             storeId,
             actorId,
-            shiftId: shift.id,
+            shiftId: shift!.id,
             amount: data.amount,
             method: "CASH",
             sourceType: "PAYMENT",

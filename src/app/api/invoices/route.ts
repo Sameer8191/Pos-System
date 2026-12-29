@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStorePermission } from "@/src/server/auth/guard";
+import { db } from "@/src/server/prisma/db";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { routeRateLimiting as rateLimiting } from "@/src/server/middleware/rate-limit";
@@ -11,7 +12,7 @@ import { parseJsonBody } from "@/src/server/utils/request";
 const createInvoiceSchema = z.strictObject({
   storeId: z.cuid2(),
   terminalId: z.cuid2(),
-  saleId: z.cuid2().optional(),
+  saleId: z.cuid2(),
 });
 
 export const POST = async (request: NextRequest) => {
@@ -29,11 +30,19 @@ export const POST = async (request: NextRequest) => {
         return NextResponse.json({ success: false, message: "Terminal is not assigned to this authenticated device" }, { status: 403 });
       }
     }
+    const sale = await db.orm.public.Sale.where({
+      id: parsed.data.saleId,
+      tenantId: user.organizationId,
+      storeId: parsed.data.storeId,
+    }).first();
+    if (!sale) {
+      return NextResponse.json({ success: false, message: "Sale not found" }, { status: 404 });
+    }
     const invoiceNumber = await createInvoiceNumber(
       parsed.data.terminalId,
       parsed.data.storeId,
       user.organizationId,
-      new Date(),
+      sale.createdAt,
       parsed.data.saleId,
     );
     const invoice = parsed.data.saleId

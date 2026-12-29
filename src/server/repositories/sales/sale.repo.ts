@@ -8,7 +8,7 @@ type SaleRecordInput = {
   clientId: string;
   requestHash: string;
   storeId: string;
-  shiftId: string;
+  shiftId: string | null;
   cashierId: string;
   customerId: string | null;
   paymentMethod: CreateSaleInput["paymentMethod"];
@@ -19,6 +19,8 @@ type SaleRecordInput = {
   amountPaid: number;
   notes: string | null;
   status: "HELD" | "COMPLETED";
+  createdAt?: Date;
+  placeOfSupplyStateCode: string | null;
 };
 
 type SaleLineRecordInput = {
@@ -31,8 +33,13 @@ type SaleLineRecordInput = {
   unitPrice: number;
   taxRateBps: number;
   taxInclusive: boolean;
+  hsnCode: string | null;
+  purchaseCost: number | null;
   discountAmount: number;
   taxAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
   lineTotal: number;
 };
 

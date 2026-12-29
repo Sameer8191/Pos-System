@@ -14,7 +14,10 @@ const postPinned = (target: Awaited<ReturnType<typeof resolveWebhookTarget>>, he
       headers,
       // Pin the connection to the address that passed the private-IP check.
       // TLS still uses the URL hostname for SNI and certificate validation.
-      lookup: (_hostname, _options, callback) => callback(null, target.address, target.family),
+      lookup: (_hostname, options, callback) =>
+        options.all
+          ? callback(null, [{ address: target.address, family: target.family }])
+          : callback(null, target.address, target.family),
     }, (response) => {
       const statusCode = response.statusCode ?? 0;
       response.resume();

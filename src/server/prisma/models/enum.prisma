@@ -78,6 +78,11 @@ enum PaymentStatus {
   VOIDED
 }
 
+enum PaymentRefundStatus {
+  PENDING
+  COMPLETED
+}
+
 enum PurchaseStatus {
   DRAFT
   PARTIALLY_RECEIVED

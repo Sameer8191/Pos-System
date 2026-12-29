@@ -20,6 +20,10 @@
       "model": "Category",
       "namespace": "public"
     },
+    "CreditNoteSequence": {
+      "model": "CreditNoteSequence",
+      "namespace": "public"
+    },
     "Customer": {
       "model": "Customer",
       "namespace": "public"
@@ -66,6 +70,10 @@
     },
     "Payment": {
       "model": "Payment",
+      "namespace": "public"
+    },
+    "PaymentRefund": {
+      "model": "PaymentRefund",
       "namespace": "public"
     },
     "PaymentWebhookEvent": {
@@ -142,6 +150,10 @@
     },
     "Supplier": {
       "model": "Supplier",
+      "namespace": "public"
+    },
+    "SupplierPayment": {
+      "model": "SupplierPayment",
       "namespace": "public"
     },
     "SyncChange": {
@@ -339,6 +351,19 @@
               {
                 "name": "OTHER",
                 "value": "OTHER"
+              }
+            ]
+          },
+          "PaymentRefundStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PENDING",
+                "value": "PENDING"
+              },
+              {
+                "name": "COMPLETED",
+                "value": "COMPLETED"
               }
             ]
           },
@@ -1152,6 +1177,99 @@
               "table": "Category"
             }
           },
+          "CreditNoteSequence": {
+            "fields": {
+              "financialYear": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "store": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "financialYear": {
+                  "column": "financialYear"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "lastNumber": {
+                  "column": "lastNumber"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "CreditNoteSequence"
+            }
+          },
           "Customer": {
             "fields": {
               "address": {
@@ -1816,6 +1934,13 @@
                   "kind": "scalar"
                 }
               },
+              "clientRef": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1992,6 +2117,9 @@
                 "categoryId": {
                   "column": "categoryId"
                 },
+                "clientRef": {
+                  "column": "clientRef"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -2156,6 +2284,13 @@
           },
           "GoodsReceipt": {
             "fields": {
+              "clientId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -2198,6 +2333,13 @@
                 }
               },
               "reference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "requestHash": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
@@ -2253,6 +2395,9 @@
             },
             "storage": {
               "fields": {
+                "clientId": {
+                  "column": "clientId"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -2270,6 +2415,9 @@
                 },
                 "reference": {
                   "column": "reference"
+                },
+                "requestHash": {
+                  "column": "requestHash"
                 },
                 "tenantId": {
                   "column": "tenantId"
@@ -3061,6 +3209,21 @@
               }
             },
             "relations": {
+              "refunds": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "paymentId"
+                  ]
+                },
+                "to": {
+                  "model": "PaymentRefund",
+                  "namespace": "public"
+                }
+              },
               "sale": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -3162,6 +3325,266 @@
               },
               "namespaceId": "public",
               "table": "Payment"
+            }
+          },
+          "PaymentRefund": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "clientRef": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "confirmationReference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "confirmedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "confirmedById": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "method": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentMode",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "paymentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "saleId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sourceId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sourceType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentRefundStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "payment": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "paymentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
+                  "namespace": "public"
+                }
+              },
+              "sale": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "saleId",
+                    "tenantId",
+                    "storeId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId",
+                    "storeId"
+                  ]
+                },
+                "to": {
+                  "model": "Sale",
+                  "namespace": "public"
+                }
+              },
+              "store": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "tenant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tenant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "clientRef": {
+                  "column": "clientRef"
+                },
+                "confirmationReference": {
+                  "column": "confirmationReference"
+                },
+                "confirmedAt": {
+                  "column": "confirmedAt"
+                },
+                "confirmedById": {
+                  "column": "confirmedById"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "method": {
+                  "column": "method"
+                },
+                "paymentId": {
+                  "column": "paymentId"
+                },
+                "reference": {
+                  "column": "reference"
+                },
+                "saleId": {
+                  "column": "saleId"
+                },
+                "sourceId": {
+                  "column": "sourceId"
+                },
+                "sourceType": {
+                  "column": "sourceType"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PaymentRefund"
             }
           },
           "PaymentWebhookEvent": {
@@ -3901,6 +4324,23 @@
                   "namespace": "public"
                 }
               },
+              "payments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "purchaseId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SupplierPayment",
+                  "namespace": "public"
+                }
+              },
               "returns": {
                 "cardinality": "1:N",
                 "on": {
@@ -4258,6 +4698,13 @@
           },
           "PurchaseReturn": {
             "fields": {
+              "clientId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -4290,6 +4737,13 @@
                 }
               },
               "reference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "requestHash": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
@@ -4352,6 +4806,9 @@
             },
             "storage": {
               "fields": {
+                "clientId": {
+                  "column": "clientId"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -4366,6 +4823,9 @@
                 },
                 "reference": {
                   "column": "reference"
+                },
+                "requestHash": {
+                  "column": "requestHash"
                 },
                 "tenantId": {
                   "column": "tenantId"
@@ -4853,6 +5313,13 @@
                   "plane": "domain"
                 }
               },
+              "placeOfSupplyStateCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "requestHash": {
                 "nullable": true,
                 "type": {
@@ -5006,6 +5473,25 @@
                   "namespace": "public"
                 }
               },
+              "refunds": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId",
+                    "storeId"
+                  ],
+                  "targetFields": [
+                    "saleId",
+                    "tenantId",
+                    "storeId"
+                  ]
+                },
+                "to": {
+                  "model": "PaymentRefund",
+                  "namespace": "public"
+                }
+              },
               "returns": {
                 "cardinality": "1:N",
                 "on": {
@@ -5127,6 +5613,9 @@
                 "paymentMethod": {
                   "column": "paymentMethod"
                 },
+                "placeOfSupplyStateCode": {
+                  "column": "placeOfSupplyStateCode"
+                },
                 "requestHash": {
                   "column": "requestHash"
                 },
@@ -5158,6 +5647,13 @@
           },
           "SaleLine": {
             "fields": {
+              "cgstAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "discountAmount": {
                 "nullable": false,
                 "type": {
@@ -5165,10 +5661,24 @@
                   "kind": "scalar"
                 }
               },
+              "hsnCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "igstAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -5193,6 +5703,13 @@
                   "kind": "scalar"
                 }
               },
+              "purchaseCost": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "quantity": {
                 "nullable": false,
                 "type": {
@@ -5208,6 +5725,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sgstAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -5311,11 +5835,20 @@
             },
             "storage": {
               "fields": {
+                "cgstAmount": {
+                  "column": "cgstAmount"
+                },
                 "discountAmount": {
                   "column": "discountAmount"
                 },
+                "hsnCode": {
+                  "column": "hsnCode"
+                },
                 "id": {
                   "column": "id"
+                },
+                "igstAmount": {
+                  "column": "igstAmount"
                 },
                 "lineTotal": {
                   "column": "lineTotal"
@@ -5326,11 +5859,17 @@
                 "productName": {
                   "column": "productName"
                 },
+                "purchaseCost": {
+                  "column": "purchaseCost"
+                },
                 "quantity": {
                   "column": "quantity"
                 },
                 "saleId": {
                   "column": "saleId"
+                },
+                "sgstAmount": {
+                  "column": "sgstAmount"
                 },
                 "sku": {
                   "column": "sku"
@@ -5386,6 +5925,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "creditNoteNumber": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "id": {
@@ -5535,6 +6081,9 @@
                 },
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "creditNoteNumber": {
+                  "column": "creditNoteNumber"
                 },
                 "id": {
                   "column": "id"
@@ -6631,6 +7180,23 @@
                   "namespace": "public"
                 }
               },
+              "creditNoteSequences": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "CreditNoteSequence",
+                  "namespace": "public"
+                }
+              },
               "customerLedgerEntries": {
                 "cardinality": "1:N",
                 "on": {
@@ -6747,6 +7313,23 @@
                 },
                 "to": {
                   "model": "InvoiceSequence",
+                  "namespace": "public"
+                }
+              },
+              "paymentRefunds": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "PaymentRefund",
                   "namespace": "public"
                 }
               },
@@ -6917,6 +7500,23 @@
                 },
                 "to": {
                   "model": "StoreProduct",
+                  "namespace": "public"
+                }
+              },
+              "supplierPayments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "storeId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SupplierPayment",
                   "namespace": "public"
                 }
               },
@@ -7467,6 +8067,197 @@
               "table": "Supplier"
             }
           },
+          "SupplierPayment": {
+            "fields": {
+              "actorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "clientId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "method": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentMode",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "purchaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "storeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tenantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "actor": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "actorId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "purchase": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Purchase",
+                  "namespace": "public"
+                }
+              },
+              "store": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "tenant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tenant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "actorId": {
+                  "column": "actorId"
+                },
+                "amount": {
+                  "column": "amount"
+                },
+                "clientId": {
+                  "column": "clientId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "method": {
+                  "column": "method"
+                },
+                "purchaseId": {
+                  "column": "purchaseId"
+                },
+                "reference": {
+                  "column": "reference"
+                },
+                "storeId": {
+                  "column": "storeId"
+                },
+                "tenantId": {
+                  "column": "tenantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "SupplierPayment"
+            }
+          },
           "SyncChange": {
             "fields": {
               "createdAt": {
@@ -7916,6 +8707,21 @@
                   "namespace": "public"
                 }
               },
+              "paymentRefunds": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "PaymentRefund",
+                  "namespace": "public"
+                }
+              },
               "products": {
                 "cardinality": "1:N",
                 "on": {
@@ -8048,6 +8854,21 @@
                 },
                 "to": {
                   "model": "Store",
+                  "namespace": "public"
+                }
+              },
+              "supplierPayments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SupplierPayment",
                   "namespace": "public"
                 }
               },
@@ -8931,6 +9752,23 @@
                 },
                 "to": {
                   "model": "UserStore",
+                  "namespace": "public"
+                }
+              },
+              "supplierPayments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "tenantId"
+                  ],
+                  "targetFields": [
+                    "actorId",
+                    "tenantId"
+                  ]
+                },
+                "to": {
+                  "model": "SupplierPayment",
                   "namespace": "public"
                 }
               },
@@ -10468,6 +11306,95 @@
                 }
               ]
             },
+            "CreditNoteSequence": {
+              "columns": {
+                "financialYear": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lastNumber": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "CreditNoteSequence_storeId_tenantId_idx_faf6d451"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "storeId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CreditNoteSequence"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "CreditNoteSequence_storeId_tenantId_idx_faf6d451",
+                  "prefix": "CreditNoteSequence_storeId_tenantId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "storeId",
+                    "financialYear"
+                  ]
+                }
+              ]
+            },
             "Customer": {
               "columns": {
                 "address": {
@@ -11089,6 +12016,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "clientRef": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -11337,6 +12269,12 @@
                     "id",
                     "tenantId"
                   ]
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "clientRef"
+                  ]
                 }
               ]
             },
@@ -11458,6 +12396,11 @@
             },
             "GoodsReceipt": {
               "columns": {
+                "clientId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -11498,6 +12441,11 @@
                   }
                 },
                 "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "requestHash": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -11570,6 +12518,12 @@
                   "columns": [
                     "id",
                     "tenantId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "clientId"
                   ]
                 }
               ]
@@ -12566,6 +13520,287 @@
                 }
               ]
             },
+            "PaymentRefund": {
+              "checks": [
+                {
+                  "expression": "\"method\" IN ('CASH', 'CARD', 'UPI', 'CREDIT', 'WALLET', 'OTHER')",
+                  "name": "PaymentRefund_method_check_ede62451",
+                  "prefix": "PaymentRefund_method_check"
+                },
+                {
+                  "expression": "\"status\" IN ('PENDING', 'COMPLETED')",
+                  "name": "PaymentRefund_status_check_c62c2a0e",
+                  "prefix": "PaymentRefund_status_check"
+                }
+              ],
+              "columns": {
+                "amount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "clientRef": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "confirmationReference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "confirmedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "confirmedById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentMode",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "paymentId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "saleId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "sourceId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "sourceType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentRefundStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "PaymentRefund_tenantId_idx_c93ed4f1"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PaymentRefund"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tenant"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "PaymentRefund_storeId_tenantId_idx_faf6d451"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "storeId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PaymentRefund"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "PaymentRefund_saleId_tenantId_storeId_idx_41eea125"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "saleId",
+                      "tenantId",
+                      "storeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PaymentRefund"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId",
+                      "storeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Sale"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "PaymentRefund_paymentId_idx_b2fe9a10"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "paymentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PaymentRefund"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "paymentId"
+                  ],
+                  "name": "PaymentRefund_paymentId_idx_b2fe9a10",
+                  "prefix": "PaymentRefund_paymentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "saleId",
+                    "tenantId",
+                    "storeId"
+                  ],
+                  "name": "PaymentRefund_saleId_tenantId_storeId_idx_41eea125",
+                  "prefix": "PaymentRefund_saleId_tenantId_storeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "PaymentRefund_storeId_tenantId_idx_faf6d451",
+                  "prefix": "PaymentRefund_storeId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "PaymentRefund_tenantId_idx_c93ed4f1",
+                  "prefix": "PaymentRefund_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "saleId",
+                    "sourceType"
+                  ],
+                  "name": "PaymentRefund_tenantId_saleId_sourceType_idx_651daa8b",
+                  "prefix": "PaymentRefund_tenantId_saleId_sourceType_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "storeId",
+                    "status",
+                    "createdAt"
+                  ],
+                  "name": "PaymentRefund_tenantId_storeId_status_createdAt_idx_6860014a",
+                  "prefix": "PaymentRefund_tenantId_storeId_status_createdAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "tenantId",
+                    "clientRef"
+                  ]
+                }
+              ]
+            },
             "PaymentWebhookEvent": {
               "columns": {
                 "eventId": {
@@ -13512,6 +14747,11 @@
             },
             "PurchaseReturn": {
               "columns": {
+                "clientId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -13540,6 +14780,11 @@
                   "nullable": true
                 },
                 "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "requestHash": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -13617,6 +14862,12 @@
                   "columns": [
                     "id",
                     "tenantId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "clientId"
                   ]
                 }
               ]
@@ -14114,6 +15365,11 @@
                     "plane": "storage"
                   }
                 },
+                "placeOfSupplyStateCode": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "requestHash": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -14377,6 +15633,15 @@
             },
             "SaleLine": {
               "columns": {
+                "cgstAmount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
                 "discountAmount": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -14386,9 +15651,23 @@
                   },
                   "nullable": false
                 },
+                "hsnCode": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "igstAmount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
                   "nullable": false
                 },
                 "lineTotal": {
@@ -14406,6 +15685,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "purchaseCost": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
                 "quantity": {
                   "codecId": "pg/numeric@1",
                   "dataType": "pg/numeric",
@@ -14418,6 +15702,15 @@
                 "saleId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "sgstAmount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
                   "nullable": false
                 },
                 "sku": {
@@ -14577,6 +15870,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "creditNoteNumber": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "id": {
                   "codecId": "pg/text@1",
@@ -14757,6 +16055,13 @@
                   "columns": [
                     "id",
                     "tenantId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "storeId",
+                    "creditNoteNumber"
                   ]
                 },
                 {
@@ -16371,6 +17676,235 @@
                   "columns": [
                     "tenantId",
                     "name"
+                  ]
+                }
+              ]
+            },
+            "SupplierPayment": {
+              "checks": [
+                {
+                  "expression": "\"method\" IN ('CASH', 'CARD', 'UPI', 'CREDIT', 'WALLET', 'OTHER')",
+                  "name": "SupplierPayment_method_check_ede62451",
+                  "prefix": "SupplierPayment_method_check"
+                }
+              ],
+              "columns": {
+                "actorId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "amount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "clientId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentMode",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "purchaseId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "storeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tenantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "SupplierPayment_tenantId_idx_c93ed4f1"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SupplierPayment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Tenant"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "SupplierPayment_purchaseId_tenantId_idx_4f21aabf"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "purchaseId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SupplierPayment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Purchase"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "SupplierPayment_storeId_tenantId_idx_faf6d451"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "storeId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SupplierPayment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Store"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "SupplierPayment_actorId_tenantId_idx_f1980a09"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "actorId",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SupplierPayment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "tenantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "actorId",
+                    "tenantId"
+                  ],
+                  "name": "SupplierPayment_actorId_tenantId_idx_f1980a09",
+                  "prefix": "SupplierPayment_actorId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "purchaseId",
+                    "tenantId"
+                  ],
+                  "name": "SupplierPayment_purchaseId_tenantId_idx_4f21aabf",
+                  "prefix": "SupplierPayment_purchaseId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "storeId",
+                    "tenantId"
+                  ],
+                  "name": "SupplierPayment_storeId_tenantId_idx_faf6d451",
+                  "prefix": "SupplierPayment_storeId_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId"
+                  ],
+                  "name": "SupplierPayment_tenantId_idx_c93ed4f1",
+                  "prefix": "SupplierPayment_tenantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "purchaseId",
+                    "createdAt"
+                  ],
+                  "name": "SupplierPayment_tenantId_purchaseId_createdAt_idx_b562c83d",
+                  "prefix": "SupplierPayment_tenantId_purchaseId_createdAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "tenantId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "tenantId",
+                    "storeId",
+                    "clientId"
                   ]
                 }
               ]
@@ -18040,6 +19574,13 @@
                 "OTHER"
               ]
             },
+            "PaymentRefundStatus": {
+              "kind": "valueSet",
+              "values": [
+                "PENDING",
+                "COMPLETED"
+              ]
+            },
             "PaymentStatus": {
               "kind": "valueSet",
               "values": [
@@ -18134,10 +19675,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d5b465145595d1dfd0dc43f61438ac41ad3e2dc862c1ebc9a176b20c14277c5b"
+    "storageHash": "dff71ceaa6c0c8aa73538dd3836fe1f72378e8085aa048fc7c6e2bbb13afde62"
   },
   "execution": {
-    "executionHash": "a2389bf48dfa0e1093f1abbfef375197c35a180ade15784a25ad32179d60c38f",
+    "executionHash": "95cefd7427377d6df203956095d24627e074555de66fa8cf4ba4504af38192a0",
     "mutations": {
       "defaults": [
         {
@@ -18201,6 +19742,38 @@
           },
           "ref": {
             "entry": "Category",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "CreditNoteSequence",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "CreditNoteSequence",
             "field": "updatedAt",
             "namespace": "public"
           }
@@ -18438,6 +20011,17 @@
           },
           "ref": {
             "entry": "Payment",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "PaymentRefund",
             "field": "id",
             "namespace": "public"
           }
@@ -18816,6 +20400,17 @@
           "ref": {
             "entry": "Supplier",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "SupplierPayment",
+            "field": "id",
             "namespace": "public"
           }
         },

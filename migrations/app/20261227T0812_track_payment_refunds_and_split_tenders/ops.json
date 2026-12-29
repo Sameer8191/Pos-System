@@ -1,0 +1,595 @@
+[
+  {
+    "id": "table.PaymentRefund",
+    "label": "Create table \"PaymentRefund\"",
+    "summary": "Creates table \"PaymentRefund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"PaymentRefund\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"PaymentRefund\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"PaymentRefund\"",
+        "sql": "CREATE TABLE \"public\".\"PaymentRefund\" (\n  \"amount\" int4 NOT NULL,\n  \"clientRef\" text NOT NULL,\n  \"confirmationReference\" text,\n  \"confirmedAt\" timestamptz(3),\n  \"confirmedById\" text,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"method\" text NOT NULL,\n  \"paymentId\" text NOT NULL,\n  \"reference\" text,\n  \"saleId\" text NOT NULL,\n  \"sourceId\" text NOT NULL,\n  \"sourceType\" text NOT NULL,\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"storeId\" text NOT NULL,\n  \"tenantId\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"PaymentRefund_method_check_ede62451\" CHECK (\"method\" IN ('CASH', 'CARD', 'UPI', 'CREDIT', 'WALLET', 'OTHER')),\n  CONSTRAINT \"PaymentRefund_status_check_c62c2a0e\" CHECK (\"status\" IN ('PENDING', 'COMPLETED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"PaymentRefund\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"PaymentRefund\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.PaymentRefund.PaymentRefund_tenantId_clientRef_key",
+    "label": "Add unique constraint on \"PaymentRefund\" (tenantId, clientRef)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "PaymentRefund_tenantId_clientRef_key",
+        "table": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"PaymentRefund_tenantId_clientRef_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PaymentRefund_tenantId_clientRef_key",
+          "public",
+          "\"public\".\"PaymentRefund\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"PaymentRefund_tenantId_clientRef_key\" on \"PaymentRefund\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"PaymentRefund_tenantId_clientRef_key\"",
+        "sql": "ALTER TABLE \"public\".\"PaymentRefund\" ADD CONSTRAINT \"PaymentRefund_tenantId_clientRef_key\" UNIQUE (\"tenantId\", \"clientRef\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"PaymentRefund_tenantId_clientRef_key\" exists on (tenantId, clientRef)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "PaymentRefund_tenantId_clientRef_key",
+          "public",
+          "\"public\".\"PaymentRefund\"",
+          "u",
+          "[\"tenantId\",\"clientRef\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PaymentRefund.PaymentRefund_paymentId_idx_b2fe9a10",
+    "label": "Create index \"PaymentRefund_paymentId_idx_b2fe9a10\" on \"PaymentRefund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PaymentRefund_paymentId_idx_b2fe9a10",
+        "table": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PaymentRefund_paymentId_idx_b2fe9a10\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_paymentId_idx_b2fe9a10\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PaymentRefund_paymentId_idx_b2fe9a10\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PaymentRefund_paymentId_idx_b2fe9a10\"",
+        "sql": "CREATE INDEX \"PaymentRefund_paymentId_idx_b2fe9a10\" ON \"public\".\"PaymentRefund\" (\"paymentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PaymentRefund_paymentId_idx_b2fe9a10\" exists on \"PaymentRefund\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_paymentId_idx_b2fe9a10\"",
+          "i",
+          "I",
+          "\"public\".\"PaymentRefund\"",
+          "btree",
+          "[\"paymentId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PaymentRefund.PaymentRefund_saleId_tenantId_storeId_idx_41eea125",
+    "label": "Create index \"PaymentRefund_saleId_tenantId_storeId_idx_41eea125\" on \"PaymentRefund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PaymentRefund_saleId_tenantId_storeId_idx_41eea125",
+        "table": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PaymentRefund_saleId_tenantId_storeId_idx_41eea125\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_saleId_tenantId_storeId_idx_41eea125\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PaymentRefund_saleId_tenantId_storeId_idx_41eea125\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PaymentRefund_saleId_tenantId_storeId_idx_41eea125\"",
+        "sql": "CREATE INDEX \"PaymentRefund_saleId_tenantId_storeId_idx_41eea125\" ON \"public\".\"PaymentRefund\" (\"saleId\", \"tenantId\", \"storeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PaymentRefund_saleId_tenantId_storeId_idx_41eea125\" exists on \"PaymentRefund\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_saleId_tenantId_storeId_idx_41eea125\"",
+          "i",
+          "I",
+          "\"public\".\"PaymentRefund\"",
+          "btree",
+          "[\"saleId\",\"tenantId\",\"storeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PaymentRefund.PaymentRefund_storeId_tenantId_idx_faf6d451",
+    "label": "Create index \"PaymentRefund_storeId_tenantId_idx_faf6d451\" on \"PaymentRefund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PaymentRefund_storeId_tenantId_idx_faf6d451",
+        "table": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PaymentRefund_storeId_tenantId_idx_faf6d451\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_storeId_tenantId_idx_faf6d451\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PaymentRefund_storeId_tenantId_idx_faf6d451\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PaymentRefund_storeId_tenantId_idx_faf6d451\"",
+        "sql": "CREATE INDEX \"PaymentRefund_storeId_tenantId_idx_faf6d451\" ON \"public\".\"PaymentRefund\" (\"storeId\", \"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PaymentRefund_storeId_tenantId_idx_faf6d451\" exists on \"PaymentRefund\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_storeId_tenantId_idx_faf6d451\"",
+          "i",
+          "I",
+          "\"public\".\"PaymentRefund\"",
+          "btree",
+          "[\"storeId\",\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PaymentRefund.PaymentRefund_tenantId_idx_c93ed4f1",
+    "label": "Create index \"PaymentRefund_tenantId_idx_c93ed4f1\" on \"PaymentRefund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PaymentRefund_tenantId_idx_c93ed4f1",
+        "table": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PaymentRefund_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PaymentRefund_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PaymentRefund_tenantId_idx_c93ed4f1\"",
+        "sql": "CREATE INDEX \"PaymentRefund_tenantId_idx_c93ed4f1\" ON \"public\".\"PaymentRefund\" (\"tenantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PaymentRefund_tenantId_idx_c93ed4f1\" exists on \"PaymentRefund\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_tenantId_idx_c93ed4f1\"",
+          "i",
+          "I",
+          "\"public\".\"PaymentRefund\"",
+          "btree",
+          "[\"tenantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PaymentRefund.PaymentRefund_tenantId_saleId_sourceType_idx_651daa8b",
+    "label": "Create index \"PaymentRefund_tenantId_saleId_sourceType_idx_651daa8b\" on \"PaymentRefund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PaymentRefund_tenantId_saleId_sourceType_idx_651daa8b",
+        "table": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PaymentRefund_tenantId_saleId_sourceType_idx_651daa8b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_tenantId_saleId_sourceType_idx_651daa8b\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PaymentRefund_tenantId_saleId_sourceType_idx_651daa8b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PaymentRefund_tenantId_saleId_sourceType_idx_651daa8b\"",
+        "sql": "CREATE INDEX \"PaymentRefund_tenantId_saleId_sourceType_idx_651daa8b\" ON \"public\".\"PaymentRefund\" (\"tenantId\", \"saleId\", \"sourceType\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PaymentRefund_tenantId_saleId_sourceType_idx_651daa8b\" exists on \"PaymentRefund\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_tenantId_saleId_sourceType_idx_651daa8b\"",
+          "i",
+          "I",
+          "\"public\".\"PaymentRefund\"",
+          "btree",
+          "[\"tenantId\",\"saleId\",\"sourceType\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PaymentRefund.PaymentRefund_tenantId_storeId_status_createdAt_idx_6860014a",
+    "label": "Create index \"PaymentRefund_tenantId_storeId_status_createdAt_idx_6860014a\" on \"PaymentRefund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PaymentRefund_tenantId_storeId_status_createdAt_idx_6860014a",
+        "table": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PaymentRefund_tenantId_storeId_status_createdAt_idx_6860014a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_tenantId_storeId_status_createdAt_idx_6860014a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PaymentRefund_tenantId_storeId_status_createdAt_idx_6860014a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PaymentRefund_tenantId_storeId_status_createdAt_idx_6860014a\"",
+        "sql": "CREATE INDEX \"PaymentRefund_tenantId_storeId_status_createdAt_idx_6860014a\" ON \"public\".\"PaymentRefund\" (\"tenantId\", \"storeId\", \"status\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PaymentRefund_tenantId_storeId_status_createdAt_idx_6860014a\" exists on \"PaymentRefund\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PaymentRefund_tenantId_storeId_status_createdAt_idx_6860014a\"",
+          "i",
+          "I",
+          "\"public\".\"PaymentRefund\"",
+          "btree",
+          "[\"tenantId\",\"storeId\",\"status\",\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PaymentRefund.PaymentRefund_tenantId_fkey",
+    "label": "Add foreign key \"PaymentRefund_tenantId_fkey\" on \"PaymentRefund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PaymentRefund_tenantId_fkey",
+        "table": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PaymentRefund_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PaymentRefund_tenantId_fkey",
+          "public",
+          "\"public\".\"PaymentRefund\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PaymentRefund_tenantId_fkey\" on \"PaymentRefund\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PaymentRefund_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PaymentRefund\"\nADD CONSTRAINT \"PaymentRefund_tenantId_fkey\"\nFOREIGN KEY (\"tenantId\")\nREFERENCES \"public\".\"Tenant\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PaymentRefund_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PaymentRefund_tenantId_fkey",
+          "public",
+          "\"public\".\"PaymentRefund\"",
+          "f",
+          "[\"tenantId\"]",
+          "\"public\".\"Tenant\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PaymentRefund.PaymentRefund_storeId_tenantId_fkey",
+    "label": "Add foreign key \"PaymentRefund_storeId_tenantId_fkey\" on \"PaymentRefund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PaymentRefund_storeId_tenantId_fkey",
+        "table": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PaymentRefund_storeId_tenantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PaymentRefund_storeId_tenantId_fkey",
+          "public",
+          "\"public\".\"PaymentRefund\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PaymentRefund_storeId_tenantId_fkey\" on \"PaymentRefund\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PaymentRefund_storeId_tenantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PaymentRefund\"\nADD CONSTRAINT \"PaymentRefund_storeId_tenantId_fkey\"\nFOREIGN KEY (\"storeId\", \"tenantId\")\nREFERENCES \"public\".\"Store\" (\"id\", \"tenantId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PaymentRefund_storeId_tenantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PaymentRefund_storeId_tenantId_fkey",
+          "public",
+          "\"public\".\"PaymentRefund\"",
+          "f",
+          "[\"storeId\",\"tenantId\"]",
+          "\"public\".\"Store\"",
+          "[\"id\",\"tenantId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PaymentRefund.PaymentRefund_saleId_tenantId_storeId_fkey",
+    "label": "Add foreign key \"PaymentRefund_saleId_tenantId_storeId_fkey\" on \"PaymentRefund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PaymentRefund_saleId_tenantId_storeId_fkey",
+        "table": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PaymentRefund_saleId_tenantId_storeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PaymentRefund_saleId_tenantId_storeId_fkey",
+          "public",
+          "\"public\".\"PaymentRefund\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PaymentRefund_saleId_tenantId_storeId_fkey\" on \"PaymentRefund\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PaymentRefund_saleId_tenantId_storeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PaymentRefund\"\nADD CONSTRAINT \"PaymentRefund_saleId_tenantId_storeId_fkey\"\nFOREIGN KEY (\"saleId\", \"tenantId\", \"storeId\")\nREFERENCES \"public\".\"Sale\" (\"id\", \"tenantId\", \"storeId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PaymentRefund_saleId_tenantId_storeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PaymentRefund_saleId_tenantId_storeId_fkey",
+          "public",
+          "\"public\".\"PaymentRefund\"",
+          "f",
+          "[\"saleId\",\"tenantId\",\"storeId\"]",
+          "\"public\".\"Sale\"",
+          "[\"id\",\"tenantId\",\"storeId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PaymentRefund.PaymentRefund_paymentId_fkey",
+    "label": "Add foreign key \"PaymentRefund_paymentId_fkey\" on \"PaymentRefund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PaymentRefund_paymentId_fkey",
+        "table": "PaymentRefund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PaymentRefund_paymentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PaymentRefund_paymentId_fkey",
+          "public",
+          "\"public\".\"PaymentRefund\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PaymentRefund_paymentId_fkey\" on \"PaymentRefund\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PaymentRefund_paymentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PaymentRefund\"\nADD CONSTRAINT \"PaymentRefund_paymentId_fkey\"\nFOREIGN KEY (\"paymentId\")\nREFERENCES \"public\".\"Payment\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PaymentRefund_paymentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PaymentRefund_paymentId_fkey",
+          "public",
+          "\"public\".\"PaymentRefund\"",
+          "f",
+          "[\"paymentId\"]",
+          "\"public\".\"Payment\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]
