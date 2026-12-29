@@ -4,8 +4,6 @@ import { createSSEResponse } from "@/src/server/realtime/sse-manager";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { parseCuid2Param } from "@/src/server/utils/request";
 
-export const dynamic = "force-dynamic";
-
 export async function GET(request: NextRequest) {
   try {
     const storeId = request.nextUrl.searchParams.get("storeId");

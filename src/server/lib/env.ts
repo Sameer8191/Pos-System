@@ -16,6 +16,24 @@ if (!/^[1-9]\d*[smhd]$/.test(accessTokenExpiresIn)) {
   throw new Error("ACCESS_TOKEN_EXPIRES_IN must be a positive duration such as 15m or 1h");
 }
 
+export const validateTrustedProxyHops = (): number => {
+  const raw = process.env.TRUSTED_PROXY_HOPS?.trim();
+  if (raw === undefined || raw === "") {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("TRUSTED_PROXY_HOPS must be set to your deployment's trusted proxy count in production");
+    }
+    return 0;
+  }
+  if (!/^\d+$/.test(raw)) {
+    throw new Error("TRUSTED_PROXY_HOPS must be a non-negative integer");
+  }
+  const hops = Number(raw);
+  if (!Number.isSafeInteger(hops) || (process.env.NODE_ENV === "production" && hops < 1)) {
+    throw new Error("TRUSTED_PROXY_HOPS must be a positive safe integer in production");
+  }
+  return hops;
+};
+
 export const env = Object.freeze({
   databaseUrl,
   jwtSecret,

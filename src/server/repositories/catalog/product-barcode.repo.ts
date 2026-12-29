@@ -56,6 +56,16 @@ export const findBarcodesByCodes = async (codes: string[], tenantId: string) => 
     .all();
 };
 
+export const findBarcodesByProductIds = async (productIds: string[], tenantId: string) => {
+  if (productIds.length === 0) return [];
+
+  return db.orm.public.ProductBarcode
+    .where({ tenantId })
+    .where((barcode) => barcode.productId.in(productIds))
+    .orderBy([(barcode) => barcode.createdAt.asc(), (barcode) => barcode.id.asc()])
+    .all();
+};
+
 export const findBarcodeByIdForProduct = async (
   id: string,
   productId: string,

@@ -1,4 +1,4 @@
-import { localDb, type LocalOutbox } from "../db/local-db";
+import { localDb, type LocalDiscardedOutbox, type LocalOutbox } from "../db/local-db";
 
 // ============================================
 // Types
@@ -177,6 +177,44 @@ export async function markOutboxOperationAsFailed(
   return updated > 0;
 }
 
+export async function markOutboxOperationAsConflicted(
+  operationId: string,
+  conflictCode: string,
+  conflictMessage: string,
+): Promise<boolean> {
+  const operation = await localDb.outbox.get(operationId);
+  if (!operation) return false;
+  const updated = await localDb.outbox.update(operationId, {
+    status: "CONFLICT",
+    conflictCode,
+    conflictMessage,
+    attempts: operation.attempts + 1,
+    updatedAt: getCurrentTimestamp(),
+  });
+  return updated > 0;
+}
+
+export async function getConflictedOutboxOperations(tenantId: string, storeId: string) {
+  return localDb.outbox.where("status").equals("CONFLICT")
+    .filter((operation) => operation.tenantId === tenantId && operation.storeId === storeId)
+    .sortBy("createdAt");
+}
+
+export async function getDiscardedOutboxOperations(tenantId: string, storeId: string) {
+  return localDb.discardedOutbox.where("tenantId").equals(tenantId)
+    .filter((operation) => operation.storeId === storeId)
+    .sortBy("discardedAt");
+}
+
+export async function retryConflictedOutboxOperation(operationId: string): Promise<boolean> {
+  const operation = await localDb.outbox.get(operationId);
+  if (!operation || operation.status !== "CONFLICT") return false;
+  const updated = await localDb.outbox.update(operationId, {
+    status: "PENDING", conflictCode: undefined, conflictMessage: undefined, updatedAt: getCurrentTimestamp(),
+  });
+  return updated > 0;
+}
+
 // ============================================
 // Retry failed operation
 // ============================================
@@ -192,6 +230,8 @@ export async function retryOutboxOperation(
 
   const updated = await localDb.outbox.update(operationId, {
     status: "PENDING",
+    conflictCode: undefined,
+    conflictMessage: undefined,
     updatedAt: getCurrentTimestamp(),
   });
 
@@ -225,6 +265,8 @@ export async function retryAllFailedOutboxOperations(
       filteredOperations.map((operation) =>
         localDb.outbox.update(operation.id, {
           status: "PENDING",
+          conflictCode: undefined,
+          conflictMessage: undefined,
           updatedAt: now,
         }),
       ),
@@ -261,6 +303,18 @@ export async function deleteOutboxOperation(
   operationId: string,
 ): Promise<void> {
   await localDb.outbox.delete(operationId);
+}
+
+export async function archiveDiscardedOutboxOperation(operationId: string, tenantId: string, storeId: string): Promise<void> {
+  await localDb.transaction("rw", localDb.outbox, localDb.discardedOutbox, async () => {
+    const operation = await localDb.outbox.get(operationId);
+    if (!operation || operation.status !== "CONFLICT" || operation.tenantId !== tenantId || operation.storeId !== storeId) {
+      throw new Error("Conflict is no longer available to discard");
+    }
+    const archived: LocalDiscardedOutbox = { ...operation, discardedAt: Date.now() };
+    await localDb.discardedOutbox.put(archived);
+    await localDb.outbox.delete(operationId);
+  });
 }
 
 // ============================================

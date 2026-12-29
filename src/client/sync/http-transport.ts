@@ -7,6 +7,7 @@ type PushResponse = {
   success: boolean;
   data?: {
     acknowledgedIds: string[];
+    results?: PushBatchResult["results"];
     saleMappings?: { operationId: string; saleId: string; invoiceNumber: string | null }[];
   };
   message?: string;

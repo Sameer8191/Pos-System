@@ -11,11 +11,11 @@ import { adjustStockSchema } from "@/src/server/validators/inventory/inventory.s
 import { createPayment } from "@/src/server/services/sales/payment.service";
 import { createPaymentSchema } from "@/src/server/validators/sales/payment.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
-import { enqueuePendingWebhookDeliveries } from "@/src/server/services/webhooks/webhook.service";
 import { enqueueLowStockAlerts } from "@/src/server/services/inventory/inventory.service";
-import { addNotificationJob } from "@/src/server/queues/producers";
-import { WORKER_JOB_NAMES } from "@/src/server/queues";
+import { runSaleAfterCreate, type ReceiptChannel } from "@/src/server/services/sales/sale-after-create.service";
+import { enqueuePendingWebhookDeliveries } from "@/src/server/services/webhooks/webhook.service";
 import { logger } from "@/src/server/utils/logger";
+import AppError from "@/src/server/utils/error";
 
 const operationSchema = z.strictObject({
   id: z.string().trim().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/),
@@ -56,20 +56,29 @@ export async function POST(request: NextRequest) {
     for (const operation of orderedOperations) {
       operationIdCounts.set(operation.id, (operationIdCounts.get(operation.id) ?? 0) + 1);
     }
-    const results: { operationId: string; status: "SYNCED" | "FAILED"; message?: string }[] = [];
+    const results: { operationId: string; status: "SYNCED" | "RETRYABLE" | "CONFLICT"; code?: string; message?: string }[] = [];
+    const rejectOperation = (operationId: string, message: string, code: string) => {
+      results.push({ operationId, status: "CONFLICT", code, message });
+    };
+    const failOperation = (operationId: string, error: unknown, fallback: string) => {
+      const permanent = error instanceof AppError && [400, 404, 409, 422].includes(error.statusCode);
+      results.push(permanent
+        ? { operationId, status: "CONFLICT", code: `DOMAIN_${error.statusCode}`, message: error.message }
+        : { operationId, status: "RETRYABLE", code: "TEMPORARY_FAILURE", message: error instanceof Error ? error.message : fallback });
+    };
     const saleMappings: { operationId: string; localSaleId: string; saleId: string; invoiceNumber: string | null }[] = [];
-    const syncedSales: Awaited<ReturnType<typeof createSale>>[] = [];
+    const syncedSales: { sale: Awaited<ReturnType<typeof createSale>>; channels: ReceiptChannel[] }[] = [];
     const syncedInventory: { storeId: string; productId: string; sourceId: string }[] = [];
     const canonicalSaleIds = new Map<string, string>();
 
     for (const operation of orderedOperations) {
       if ((operationIdCounts.get(operation.id) ?? 0) > 1) {
-        results.push({ operationId: operation.id, status: "FAILED", message: "Duplicate operation ID in batch" });
+        rejectOperation(operation.id, "Duplicate operation ID in batch", "DUPLICATE_OPERATION_ID");
         continue;
       }
 
       if (operation.tenantId !== session.organizationId || operation.storeId !== storeId) {
-        results.push({ operationId: operation.id, status: "FAILED", message: "Operation scope does not match the authenticated request" });
+        rejectOperation(operation.id, "Operation scope does not match the authenticated request", "SCOPE_MISMATCH");
         continue;
       }
 
@@ -86,7 +95,7 @@ export async function POST(request: NextRequest) {
             occurredAt: payload.occurredAt ?? new Date(operation.createdAt),
           });
           if (!inventoryInput.success || inventoryInput.data.productId !== operation.entityId) {
-            results.push({ operationId: operation.id, status: "FAILED", message: "Invalid inventory operation" });
+            rejectOperation(operation.id, "Invalid inventory operation", "INVALID_OPERATION");
             continue;
           }
           const inventoryResult = await adjustStock(inventoryInput.data, session.organizationId, session.userId, { enqueueAlerts: false });
@@ -95,7 +104,7 @@ export async function POST(request: NextRequest) {
           }
           results.push({ operationId: operation.id, status: "SYNCED" });
         } catch (error) {
-          results.push({ operationId: operation.id, status: "FAILED", message: error instanceof Error ? error.message : "Inventory sync failed" });
+          failOperation(operation.id, error, "Inventory sync failed");
         }
         continue;
       }
@@ -114,19 +123,19 @@ export async function POST(request: NextRequest) {
             storeId,
           });
           if (!paymentInput.success) {
-            results.push({ operationId: operation.id, status: "FAILED", message: "Invalid payment payload" });
+            rejectOperation(operation.id, "Invalid payment payload", "INVALID_OPERATION");
             continue;
           }
           await createPayment(paymentInput.data, session.organizationId, storeId, session.userId);
           results.push({ operationId: operation.id, status: "SYNCED" });
         } catch (error) {
-          results.push({ operationId: operation.id, status: "FAILED", message: error instanceof Error ? error.message : "Payment sync failed" });
+          failOperation(operation.id, error, "Payment sync failed");
         }
         continue;
       }
 
       if (operation.entityId.length < 1 || operation.entityId.length > 100) {
-        results.push({ operationId: operation.id, status: "FAILED", message: "Invalid sale entity ID" });
+        rejectOperation(operation.id, "Invalid sale entity ID", "INVALID_OPERATION");
         continue;
       }
 
@@ -139,7 +148,7 @@ export async function POST(request: NextRequest) {
           await requireStorePermission(storeId, "sales:discount");
         }
       } catch (error) {
-        results.push({ operationId: operation.id, status: "FAILED", message: error instanceof Error ? error.message : "Insufficient permission" });
+        failOperation(operation.id, error, "Insufficient permission");
         continue;
       }
       const saleInput = createSaleSchema.safeParse({
@@ -148,7 +157,7 @@ export async function POST(request: NextRequest) {
         storeId,
       });
       if (!saleInput.success) {
-        results.push({ operationId: operation.id, status: "FAILED", message: "Invalid sale payload" });
+        rejectOperation(operation.id, "Invalid sale payload", "INVALID_OPERATION");
         continue;
       }
 
@@ -156,14 +165,10 @@ export async function POST(request: NextRequest) {
         const sale = await createSale(saleInput.data, session.organizationId, session.userId);
         canonicalSaleIds.set(operation.entityId, sale.id);
         saleMappings.push({ operationId: operation.id, localSaleId: operation.entityId, saleId: sale.id, invoiceNumber: sale.invoiceNumber ?? null });
-        syncedSales.push(sale);
+        syncedSales.push({ sale, channels: saleInput.data.receiptChannels });
         results.push({ operationId: operation.id, status: "SYNCED" });
       } catch (error) {
-        results.push({
-          operationId: operation.id,
-          status: "FAILED",
-          message: error instanceof Error ? error.message : "Sale sync failed",
-        });
+        failOperation(operation.id, error, "Sale sync failed");
       }
     }
 
@@ -172,32 +177,15 @@ export async function POST(request: NextRequest) {
       .map((result) => result.operationId);
     if (syncedSales.length > 0 || syncedInventory.length > 0) {
       after(async () => {
-        if (syncedSales.length > 0 || syncedInventory.length > 0) {
+        if (syncedSales.length === 0 && syncedInventory.length > 0) {
           try {
             await enqueuePendingWebhookDeliveries(session.organizationId);
           } catch (error) {
-            logger.error({ err: error, tenantId: session.organizationId }, "Could not enqueue offline sync webhook deliveries");
+            logger.error({ err: error, tenantId: session.organizationId }, "Could not enqueue offline inventory webhook deliveries");
           }
         }
-        for (const sale of syncedSales) {
-          if (sale.status !== "COMPLETED") continue;
-          if (sale.customerId) {
-            try {
-              await addNotificationJob(
-                WORKER_JOB_NAMES.SEND_RECEIPT,
-                { tenantId: session.organizationId, storeId: sale.storeId, saleId: sale.id, channels: ["EMAIL"] },
-                { jobId: `receipt-${sale.id}` },
-              );
-            } catch (error) {
-              logger.error({ err: error, saleId: sale.id }, "Could not enqueue offline sale receipt");
-            }
-          }
-          await enqueueLowStockAlerts(
-            session.organizationId,
-            sale.storeId,
-            sale.items.map((item) => item.productId),
-            sale.id,
-          );
+        for (const [index, { sale, channels }] of syncedSales.entries()) {
+          await runSaleAfterCreate(session.organizationId, sale, channels, "offline sale", index === 0);
         }
         for (const inventory of syncedInventory) {
           await enqueueLowStockAlerts(session.organizationId, inventory.storeId, [inventory.productId], inventory.sourceId);

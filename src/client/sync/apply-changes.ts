@@ -22,9 +22,11 @@ function asLocalSale(payload: Record<string, unknown>, tenantId: string, storeId
   if (!Array.isArray(payload.items) || typeof payload.subtotal !== "number" ||
       typeof payload.discount !== "number" || typeof payload.taxAmount !== "number" ||
       typeof payload.totalAmount !== "number") return null;
-  const status = payload.status === "VOIDED" || payload.status === "REFUNDED" || payload.status === "PARTIALLY_REFUNDED"
+  const status = payload.status === "VOIDED" || payload.status === "VOID"
     ? "VOIDED"
-    : payload.status === "COMPLETED" ? "COMPLETED" : null;
+    : payload.status === "REFUNDED" || payload.status === "PARTIALLY_REFUNDED" || payload.status === "COMPLETED"
+      ? payload.status
+      : null;
   if (!status) return null;
   return {
     id: payload.id,
@@ -52,9 +54,11 @@ export async function applyServerChanges(changes: ServerSyncChange[], tenantId: 
         if (change.operation === "UPDATE" && typeof payload.id === "string") {
           const existing = await localDb.sales.get(payload.id);
           if (existing) {
-            const status = payload.status === "VOIDED" || payload.status === "REFUNDED" || payload.status === "PARTIALLY_REFUNDED"
+            const status = payload.status === "VOIDED" || payload.status === "VOID"
               ? "VOIDED"
-              : payload.status === "COMPLETED" ? "COMPLETED" : null;
+              : payload.status === "REFUNDED" || payload.status === "PARTIALLY_REFUNDED" || payload.status === "COMPLETED"
+                ? payload.status
+                : null;
             if (status) await localDb.sales.update(payload.id, { status, syncedAt: Date.now() });
           }
           continue;
@@ -132,6 +136,8 @@ export async function refreshLocalProductCatalog(tenantId: string, storeId: stri
         barcode: typeof barcodeRecord?.code === "string" ? barcodeRecord.code : null,
         price: typeof item.sellingPrice === "number" ? item.sellingPrice : 0,
         taxRate: typeof taxRate?.rateBps === "number" ? taxRate.rateBps : 0,
+        taxInclusive: item.taxInclusive === true,
+        offlinePriceProof: typeof item.offlinePriceProof === "string" ? item.offlinePriceProof : null,
         isActive: item.isActive === true,
         updatedAt: Number.isFinite(updatedAt) ? updatedAt : Date.now(),
         syncedAt: Date.now(),
@@ -140,5 +146,5 @@ export async function refreshLocalProductCatalog(tenantId: string, storeId: stri
     if (body.data.items.length === 0) break;
     page++;
   }
-  await saveLocalProducts(products);
+  await saveLocalProducts(products, tenantId, storeId);
 }

@@ -28,10 +28,19 @@ export async function saveLocalProduct(
 
 export async function saveLocalProducts(
   products: SaveLocalProductInput[],
+  tenantId: string,
+  storeId: string,
 ): Promise<void> {
-  if (products.length === 0) return;
-
-  await localDb.products.bulkPut(products);
+  if (products.some((product) => product.tenantId !== tenantId || product.storeId !== storeId)) {
+    throw new Error("A product catalog refresh must contain one tenant and store");
+  }
+  await localDb.transaction("rw", localDb.products, async () => {
+    const existing = await localDb.products.where("tenantId").equals(tenantId)
+      .filter((product) => product.storeId === storeId).toArray();
+    const returnedIds = new Set(products.map((product) => product.id));
+    await localDb.products.bulkDelete(existing.filter((product) => !returnedIds.has(product.id)).map((product) => product.id));
+    await localDb.products.bulkPut(products);
+  });
 }
 
 // ============================================

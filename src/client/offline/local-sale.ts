@@ -133,6 +133,13 @@ export async function createOfflineSale(
     payload: {
       ...syncInput,
       storeId: sale.storeId,
+      items: syncInput.items.map(({ productId, quantity }) => ({ productId, quantity })),
+      offlineSnapshot: {
+        saleAt: now,
+        items: syncInput.items.map(({ productId, unitPrice, taxRateBps, taxInclusive, priceProof }) => ({
+          productId, unitPrice, taxRateBps, taxInclusive, priceProof,
+        })),
+      },
     },
 
     status: "PENDING",

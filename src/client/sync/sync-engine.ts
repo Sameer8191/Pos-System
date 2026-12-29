@@ -5,6 +5,7 @@ import type { LocalOutbox } from "../db/local-db";
 import {
   getPendingOutboxOperations,
   markOutboxOperationAsFailed,
+  markOutboxOperationAsConflicted,
   markOutboxOperationAsProcessing,
   markOutboxOperationAsSynced,
 } from "./outbox";
@@ -18,6 +19,12 @@ import { runWithSyncLock } from "./sync-lock";
 
 export type PushBatchResult = {
   acknowledgedIds: string[];
+  results?: {
+    operationId: string;
+    status: "SYNCED" | "RETRYABLE" | "CONFLICT";
+    code?: string;
+    message?: string;
+  }[];
   saleMappings?: { operationId: string; saleId: string; invoiceNumber: string | null }[];
 };
 
@@ -145,6 +152,7 @@ async function pushPendingOperations<T>(options: SyncEngineOptions<T>): Promise<
       const response = await options.transport.push(processingOperations);
 
       const acknowledgedIds = new Set(response.acknowledgedIds);
+      const outcomes = new Map(response.results?.map((result) => [result.operationId, result]));
 
       // Process server acknowledgements.
       for (const operation of processingOperations) {
@@ -156,7 +164,12 @@ async function pushPendingOperations<T>(options: SyncEngineOptions<T>): Promise<
             pushed++;
           }
         } else {
-          await markOutboxOperationAsFailed(operation.id);
+          const outcome = outcomes.get(operation.id);
+          if (outcome?.status === "CONFLICT") {
+            await markOutboxOperationAsConflicted(operation.id, outcome.code ?? "SYNC_CONFLICT", outcome.message ?? "The server rejected this operation");
+          } else {
+            await markOutboxOperationAsFailed(operation.id);
+          }
           failed++;
         }
       }

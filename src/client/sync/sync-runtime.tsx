@@ -6,7 +6,7 @@ import { runSyncEngine, type SyncEngineResult } from "./sync-engine";
 import { subscribeToNetworkStatus } from "./network-status";
 import { applyServerChanges, reconcileSyncedSale, refreshLocalProductCatalog, type ServerSyncChange } from "./apply-changes";
 import { initializeSyncMeta, markSyncCompleted } from "../repositories/sync-meta.local.repo";
-import { retryAllFailedOutboxOperations } from "./outbox";
+import { archiveDiscardedOutboxOperation, getConflictedOutboxOperations, getDiscardedOutboxOperations, retryAllFailedOutboxOperations, retryConflictedOutboxOperation } from "./outbox";
 
 type Store = { id: string; name: string; code: string };
 type AuthMe = {
@@ -23,6 +23,8 @@ export function SyncRuntime() {
   const [storeId, setStoreId] = useState<string | null>(null);
   const [status, setStatus] = useState("Checking session");
   const [lastResult, setLastResult] = useState<SyncEngineResult | null>(null);
+  const [conflicts, setConflicts] = useState<Awaited<ReturnType<typeof getConflictedOutboxOperations>>>([]);
+  const [discarded, setDiscarded] = useState<Awaited<ReturnType<typeof getDiscardedOutboxOperations>>>([]);
 
   useEffect(() => {
     let active = true;
@@ -90,6 +92,8 @@ export function SyncRuntime() {
         },
       });
       setLastResult(result);
+      setConflicts(await getConflictedOutboxOperations(tenantId, storeId));
+      setDiscarded(await getDiscardedOutboxOperations(tenantId, storeId));
       setStatus(result.failed ? `Synced with ${result.failed} failed item(s)` : "Synced");
     } catch {
       setStatus("Sync will retry when online");
@@ -143,6 +147,39 @@ export function SyncRuntime() {
         </>
       ) : <span aria-live="polite">{status}</span>}
       {storeId && stores.length > 1 && <><span aria-live="polite">{status}</span><button type="button" className="rounded border border-white/20 px-2 py-1" onClick={() => void runSync()}>Sync now</button></>}
+      {conflicts.length > 0 && <section aria-label="Sync conflicts" className="max-w-xs border-l border-amber-400 pl-2 text-amber-200">
+        <p>{conflicts.length} operation(s) need attention</p>
+        <p>{conflicts[0].conflictCode}: {conflicts[0].conflictMessage}</p>
+        <button type="button" className="underline" onClick={async () => {
+          await retryConflictedOutboxOperation(conflicts[0].id);
+          setConflicts((current) => current.filter((item) => item.id !== conflicts[0].id));
+          void runSync();
+        }}>Retry this operation</button>
+        <button type="button" className="ml-2 underline" onClick={async () => {
+          const operation = conflicts[0];
+          if (!window.confirm("Discard this unsynced operation? A manager must approve, and the operation will remain in the discarded archive on this device.")) return;
+          try {
+            const response = await fetch("/api/sync/discard", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ storeId: operation.storeId, operationId: operation.id }),
+            });
+            if (!response.ok) throw new Error("Manager permission is required to discard a sync conflict");
+            await archiveDiscardedOutboxOperation(operation.id, operation.tenantId, operation.storeId);
+            setConflicts((current) => current.filter((item) => item.id !== operation.id));
+            setDiscarded(await getDiscardedOutboxOperations(operation.tenantId, operation.storeId));
+          } catch (error) {
+            setStatus(error instanceof Error ? error.message : "Could not archive the conflict");
+          }
+        }}>Discard (manager)</button>
+      </section>}
+      {discarded.length > 0 && <details className="text-slate-300">
+        <summary>{discarded.length} discarded operation(s) archived</summary>
+        <ul>{discarded.map((operation) => <li key={operation.id}>
+          {operation.entityType} {operation.entityId} · {new Date(operation.discardedAt).toLocaleString()}
+        </li>)}</ul>
+      </details>}
     </aside>
   );
 }

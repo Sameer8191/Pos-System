@@ -10,6 +10,8 @@ export type LocalProduct = {
   barcode: string | null;
   price: number;
   taxRate: number;
+  taxInclusive: boolean;
+  offlinePriceProof: string | null;
   isActive: boolean;
   updatedAt: number;
   syncedAt: number | null;
@@ -25,17 +27,24 @@ export type LocalSale = {
   discount: number;
   taxAmount: number;
   totalAmount: number;
-  status: "PENDING" | "COMPLETED" | "VOIDED";
+  status: "PENDING" | "COMPLETED" | "VOIDED" | "PARTIALLY_REFUNDED" | "REFUNDED";
   createdAt: number;
   syncedAt: number | null;
 };
 
 export type OfflineSaleSyncInput = {
-  items: { productId: string; quantity: string }[];
+  terminalId?: string;
+  items: { productId: string; quantity: string; unitPrice: number; taxRateBps: number; taxInclusive: boolean; priceProof: string }[];
   customerId?: string;
   discount: number;
   paymentMethod: "CASH" | "CARD" | "UPI" | "CREDIT" | "WALLET" | "OTHER";
   amountPaid: number;
+  payments?: {
+    method: "CASH" | "CARD" | "UPI" | "WALLET" | "OTHER";
+    amount: number;
+    tendered?: number;
+    reference?: string;
+  }[];
   notes?: string;
 };
 
@@ -47,11 +56,15 @@ export type LocalOutbox = {
   entityType: string;
   entityId: string;
   payload: unknown;
-  status: "PENDING" | "PROCESSING" | "FAILED";
+  status: "PENDING" | "PROCESSING" | "FAILED" | "CONFLICT";
+  conflictCode?: string;
+  conflictMessage?: string;
   attempts: number;
   createdAt: number;
   updatedAt: number;
 };
+
+export type LocalDiscardedOutbox = LocalOutbox & { discardedAt: number };
 
 export type LocalSyncMeta = {
   key: string;
@@ -88,6 +101,7 @@ class PosLocalDatabase extends Dexie {
   products!: EntityTable<LocalProduct, "id">;
   sales!: EntityTable<LocalSale, "id">;
   outbox!: EntityTable<LocalOutbox, "id">;
+  discardedOutbox!: EntityTable<LocalDiscardedOutbox, "id">;
   syncMeta!: EntityTable<LocalSyncMeta, "key">;
   settings!: EntityTable<LocalSetting, "id">;
   customers!: EntityTable<LocalCustomer, "id">;
@@ -144,6 +158,17 @@ class PosLocalDatabase extends Dexie {
           setting.id = `${setting.tenantId}:${setting.storeId ?? "tenant"}:${setting.key}`;
         });
       });
+
+    // Version 3: Preserve manager-discarded conflicts in a separate archive.
+    this.version(3).stores({
+      products: "id, tenantId, storeId, name, sku, barcode, isActive, updatedAt",
+      sales: "id, tenantId, storeId, invoiceNumber, status, createdAt, syncedAt",
+      outbox: "id, tenantId, storeId, operation, entityType, entityId, status, createdAt",
+      discardedOutbox: "id, tenantId, storeId, entityType, entityId, discardedAt",
+      syncMeta: "key, tenantId, storeId, updatedAt",
+      settings: "id, key, tenantId, storeId, updatedAt",
+      customers: "id, tenantId, storeId, name, phone, email, updatedAt",
+    });
   }
 }
 
@@ -159,6 +184,7 @@ export async function clearLocalDatabase(): Promise<void> {
       localDb.products,
       localDb.sales,
       localDb.outbox,
+      localDb.discardedOutbox,
       localDb.syncMeta,
       localDb.settings,
       localDb.customers,
@@ -168,6 +194,7 @@ export async function clearLocalDatabase(): Promise<void> {
         localDb.products.clear(),
         localDb.sales.clear(),
         localDb.outbox.clear(),
+        localDb.discardedOutbox.clear(),
         localDb.syncMeta.clear(),
         localDb.settings.clear(),
         localDb.customers.clear(),

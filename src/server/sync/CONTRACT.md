@@ -35,7 +35,7 @@ The endpoint returns HTTP 200 for a processed batch, including partial failure r
     "acknowledgedIds": ["operation id"],
     "results": [
       { "operationId": "operation id", "status": "SYNCED" },
-      { "operationId": "another id", "status": "FAILED", "message": "reason" }
+      { "operationId": "another id", "status": "CONFLICT", "code": "INVALID_OPERATION", "message": "reason" }
     ],
     "saleMappings": [
       { "operationId": "operation id", "localSaleId": "local id", "saleId": "server id", "invoiceNumber": null }
@@ -44,9 +44,9 @@ The endpoint returns HTTP 200 for a processed batch, including partial failure r
 }
 ```
 
-Only IDs in `acknowledgedIds` can be removed from the client outbox. Failed IDs remain retryable. Sale, payment, and inventory services provide idempotent replay protection using the operation ID as their domain client ID/reference. Sale operations run before payments in a batch so a payment can refer to the local sale ID; the response maps that sale to its canonical server ID.
+Only IDs in `acknowledgedIds` can be removed from the client outbox. Each result is `SYNCED`, `RETRYABLE`, or `CONFLICT`. Retryable failures stay in the outbox and may be sent again automatically. Conflicts stay in the outbox with their code and message, but are not retried automatically; a user must correct the cause and explicitly retry or discard the operation. Sale, payment, and inventory services provide idempotent replay protection using the operation ID as their domain client ID/reference. Sale operations run before payments in a batch so a payment can refer to the local sale ID; the response maps that sale to its canonical server ID.
 
-Permissions are checked per type: sales and payments require `sales:create`; discounted sales also require `sales:discount`; inventory requires `inventory:manage`. Inventory's operation timestamp is used as its `occurredAt` when the payload does not provide one. Sale creation still enforces normal server rules, including an open shift and current stock constraints. Successful sales create durable webhook deliveries and schedule receipt and low-stock queue work after the response. Inventory webhook and low-stock queue work also runs after the response.
+Permissions are checked per type: sales and payments require `sales:create`; discounted sales also require `sales:discount`; inventory requires `inventory:manage`. Inventory's operation timestamp is used as its `occurredAt` when the payload does not provide one. Offline sale payloads include a server-signed price/tax snapshot and a sale timestamp; the server verifies the proof, recomputes totals, uses the captured timestamp, and allows stock to go negative when the offline sale is later than current inventory. Sale timestamps more than five minutes in the future are rejected. Normal online sales still require an open shift and current stock. Successful sales create durable webhook deliveries and schedule receipt and low-stock queue work after the response. Inventory webhook and low-stock queue work also runs after the response.
 
 ## Pull
 
@@ -66,7 +66,9 @@ Clients must treat append records as immutable and make `UPSERT`/`UPDATE` applic
 
 ### Conflict policy
 
-The server is authoritative for synchronized records. Push operations are validated and committed through the normal domain services; a domain validation or current-state failure is returned as `FAILED` and remains in the client's outbox for a later retry. Replaying an acknowledged operation with the same operation ID returns the domain service's existing result rather than creating a second sale, payment, or inventory movement. Clients apply pulled sale `UPSERT` and `UPDATE` snapshots idempotently, with the latest ordered server change replacing the local server-backed state. This feed does not support concurrent client edits to existing sales, inventory ledger entries, or payments, so there is no client-wins merge or field-level merge.
+The server is authoritative for synchronized records. Invalid payloads, scope mismatches, duplicate IDs in one batch, and permanent domain rejections produce `CONFLICT` with a stable code and actionable message. Temporary failures produce `RETRYABLE`; retry the same operation ID so domain idempotency can resolve an uncertain commit safely. Replaying an acknowledged operation with the same operation ID returns the domain service's existing result rather than creating a second sale, payment, or inventory movement. Clients apply pulled sale `UPSERT` and `UPDATE` snapshots idempotently, with the latest ordered server change replacing the local server-backed state. This feed does not support concurrent client edits to existing sales, inventory ledger entries, or payments, so there is no client-wins merge or field-level merge.
+
+Current conflict codes include `DUPLICATE_OPERATION_ID`, `SCOPE_MISMATCH`, `INVALID_OPERATION`, and `DOMAIN_<status code>`. A conflict is an operation-level rejection, not a persisted server-side merge record. The client retains its payload and displays the conflict until the user retries or discards it.
 
 ## Important boundaries
 

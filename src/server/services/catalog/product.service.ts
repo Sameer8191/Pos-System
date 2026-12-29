@@ -472,6 +472,12 @@ export const updateProduct = async (
   if (finalSellingPrice > finalMrp) {
     throw new AppError("Selling price cannot exceed MRP", 400);
   }
+  if (data.mrp !== undefined) {
+    const overrides = await db.orm.public.StoreProduct.where({ tenantId, productId: id }).all();
+    if (overrides.some((row) => row.sellingPriceOverride !== null && row.sellingPriceOverride > finalMrp)) {
+      throw new AppError("MRP cannot be lower than an existing store selling price", 409);
+    }
+  }
 
   return withDbErrors(() => updateProductRecord(id, tenantId, data));
 };

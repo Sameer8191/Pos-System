@@ -11,6 +11,9 @@ import {
   productListQuerySchema,
 } from "@/src/server/validators/catalog/product.schema";
 import { parseJsonBody } from "@/src/server/utils/request";
+import { signOfflinePriceSnapshot } from "@/src/server/services/sales/offline-price-snapshot";
+import { db } from "@/src/server/prisma/db";
+import { findBarcodesByProductIds } from "@/src/server/repositories/catalog/product-barcode.repo";
 
 export const GET = async (request: NextRequest) => {
   try {
@@ -30,8 +33,45 @@ export const GET = async (request: NextRequest) => {
       : await requireAnyStorePermission("products:read");
 
     const data = await getProductsByTenantId(user.organizationId, query.data);
+    let responseData = data;
+    if (query.data.storeId) {
+      const productIds = data.items.map((item) => item.id);
+      const taxRateIds = [...new Set(data.items.map((item) => item.taxRateId))];
+      const [taxRates, barcodes] = await Promise.all([
+        taxRateIds.length
+          ? db.orm.public.TaxRate.where({ tenantId: user.organizationId }).where((rate) => rate.id.in(taxRateIds)).all()
+          : Promise.resolve([]),
+        findBarcodesByProductIds(productIds, user.organizationId),
+      ]);
+      const taxRateMap = new Map(taxRates.map((rate) => [rate.id, rate.rateBps]));
+      const barcodesByProductId = new Map<string, { id: string; code: string; isPrimary: boolean }[]>();
+      for (const barcode of barcodes) {
+        const productBarcodes = barcodesByProductId.get(barcode.productId) ?? [];
+        productBarcodes.push({ id: barcode.id, code: barcode.code, isPrimary: barcode.isPrimary });
+        barcodesByProductId.set(barcode.productId, productBarcodes);
+      }
+      responseData = {
+        ...data,
+        items: data.items.map((item) => {
+          const taxRateBps = taxRateMap.get(item.taxRateId);
+          return {
+            ...item,
+            taxRate: taxRateBps === undefined ? null : { rateBps: taxRateBps },
+            barcodes: barcodesByProductId.get(item.id) ?? [],
+            offlinePriceProof: taxRateBps === undefined ? null : signOfflinePriceSnapshot({
+              tenantId: user.organizationId,
+              storeId: query.data.storeId!,
+              productId: item.id,
+              unitPrice: item.sellingPrice,
+              taxRateBps,
+              taxInclusive: item.taxInclusive,
+            }),
+          };
+        }),
+      };
+    }
 
-    return NextResponse.json({ success: true, data }, { status: 200 });
+    return NextResponse.json({ success: true, data: responseData }, { status: 200 });
   } catch (error) {
     return errorHandler(error);
   }
@@ -40,7 +80,7 @@ export const GET = async (request: NextRequest) => {
 export const POST = async (request: NextRequest) => {
   try {
     assertSafeOrigin(request);
-    const user = await requirePermission("products:manage");
+    const user = await requireAnyStorePermission("products:manage");
 
     const parsed = await parseJsonBody(request, createProductSchema);
     if (!parsed.ok) return parsed.response;
