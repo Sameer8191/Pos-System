@@ -56,8 +56,9 @@ export const createStoreSchema = z.strictObject({
   code: z
     .string()
     .trim()
+    .toUpperCase()
     .min(2, "Code must be at least 2 characters")
-    .max(20, "Code cannot exceed 20 characters")
+    .max(2, "Code cannot exceed 2 characters")
     .regex(
       /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/,
       "Code must contain only uppercase letters, numbers, and hyphens",

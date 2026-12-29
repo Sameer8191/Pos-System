@@ -12,12 +12,12 @@ import {
 import { updateStoreSchema } from "@/src/server/validators/core/store.schema";
 import { parseCuid2Param, parseJsonBody } from "@/src/server/utils/request";
 
-type RouteContext = { params: Promise<{ id: string }> };
+type RouteContext = { params: Promise<{ storeId: string }> };
 
 export const GET = async (_request: NextRequest, { params }: RouteContext) => {
   try {
     const user = await requirePermission("settings:manage");
-    const { id } = await params;
+    const { storeId: id } = await params;
     const parsedId = parseCuid2Param(id, "store ID");
     if (!parsedId.ok) return parsedId.response;
     const store = await getStoreById(parsedId.data, user.organizationId);
@@ -32,7 +32,7 @@ export const PATCH = async (request: NextRequest, { params }: RouteContext) => {
   try {
     assertSafeOrigin(request);
     const user = await requirePermission("settings:manage");
-    const { id } = await params;
+    const { storeId: id } = await params;
     const parsedId = parseCuid2Param(id, "store ID");
     if (!parsedId.ok) return parsedId.response;
 
@@ -52,7 +52,7 @@ export const DELETE = async (request: NextRequest, { params }: RouteContext) => 
   try {
     assertSafeOrigin(request);
     const user = await requirePermission("settings:manage");
-    const { id } = await params;
+    const { storeId: id } = await params;
     const parsedId = parseCuid2Param(id, "store ID");
     if (!parsedId.ok) return parsedId.response;
     const result = await deactivateStore(parsedId.data, user.organizationId);
@@ -70,7 +70,7 @@ export const POST = async (request: NextRequest, { params }: RouteContext) => {
   try {
     assertSafeOrigin(request);
     const user = await requirePermission("settings:manage");
-    const { id } = await params;
+    const { storeId: id } = await params;
     const parsedId = parseCuid2Param(id, "store ID");
     if (!parsedId.ok) return parsedId.response;
     const store = await reactivateStore(parsedId.data, user.organizationId);

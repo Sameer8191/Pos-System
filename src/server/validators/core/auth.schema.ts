@@ -27,6 +27,16 @@ export const registrationSchema = z.strictObject({
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;
 
+export const initialSetupSchema = registrationSchema.extend({
+  tenantName: z.string().trim().min(2).max(50),
+  tenantSlug: z.string().trim().toLowerCase().min(2).max(50)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Invalid tenant slug"),
+  storeName: z.string().trim().min(2).max(100),
+  storeCode: z.string().trim().toUpperCase().length(2)
+    .regex(/^[A-Z0-9]{2}$/, "Store code must contain two letters or numbers"),
+});
+export type InitialSetupInput = z.infer<typeof initialSetupSchema>;
+
 export const loginSchema = z.strictObject({
   email: z.email("Please enter a valid email address").trim().toLowerCase(),
   password: z

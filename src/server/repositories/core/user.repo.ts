@@ -36,6 +36,11 @@ export const findUserByEmail = async (
   }).first();
 };
 
+export const findUserByEmailIncludingDeleted = async (
+  email: string,
+  client: DbClient = db,
+) => client.orm.public.User.where({ email }).first();
+
 // Find users belonging to a tenant
 export const findUsersByTenantId = async (
   tenantId: string,

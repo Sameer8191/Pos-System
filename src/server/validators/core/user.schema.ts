@@ -62,6 +62,7 @@ export type CreateUserInput = z.infer<typeof createUserSchema>;
 
 export const updateUserSchema = createUserSchema
   .omit({ stores: true, password: true })
+  .extend({ isActive: z.boolean().optional() })
   .partial()
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field is required to update the user",

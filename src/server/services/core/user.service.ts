@@ -8,6 +8,7 @@ import {
   createUser as createUserRecord,
   findUserByIdAndTenant,
   findUserByEmail,
+  findUserByEmailIncludingDeleted,
   findUsersByTenantId,
   updateUserByTenant as updateUserRecord,
   softDeleteUser as softDeleteUserRecord,
@@ -92,9 +93,10 @@ export const createUser = async (
 
   const user = await withDbRetry(() => db.transaction(
     async (tx) => {
-      const existingUser = await findUserByEmail(data.email, tx);
+      const existingUser = await findUserByEmailIncludingDeleted(data.email, tx);
+      assertOwnerAccess(actorRole, existingUser?.tenantRole, data.tenantRole);
 
-      if (existingUser) {
+      if (existingUser && !existingUser.deletedAt) {
         throw new AppError("Email already registered", 409);
       }
 
@@ -103,6 +105,32 @@ export const createUser = async (
       const { stores: assignments, password, ...userData } = data;
 
       const passwordHash = await hashPassword(password);
+
+      if (existingUser) {
+        if (existingUser.tenantId !== tenantId) {
+          throw new AppError("This email belongs to a deleted account in another tenant", 409);
+        }
+        const reactivated = await tx.orm.public.User.whereUnique({ id: existingUser.id }).update({
+          name: userData.name,
+          tenantRole: userData.tenantRole,
+          passwordHash,
+          passwordChangedAt: new Date(),
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+          isActive: true,
+          deletedAt: null,
+        });
+        if (!reactivated) throw new AppError("Unable to reactivate user", 409);
+        const oldAssignments = await findUserStores(existingUser.id, tenantId, tx);
+        await tx.orm.public.Session.where({ userId: existingUser.id, tenantId, revokedAt: null }).update({ revokedAt: new Date() });
+        for (const assignment of oldAssignments) {
+          await deleteUserStore(existingUser.id, assignment.storeId, tenantId, tx);
+        }
+        for (const assignment of assignments) {
+          await createUserStore({ userId: existingUser.id, tenantId, ...assignment }, tx);
+        }
+        return reactivated;
+      }
 
       const createdUser = await createUserRecord(
         {
@@ -183,8 +211,7 @@ export const updateUser = async (
 
       if (
         user.tenantRole === "OWNER" &&
-        data.tenantRole !== undefined &&
-        data.tenantRole !== "OWNER"
+        ((data.tenantRole !== undefined && data.tenantRole !== "OWNER") || data.isActive === false)
       ) {
         await ensureNotLastOwner(userId, tenantId, tx);
       }
@@ -193,6 +220,10 @@ export const updateUser = async (
 
       if (!updated) {
         throw new AppError("User not found", 404);
+      }
+
+      if (data.isActive === false && user.isActive) {
+        await tx.orm.public.Session.where({ userId, tenantId, revokedAt: null }).update({ revokedAt: new Date() });
       }
 
       return updated;
@@ -230,6 +261,7 @@ export const deleteUser = async (
       if (!deletedUser) {
         throw new AppError("Unable to delete user", 400);
       }
+      await tx.orm.public.Session.where({ userId, tenantId, revokedAt: null }).update({ revokedAt: new Date() });
     },
     { isolationLevel: "Serializable" },
   ));

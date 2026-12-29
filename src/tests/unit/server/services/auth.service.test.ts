@@ -94,7 +94,7 @@ describe("authentication service", () => {
       userId: user.id,
       organizationId: user.tenantId,
       tenantRole: user.tenantRole,
-    });
+    }, { deviceId: null });
   });
 
   it("rejects unknown, inactive, locked, and invalid-password accounts", async () => {
@@ -107,9 +107,9 @@ describe("authentication service", () => {
       lockedUntil: new Date(Date.now() + 60_000),
     });
     await expect(loginUser({ email: user.email, password: "x" })).rejects.toMatchObject({
-      statusCode: 423,
+      statusCode: 401,
     });
-    expect(verifyPassword).not.toHaveBeenCalled();
+    expect(verifyPassword).toHaveBeenCalledOnce();
 
     vi.mocked(findUserByEmail).mockResolvedValue(user);
     vi.mocked(verifyPassword).mockResolvedValue(false);

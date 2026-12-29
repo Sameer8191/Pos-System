@@ -20,6 +20,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { db } from "../../prisma/db";
 import { sendTransactionalEmail } from "../../integrations/notifications/email.service";
 import { logger } from "../../utils/logger";
+import { withDbRetry } from "../../utils/db-retry";
 import type { ChangePasswordInput, ForgotPasswordInput, PinLoginInput, PinSetupInput, ResetPasswordInput } from "../../validators/core/auth.schema";
 
 export type LoginInput = {
@@ -110,11 +111,21 @@ export const loginWithPin = async (input: PinLoginInput, metadata: { ipAddress?:
   }
   const valid = await verifyPassword(input.pin, assignment.pinHash);
   if (!valid) {
-    const attempts = assignment.pinLockedUntil && assignment.pinLockedUntil <= now ? 1 : assignment.failedPinAttempts + 1;
-    await db.orm.public.UserStore.whereUnique({ id: assignment.id }).update({
-      failedPinAttempts: attempts,
-      pinLockedUntil: attempts >= PIN_MAX_FAILURES ? new Date(now.getTime() + PIN_LOCK_MS) : null,
-    });
+    const locked = await withDbRetry(() => db.transaction(async (tx) => {
+      const current = await tx.orm.public.UserStore.whereUnique({ id: assignment.id }).forUpdate().first();
+      if (!current || current.pinHash !== assignment.pinHash) return false;
+      const attemptAt = new Date();
+      if (current.pinLockedUntil && current.pinLockedUntil > attemptAt) return true;
+      const attempts = current.pinLockedUntil && current.pinLockedUntil <= attemptAt
+        ? 1
+        : current.failedPinAttempts + 1;
+      await tx.orm.public.UserStore.whereUnique({ id: assignment.id }).update({
+        failedPinAttempts: attempts,
+        pinLockedUntil: attempts >= PIN_MAX_FAILURES ? new Date(attemptAt.getTime() + PIN_LOCK_MS) : null,
+      });
+      return attempts >= PIN_MAX_FAILURES;
+    }, { isolationLevel: "Serializable" }));
+    if (locked) throw new AppError("PIN is temporarily locked. Try again later.", 429);
     throw new AppError("Invalid cashier credentials or device", 401);
   }
   await db.orm.public.UserStore.whereUnique({ id: assignment.id }).update({ failedPinAttempts: 0, pinLockedUntil: null });

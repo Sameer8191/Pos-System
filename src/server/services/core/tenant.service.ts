@@ -14,6 +14,11 @@ import type {
   TenantInput,
   UpdateTenantInput,
 } from "../../validators/core/tenant.schema";
+import type { InitialSetupInput } from "../../validators/core/auth.schema";
+import { db } from "../../prisma/db";
+import { hashPassword } from "../../auth/password";
+import { withDbErrors } from "../../utils/prisma-error";
+import { withDbRetry } from "../../utils/db-retry";
 
 const RESERVED_TENANT_SLUGS = [
   "admin",
@@ -43,6 +48,41 @@ export const createTenant = async (data: TenantInput) => {
   }
 
   return createTenantRecord(data);
+};
+
+export const registerFirstOwner = async (data: InitialSetupInput) => {
+  if (RESERVED_TENANT_SLUGS.includes(data.tenantSlug)) {
+    throw new AppError("This tenant slug is reserved", 400);
+  }
+  const passwordHash = await hashPassword(data.password);
+  return withDbErrors(() => withDbRetry(() => db.transaction(async (tx) => {
+    const existingTenant = await tx.orm.public.Tenant.first();
+    if (existingTenant) {
+      throw new AppError("Initial setup has already been completed", 409);
+    }
+    const tenant = await tx.orm.public.Tenant.create({
+      name: data.tenantName,
+      slug: data.tenantSlug,
+    });
+    const owner = await tx.orm.public.User.create({
+      name: data.name,
+      email: data.email,
+      passwordHash,
+      tenantId: tenant.id,
+      tenantRole: "OWNER",
+      isActive: true,
+    });
+    const store = await tx.orm.public.Store.create({
+      name: data.storeName,
+      code: data.storeCode,
+      tenantId: tenant.id,
+    });
+    return {
+      tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug },
+      owner: { id: owner.id, name: owner.name, email: owner.email, tenantRole: owner.tenantRole },
+      store: { id: store.id, name: store.name, code: store.code },
+    };
+  }, { isolationLevel: "Serializable" })));
 };
 
 export const getTenantById = async (id: string) => {

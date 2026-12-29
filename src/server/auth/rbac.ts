@@ -24,6 +24,7 @@ export const PERMISSIONS = [
   "sales:read",
   "reports:read",
   "settings:manage",
+  "sync:manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -48,6 +49,7 @@ export const STORE_ROLE_PERMISSIONS: Record<StoreRole, readonly Permission[]> = 
     "cash:manage",
     "sales:read",
     "reports:read",
+    "sync:manage",
   ],
   CASHIER: ["products:read", "inventory:read", "sales:create", "sales:read"],
 };

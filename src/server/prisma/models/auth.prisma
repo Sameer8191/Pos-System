@@ -43,6 +43,7 @@ model User {
   customerLedgerEntries CustomerLedgerEntry[]
   cashTransactions    CashTransaction[]
   createdPurchases    Purchase[] @relation("PurchaseCreator")
+  supplierPayments    SupplierPayment[]
   createdExpenses     Expense[]  @relation("ExpenseCreator")
   openedShifts        Shift[]    @relation("ShiftOpener")
   closedShifts        Shift[]    @relation("ShiftCloser")
