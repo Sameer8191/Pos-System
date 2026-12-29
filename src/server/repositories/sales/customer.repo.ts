@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "../../prisma/db";
 import { or } from "@prisma/orm-postgres/orm-client";
-import type { CreateCustomerInput } from "../../validators/sales/customer.schema";
+import type { CreateCustomerInput, UpdateCustomerInput } from "../../validators/sales/customer.schema";
 
 export const findCustomersByTenant = async (tenantId: string, search?: string, page = 1, limit = 10) => {
   let query = db.orm.public.Customer.where({ tenantId, deletedAt: null });
@@ -32,3 +32,14 @@ export const createCustomerRecord = (
   address: data.address ?? null,
   whatsappReceiptOptInAt: data.whatsappReceiptOptIn ? new Date() : null,
 });
+
+export const findCustomerById = (id: string, tenantId: string) =>
+  db.orm.public.Customer.where({ id, tenantId, deletedAt: null }).first();
+
+export const updateCustomerRecord = (id: string, tenantId: string, data: UpdateCustomerInput) =>
+  db.orm.public.Customer.whereUnique({ id, tenantId }).update({
+    ...data,
+    ...(data.whatsappReceiptOptIn !== undefined
+      ? { whatsappReceiptOptInAt: data.whatsappReceiptOptIn ? new Date() : null }
+      : {}),
+  });

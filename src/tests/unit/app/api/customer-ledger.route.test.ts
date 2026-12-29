@@ -31,7 +31,7 @@ describe("/api/customer-ledger", () => {
 
   it("records a validated customer payment", async () => {
     vi.mocked(recordCustomerPayment).mockResolvedValue({ id: "ledger123" } as never);
-    const response = await POST(new NextRequest("https://pos.test/api/customer-ledger", { method: "POST", body: JSON.stringify({ clientRef: "reference123", storeId: "store123", customerId: "customer123", amount: 500 }) }));
+    const response = await POST(new NextRequest("https://pos.test/api/customer-ledger", { method: "POST", body: JSON.stringify({ clientRef: "reference123", storeId: "store123", customerId: "customer123", amount: 500, method: "CASH" }) }));
     expect(response.status).toBe(201);
     expect(recordCustomerPayment).toHaveBeenCalledWith(expect.objectContaining({ customerId: "customer123", amount: 500 }), "tenant123", "user123");
   });

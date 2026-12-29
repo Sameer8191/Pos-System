@@ -16,6 +16,8 @@ import AppError from "../../utils/error";
 import { withDbErrors } from "../../utils/prisma-error";
 import { withDbRetry } from "../../utils/db-retry";
 import { lockOpenShiftByStore } from "../../repositories/operations/shift.repo";
+import { createPayment as createPaymentRecord, updateSaleAmountPaid } from "../../repositories/sales/payment.repo";
+import { getOutstandingBalanceAfterReturns, getReturnCredits } from "./payment.service";
 
 const assertStore = async (storeId: string, tenantId: string) => {
   if (!(await findActiveStoreByIdForTenant(storeId, tenantId))) {
@@ -101,6 +103,50 @@ export const recordCustomerPayment = async (
             },
             tx,
           );
+          let remaining = data.amount;
+          const unpaidSales = await tx.orm.public.Sale.where({
+            tenantId,
+            storeId: data.storeId,
+            customerId: data.customerId,
+          }).orderBy([
+            (sale) => sale.createdAt.asc(),
+            (sale) => sale.id.asc(),
+          ]).all();
+          const payableSales = unpaidSales.filter(
+            (sale) => sale.status === "COMPLETED" || sale.status === "PARTIALLY_REFUNDED",
+          );
+          const returnCredits = await getReturnCredits(
+            payableSales.map((sale) => sale.id),
+            tenantId,
+            data.storeId,
+            tx,
+          );
+          for (const sale of unpaidSales) {
+            if (remaining <= 0) break;
+            if (sale.status !== "COMPLETED" && sale.status !== "PARTIALLY_REFUNDED") continue;
+            const outstanding = getOutstandingBalanceAfterReturns(sale, returnCredits.get(sale.id) ?? 0);
+            if (outstanding <= 0) continue;
+            const applied = Math.min(remaining, outstanding);
+            const updated = await updateSaleAmountPaid(
+              sale.id,
+              tenantId,
+              data.storeId,
+              sale.amountPaid,
+              sale.amountPaid + applied,
+              tx,
+            );
+            if (!updated) throw new AppError("Customer balance changed concurrently", 409);
+            await createPaymentRecord({
+              clientId: `customer-payment:${entry.id}:${sale.id}`,
+              saleId: sale.id,
+              storeId: data.storeId,
+              method: data.method,
+              amount: applied,
+              tendered: data.method === "CASH" ? applied : undefined,
+              reference: data.clientRef,
+            }, tenantId, data.storeId, undefined, tx);
+            remaining -= applied;
+          }
           if (data.method === "CASH") {
             await tx.orm.public.CashTransaction.create({
               tenantId, storeId: data.storeId, actorId, shiftId: shift!.id,

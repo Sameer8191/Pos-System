@@ -13,6 +13,8 @@ describe("customer schema", () => {
       name: "Sam Customer",
       email: "sam@example.com",
       phone: "9876543210",
+      creditLimit: 0,
+      whatsappReceiptOptIn: false,
     });
   });
 
