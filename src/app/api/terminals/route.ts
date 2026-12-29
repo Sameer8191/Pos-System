@@ -6,7 +6,7 @@ import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { parseJsonBody } from "@/src/server/utils/request";
 
-const terminalSchema = z.strictObject({ storeId: z.cuid2(), name: z.string().trim().min(1).max(100), code: z.string().trim().min(1).max(32) });
+const terminalSchema = z.strictObject({ storeId: z.cuid2(), name: z.string().trim().min(1).max(100), code: z.string().trim().toUpperCase().min(1).max(2).regex(/^[A-Z0-9]+$/) });
 export const GET = async (request: NextRequest) => {
   try {
     const user = await requirePermission("settings:manage");

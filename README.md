@@ -23,11 +23,12 @@ The health endpoint is available at `/api/health`. Protected routes use HTTP-onl
 - A sale request contains product IDs, whole quantities, a store, a payment method, and the amount paid. The server reloads prices and tax rates from the catalog.
 - Stock changes are written to an append-only ledger and update a per-store balance in a serializable transaction. Stock cannot fall below zero.
 - Tenant owners and admins have tenant-wide access. Store managers and cashiers require an active store assignment and the relevant store permission.
+- The shift model supports one open till per store. Stores with multiple physical tills should use separate stores until shifts are assigned to terminals.
 - Request bodies are validated with strict Zod schemas. Tenant identity is taken from the authenticated session.
 
 ## API routes
 
-The API is organized under `src/app/api`; it currently exposes routes for authentication, audit logs, cash management, catalog, customer ledgers, customers, expenses, health, inventory, invoices, payments, products, purchases, receipts, reports, returns, sales, settings, shifts, stock adjustments, stores, suppliers, sync, tax rates, tenants, units, and users. `POST /api/stock/adjustments` is retained as a compatibility adapter for `/api/inventory/adjustments`.
+The API is organized under `src/app/api`; it currently exposes routes for authentication, audit logs, cash management, catalog, customer ledgers, customers, expenses, health, inventory, invoices, payments, products, purchases, receipts, reports, returns, sales, settings, shifts, stock adjustments, stores, suppliers, sync, tax rates, tenants, units, and users. Purchase APIs support draft cancellation, supplier payments, receiving, and returns; cancellation is limited to unpaid drafts.
 
 ## Background worker
 

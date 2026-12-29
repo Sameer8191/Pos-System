@@ -130,7 +130,7 @@ export const closeShift = async (
           tx,
         );
         const expectedCash = lockedShift.openingCash + movementTotal;
-        if (!Number.isSafeInteger(expectedCash) || expectedCash < 0) {
+        if (!Number.isSafeInteger(expectedCash)) {
           throw new AppError("Expected cash is outside the supported range", 409);
         }
         const closed = await closeShiftRecord(
@@ -151,7 +151,11 @@ export const closeShift = async (
           action: "shift.closed",
           entityType: "Shift",
           entityId: id,
-          metadata: { expectedCash, closingCash: data.closingCash },
+          metadata: {
+            expectedCash,
+            closingCash: data.closingCash,
+            managerReviewRequired: expectedCash < 0,
+          },
           ipAddress: null,
         });
         return closed;

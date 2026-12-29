@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { errorHandler } from "../../../../server/middleware/error-handler";
 import AppError from "../../../../server/utils/error";
 import { logger } from "../../../../server/utils/logger";
+import { z } from "zod";
 
 describe("errorHandler", () => {
   afterEach(() => {
@@ -29,6 +30,19 @@ describe("errorHandler", () => {
     await expect(response.json()).resolves.toEqual({
       success: false,
       message: "Internal Server Error",
+    });
+  });
+
+  it("returns Zod validation errors as bad requests", async () => {
+    const result = z.cuid2().safeParse("not-a-cuid");
+    if (result.success) throw new Error("Expected invalid input");
+    const response = errorHandler(result.error);
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      message: "Invalid request",
+      errors: [{ path: "", message: expect.any(String) }],
     });
   });
 });

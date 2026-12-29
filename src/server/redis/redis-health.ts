@@ -23,17 +23,6 @@ export const checkRedisHealth = async (): Promise<RedisHealthResult> => {
   const checkedAt = new Date().toISOString();
   const connectionStatus = redis.status;
 
-  // Don't attempt a ping when Redis isn't connected.
-  if (connectionStatus !== "ready") {
-    return {
-      status: "unhealthy",
-      connectionStatus,
-      latencyMs: null,
-      checkedAt,
-      message: "Redis connection is not ready",
-    };
-  }
-
   const startTime = Date.now();
 
   try {

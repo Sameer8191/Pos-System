@@ -45,7 +45,7 @@ export const getRequestIp = (req: NextRequest): string | null => {
     .map((address) => address.trim())
     .filter(Boolean);
   // X-Forwarded-For is ordered client-first, followed by each proxy.
-  const clientAddressIndex = addresses.length - trustedProxyHops - 1;
+  const clientAddressIndex = addresses.length - trustedProxyHops;
 
   if (clientAddressIndex < 0) return null;
 

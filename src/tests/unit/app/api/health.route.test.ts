@@ -6,6 +6,9 @@ vi.mock("@/src/server/prisma/db", () => ({
     query: vi.fn(),
   },
 }));
+vi.mock("@/src/server/redis/redis-health", () => ({
+  checkRedisHealth: vi.fn(async () => ({ status: "healthy" })),
+}));
 
 import { db } from "@/src/server/prisma/db";
 import { GET } from "@/src/app/api/health/route";
@@ -21,7 +24,7 @@ describe("GET /api/health", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       success: true,
-      data: { api: "healthy", database: "connected" },
+      data: { api: "healthy", database: "connected", redis: "healthy", application: "healthy" },
     });
   });
 
@@ -33,7 +36,7 @@ describe("GET /api/health", () => {
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
       success: false,
-      data: { api: "healthy", database: "disconnected" },
+      data: { api: "healthy", database: "disconnected", redis: "healthy", application: "unhealthy" },
     });
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();

@@ -46,7 +46,7 @@ describe("rate limiting middleware", () => {
     expect(limiterMocks.consume).not.toHaveBeenCalled();
   });
 
-  it("uses the client address at the configured trusted proxy boundary", async () => {
+  it("uses the address immediately before the configured trusted proxies", async () => {
     vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
     limiterMocks.consume.mockResolvedValue(undefined);
     const request = new NextRequest("https://pos.example/api", {
@@ -54,7 +54,29 @@ describe("rate limiting middleware", () => {
     });
 
     await expect(rateLimiting(request)).resolves.toBeNull();
-    expect(limiterMocks.consume).toHaveBeenCalledWith("198.51.100.99");
+    expect(limiterMocks.consume).toHaveBeenCalledWith("203.0.113.8");
+  });
+
+  it("supports a proxy that forwards only the client address", async () => {
+    vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
+    limiterMocks.consume.mockResolvedValue(undefined);
+    const request = new NextRequest("https://pos.example/api", {
+      headers: { "x-forwarded-for": "203.0.113.8" },
+    });
+
+    await expect(rateLimiting(request)).resolves.toBeNull();
+    expect(limiterMocks.consume).toHaveBeenCalledWith("203.0.113.8");
+  });
+
+  it("ignores a spoofed address prepended before the proxy-added client address", async () => {
+    vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
+    limiterMocks.consume.mockResolvedValue(undefined);
+    const request = new NextRequest("https://pos.example/api", {
+      headers: { "x-forwarded-for": "192.0.2.55, 203.0.113.8" },
+    });
+
+    await expect(rateLimiting(request)).resolves.toBeNull();
+    expect(limiterMocks.consume).toHaveBeenCalledWith("203.0.113.8");
   });
 
   it("returns 429 for rate-limiter blocks and 503 for backend errors", async () => {
@@ -76,16 +98,17 @@ describe("rate limiting middleware", () => {
     expect(unavailable?.status).toBe(503);
   });
 
-  it("uses the normalized email key when no trusted client IP is configured", async () => {
+  it("uses the trusted client IP for login limits", async () => {
+    vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
     const request = new NextRequest("https://pos.example/api", {
-      headers: { "x-real-ip": "203.0.113.10" },
+      headers: { "x-forwarded-for": "203.0.113.10" },
     });
     limiterMocks.consume.mockRejectedValue(new RateLimiterRes());
 
     const blocked = await loginRateLimiting(request, "  USER@Example.com ");
 
     expect(limiterMocks.consume).toHaveBeenCalledTimes(1);
-    expect(limiterMocks.consume).toHaveBeenCalledWith("local:user@example.com");
+    expect(limiterMocks.consume).toHaveBeenCalledWith("203.0.113.10");
     expect(blocked?.status).toBe(429);
     await expect(blocked?.json()).resolves.toMatchObject({
       message: "Too many login attempts",

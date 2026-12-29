@@ -5,6 +5,7 @@ import AppError from "../utils/error";
 import { ImportValidationError } from "../utils/import-error";
 import { logger } from "../utils/logger";
 import { mapPrismaError } from "../utils/prisma-error";
+import { ZodError } from "zod";
 
 const errorHandler = (error: unknown): NextResponse => {
   unstable_rethrow(error);
@@ -22,6 +23,21 @@ const errorHandler = (error: unknown): NextResponse => {
       {
         status: error.statusCode,
       },
+    );
+  }
+
+  if (error instanceof ZodError) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Invalid request",
+        status: "fail",
+        errors: error.issues.map((issue) => ({
+          path: issue.path.join("."),
+          message: issue.message,
+        })),
+      },
+      { status: 400 },
     );
   }
 
