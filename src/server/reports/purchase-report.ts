@@ -35,7 +35,7 @@ export const getPurchaseReport = async (
   const returnTotalByPurchase = new Map<string, number>();
   for (const returned of returns) {
     const total = returnLines.filter((line) => line.purchaseReturnId === returned.id)
-      .reduce((sum, line) => sum + line.lineTotal + line.taxAmount, 0);
+      .reduce((sum, line) => sum + line.lineTotal, 0);
     returnTotalByPurchase.set(returned.purchaseId, (returnTotalByPurchase.get(returned.purchaseId) ?? 0) + total);
   }
   const returnPurchaseIds = [...new Set(returns.map((row) => row.purchaseId))];
@@ -63,6 +63,8 @@ export const getPurchaseReport = async (
     }
   }
   for (const [purchaseId, amount] of returnTotalByPurchase) {
+    const purchase = purchases.find((row) => row.id === purchaseId);
+    if (!purchase || purchase.status === "CANCELLED" || purchase.status === "DRAFT") continue;
     const supplierId = returnSupplierByPurchase.get(purchaseId) ?? null;
     const supplier = suppliers.get(supplierId ?? "unassigned") ?? { supplierId, count: 0, total: 0, paid: 0 };
     supplier.total -= amount;
@@ -70,7 +72,10 @@ export const getPurchaseReport = async (
   }
 
   const activePurchases = purchases.filter((purchase) => purchase.status !== "CANCELLED" && purchase.status !== "DRAFT");
-  const returnedTotal = [...returnTotalByPurchase.values()].reduce((sum, amount) => sum + amount, 0);
+  const activePurchaseIds = new Set(activePurchases.map((purchase) => purchase.id));
+  const returnedTotal = [...returnTotalByPurchase]
+    .filter(([purchaseId]) => activePurchaseIds.has(purchaseId))
+    .reduce((sum, [, amount]) => sum + amount, 0);
   return {
     filters,
     summary: {
@@ -81,7 +86,7 @@ export const getPurchaseReport = async (
       discountTotal: activePurchases.reduce((sum, purchase) => sum + purchase.discount, 0),
       amountPaid: activePurchases.reduce((sum, purchase) => sum + purchase.amountPaid, 0),
       purchaseReturns: returnedTotal,
-      outstanding: activePurchases.reduce((sum, purchase) => sum + purchase.total - purchase.amountPaid, 0) - returnedTotal,
+      outstanding: activePurchases.reduce((sum, purchase) => sum + purchase.total - purchase.amountPaid - (returnTotalByPurchase.get(purchase.id) ?? 0), 0),
       receivedCount: activePurchases.filter((purchase) => purchase.status === "RECEIVED").length,
     },
     byStatus: [...statuses].map(([status, values]) => ({ status, ...values })),

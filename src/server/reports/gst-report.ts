@@ -41,7 +41,7 @@ export const getGstReport = async (tenantId: string, filters: ReportFilters = {}
     : [];
 
   // Credit notes belong to the issue date, not the original invoice month.
-  let returnQuery = db.orm.public.SaleReturn.where({ tenantId, ...(filters.storeId && { storeId: filters.storeId }) })
+  const returnQuery = db.orm.public.SaleReturn.where({ tenantId, ...(filters.storeId && { storeId: filters.storeId }) })
     .where((row) => row.createdAt.gte(filters.from!))
     .where((row) => row.createdAt.lte(filters.to!));
   const returns = await returnQuery.all();
@@ -89,9 +89,9 @@ export const getGstReport = async (tenantId: string, filters: ReportFilters = {}
 
   // Input tax follows the goods receipt date. Returns are deducted by their own
   // issue date, so a later return does not rewrite the earlier receipt period.
-  let scopedPurchases = db.orm.public.Purchase.where({ tenantId, ...(filters.storeId && { storeId: filters.storeId }) });
+  const scopedPurchases = db.orm.public.Purchase.where({ tenantId, ...(filters.storeId && { storeId: filters.storeId }) });
   const storePurchaseIds = (await scopedPurchases.all()).map((purchase) => purchase.id);
-  let receiptQuery = db.orm.public.GoodsReceipt.where({ tenantId })
+  const receiptQuery = db.orm.public.GoodsReceipt.where({ tenantId })
     .where((receipt) => receipt.purchaseId.in(storePurchaseIds))
     .where((receipt) => receipt.receivedAt.gte(filters.from!))
     .where((receipt) => receipt.receivedAt.lte(filters.to!));

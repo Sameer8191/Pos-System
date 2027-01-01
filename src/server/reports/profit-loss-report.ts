@@ -1,7 +1,7 @@
 import "server-only";
 
 import { db } from "../prisma/db";
-import { fromMilli, paiseForQuantity, toMilli } from "../utils/decimal";
+import { fromMilli, paiseForQuantity } from "../utils/decimal";
 import type { ReportFilters } from "./report-utils";
 import { validateReportFilters } from "./report-utils";
 import { getSaleReturnLineTotals } from "./sale-return-totals";
@@ -35,27 +35,48 @@ export const getProfitLossReport = async (
     ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(String(sale.status)),
   );
   const saleIds = sales.map((sale) => sale.id);
-  const lines = saleIds.length
+  let returnQuery = db.orm.public.SaleReturn.where({ tenantId, ...(filters.storeId && { storeId: filters.storeId }) });
+  if (filters.from) returnQuery = returnQuery.where((row) => row.createdAt.gte(filters.from!));
+  if (filters.to) returnQuery = returnQuery.where((row) => row.createdAt.lte(filters.to!));
+  const returns = await returnQuery.all();
+  let legacyReturnQuery = db.orm.public.AuditLog.where({
+    tenantId,
+    ...(filters.storeId && { storeId: filters.storeId }),
+    action: "sale.return",
+    entityType: "SaleReturn",
+  });
+  if (filters.from) legacyReturnQuery = legacyReturnQuery.where((row) => row.createdAt.gte(filters.from!));
+  if (filters.to) legacyReturnQuery = legacyReturnQuery.where((row) => row.createdAt.lte(filters.to!));
+  const legacyReturns = await legacyReturnQuery.all();
+  const returnedSaleIds = [
+    ...returns.map((item) => item.saleId),
+    ...legacyReturns.flatMap((row) => row.entityId ? [row.entityId] : []),
+  ];
+  const allSaleIds = [...new Set([...saleIds, ...returnedSaleIds])];
+  const lines = allSaleIds.length
     ? await db.orm.public.SaleLine.where({ tenantId })
-      .where((line) => line.saleId.in(saleIds)).all()
+      .where((line) => line.saleId.in(allSaleIds)).all()
     : [];
-  const returnTotals = await getSaleReturnLineTotals(tenantId, saleIds, lines, filters.storeId);
+  const returnTotals = await getSaleReturnLineTotals(tenantId, allSaleIds, lines, filters.storeId, filters);
 
   let estimatedCostOfGoods = 0;
   let uncostedLineCount = 0;
+  const periodSaleIds = new Set(saleIds);
   for (const line of lines) {
     const purchasePrice = line.purchaseCost;
+    const isPeriodSale = periodSaleIds.has(line.saleId);
     if (purchasePrice === null || purchasePrice === undefined) {
-      uncostedLineCount++;
+      if (isPeriodSale) uncostedLineCount++;
       continue;
     }
-    const returned = returnTotals.get(line.id)?.quantityMilli ?? 0n;
-    const remainingMilli = toMilli(line.quantity) - returned;
-    const cost = paiseForQuantity(purchasePrice, fromMilli(remainingMilli));
-    if (cost > BigInt(Number.MAX_SAFE_INTEGER)) {
+    const soldCost = isPeriodSale ? paiseForQuantity(purchasePrice, line.quantity) : 0n;
+    const returnedMilli = returnTotals.get(line.id)?.quantityMilli ?? 0n;
+    const returnedCost = returnedMilli > 0n ? paiseForQuantity(purchasePrice, fromMilli(returnedMilli)) : 0n;
+    const netCost = soldCost - returnedCost;
+    if (netCost > BigInt(Number.MAX_SAFE_INTEGER) || netCost < BigInt(Number.MIN_SAFE_INTEGER)) {
       throw new Error("Estimated cost of goods sold exceeds the supported range");
     }
-    estimatedCostOfGoods += Number(cost);
+    estimatedCostOfGoods += Number(netCost);
   }
 
   const grossNetSales = sales.reduce((sum, sale) => sum + sale.total - sale.taxTotal, 0);

@@ -22,24 +22,30 @@ export const getSaleReturnLineTotals = async (
   saleIds: string[],
   lines: SaleLineSnapshot[],
   storeId?: string,
+  dateRange?: { from?: Date; to?: Date },
 ): Promise<Map<string, SaleReturnLineTotals>> => {
   if (saleIds.length === 0 || lines.length === 0) return new Map();
 
-  const returns = await db.orm.public.SaleReturn.where({ tenantId })
-    .where((row) => row.saleId.in(saleIds))
-    .all();
+  let returnQuery = db.orm.public.SaleReturn.where({ tenantId })
+    .where((row) => row.saleId.in(saleIds));
+  if (dateRange?.from) returnQuery = returnQuery.where((row) => row.createdAt.gte(dateRange.from!));
+  if (dateRange?.to) returnQuery = returnQuery.where((row) => row.createdAt.lte(dateRange.to!));
+  const returns = await returnQuery.all();
   const persistedLines = returns.length
     ? await db.orm.public.SaleReturnLine.where({ tenantId })
       .where((row) => row.saleReturnId.in(returns.map((item) => item.id)))
       .all()
     : [];
   const persistedClientIds = new Set(returns.map((item) => item.clientId));
-  const legacyRows = await db.orm.public.AuditLog.where({
+  let legacyQuery = db.orm.public.AuditLog.where({
     tenantId,
     ...(storeId && { storeId }),
     action: "sale.return",
     entityType: "SaleReturn",
-  }).where((row) => row.entityId.in(saleIds)).all();
+  }).where((row) => row.entityId.in(saleIds));
+  if (dateRange?.from) legacyQuery = legacyQuery.where((row) => row.createdAt.gte(dateRange.from!));
+  if (dateRange?.to) legacyQuery = legacyQuery.where((row) => row.createdAt.lte(dateRange.to!));
+  const legacyRows = await legacyQuery.all();
   const saleIdSet = new Set(saleIds);
   const lineById = new Map(lines.map((line) => [line.id, line]));
   const events: {
