@@ -29,6 +29,8 @@ export const POST = async (request: NextRequest) => {
         : status.status === "delivered" || status.status === "read"
           ? { status: "DELIVERED" as const, deliveredAt: stamp, lastError: null }
           : { status: "SENT" as const };
+      if ((row.status === "DELIVERED" || row.status === "SENT") && update.status === "FAILED") continue;
+      if (row.status === "DELIVERED" && update.status === "SENT") continue;
       await db.orm.public.ReceiptChannelDelivery.whereUnique({ id: row.id, tenantId: row.tenantId }).update(update);
     }
     return NextResponse.json({ success: true });

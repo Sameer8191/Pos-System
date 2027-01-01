@@ -9,6 +9,8 @@ import { findPaymentByClientId, findSaleForPayment } from "@/src/server/reposito
 import { createPayment, getSaleOutstandingBalance } from "@/src/server/services/sales/payment.service";
 import AppError from "@/src/server/utils/error";
 import { parseJsonBody } from "@/src/server/utils/request";
+import { createAuditLog } from "@/src/server/repositories/core/audit-log.repo";
+import { db } from "@/src/server/prisma/db";
 
 const schema = z.strictObject({
   storeId: z.cuid2(), saleId: z.cuid2(),
@@ -59,7 +61,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, message: "Payment already recorded", data: existing });
     }
     if (String(sale.status) !== "COMPLETED" || amount <= 0 || order.amount !== amount) {
-      throw new AppError("Razorpay payment does not match the outstanding sale", 409);
+      const idempotencyKey = `razorpay-unmatched:${parsed.data.razorpay_payment_id}`;
+      const existingAlert = await db.orm.public.AuditLog.where({ tenantId: user.organizationId, idempotencyKey }).first();
+      if (!existingAlert) await createAuditLog({
+        tenantId: user.organizationId, storeId: parsed.data.storeId, userId: user.userId,
+        deviceId: null, action: "payment.razorpay.unmatched", entityType: "Sale", entityId: sale.id,
+        idempotencyKey,
+        metadata: { paymentId: parsed.data.razorpay_payment_id, orderId: parsed.data.razorpay_order_id, amount: order.amount, outstandingBalance: amount },
+        ipAddress: null,
+      });
+      return NextResponse.json({ success: true, message: "Payment received and flagged for manager review", reviewRequired: true });
     }
 
     const result = await createPayment({

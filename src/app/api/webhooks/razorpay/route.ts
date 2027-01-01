@@ -9,6 +9,7 @@ import { fetchRazorpayOrder } from "@/src/server/integrations/payments/razorpay.
 import { createHash } from "node:crypto";
 import { db } from "@/src/server/prisma/db";
 import { getSaleOutstandingBalance } from "@/src/server/services/sales/payment.service";
+import { createAuditLog } from "@/src/server/repositories/core/audit-log.repo";
 
 const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -85,7 +86,16 @@ export const POST = async (request: NextRequest) => {
       return NextResponse.json({ success: true, received: true });
     }
     if (amount !== outstandingBalance) {
-      throw new AppError("Payment webhook does not match the outstanding sale", 409);
+      const idempotencyKey = `razorpay-unmatched:${paymentId}`;
+      const flagged = await db.orm.public.AuditLog.where({ tenantId, storeId, action: "payment.razorpay.unmatched", idempotencyKey }).first();
+      if (!flagged) await createAuditLog({
+        tenantId, storeId, userId: sale.cashierId, deviceId: null,
+        action: "payment.razorpay.unmatched", entityType: "Sale", entityId: sale.id,
+        idempotencyKey,
+        metadata: { paymentId, orderId, amount, outstandingBalance }, ipAddress: null,
+      });
+      await recordProcessedEvent(verified.eventId, payloadHash);
+      return NextResponse.json({ success: true, received: true, reviewRequired: true });
     }
     const input = createPaymentSchema.parse({
       clientId: `razorpay:${paymentId}`,
