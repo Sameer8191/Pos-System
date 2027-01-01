@@ -54,6 +54,7 @@ export const sendTransactionalEmail = async (message: EmailMessage) => {
       "api-key": apiKey,
       "Content-Type": "application/json",
     },
+    signal: AbortSignal.timeout(15_000),
     body: JSON.stringify({
       sender: { email: senderEmail },
       to: (Array.isArray(message.to) ? message.to : [message.to]).map((email) => ({ email })),

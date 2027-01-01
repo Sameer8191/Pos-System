@@ -15,7 +15,7 @@ export const POST = async (request: NextRequest) => {
     const parsed = await parseJsonBody(request, loginSchema);
     if (!parsed.ok) return parsed.response;
 
-    const rateLimitResponse = await loginRateLimiting(request);
+    const rateLimitResponse = await loginRateLimiting(request, parsed.data.email);
     if (rateLimitResponse) {
       return rateLimitResponse;
     }

@@ -6,7 +6,8 @@ import { db } from "@/src/server/prisma/db";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { parseJsonBody } from "@/src/server/utils/request";
-const schema = z.strictObject({ token: z.string().min(20), name: z.string().trim().min(2).max(50), password: z.string().min(8).max(72) });
+import { passwordBytesSchema } from "@/src/server/validators/core/auth.schema";
+const schema = z.strictObject({ token: z.string().min(20), name: z.string().trim().min(2).max(50), password: z.string().min(8).pipe(passwordBytesSchema) });
 export const POST = async (request: NextRequest) => {
   try {
     assertSafeOrigin(request);

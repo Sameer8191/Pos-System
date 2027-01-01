@@ -45,7 +45,7 @@ describe("POST /api/auth/login", () => {
       { email: "alex@example.com", password: "secret" },
       { ipAddress: null, userAgent: request.headers.get("user-agent") },
     );
-    expect(loginRateLimiting).toHaveBeenCalledWith(request);
+    expect(loginRateLimiting).toHaveBeenCalledWith(request, expect.any(String));
   });
 
   it("rejects malformed or invalid request bodies before login", async () => {

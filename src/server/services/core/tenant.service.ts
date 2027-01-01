@@ -56,10 +56,6 @@ export const registerFirstOwner = async (data: InitialSetupInput) => {
   }
   const passwordHash = await hashPassword(data.password);
   return withDbErrors(() => withDbRetry(() => db.transaction(async (tx) => {
-    const existingTenant = await tx.orm.public.Tenant.first();
-    if (existingTenant) {
-      throw new AppError("Initial setup has already been completed", 409);
-    }
     const tenant = await tx.orm.public.Tenant.create({
       name: data.tenantName,
       slug: data.tenantSlug,

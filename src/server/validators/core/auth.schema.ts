@@ -3,7 +3,7 @@ import { z } from "zod";
 
 const MAX_PASSWORD_BYTES = 72;
 
-const passwordBytes = z
+export const passwordBytesSchema = z
   .string()
   .refine(
     (password) => Buffer.byteLength(password, "utf8") <= MAX_PASSWORD_BYTES,
@@ -22,7 +22,7 @@ export const registrationSchema = z.strictObject({
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")
-    .pipe(passwordBytes),
+    .pipe(passwordBytesSchema),
 });
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;
@@ -42,7 +42,7 @@ export const loginSchema = z.strictObject({
   password: z
     .string()
     .min(1, "Password is required")
-    .pipe(passwordBytes),
+    .pipe(passwordBytesSchema),
   deviceId: z.string().min(8).max(200).optional(),
 });
 
@@ -76,7 +76,7 @@ export const resetPasswordSchema = z
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")
-      .pipe(passwordBytes),
+      .pipe(passwordBytesSchema),
 
     confirmPassword: z.string().min(1, "Please confirm your password"),
   })
@@ -94,7 +94,7 @@ export const changePasswordSchema = z
     newPassword: z
       .string()
       .min(8, "Password must be at least 8 characters")
-      .pipe(passwordBytes),
+      .pipe(passwordBytesSchema),
 
     confirmPassword: z.string().min(1, "Please confirm your password"),
   })

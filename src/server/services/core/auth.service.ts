@@ -20,6 +20,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { db } from "../../prisma/db";
 import { sendTransactionalEmail } from "../../integrations/notifications/email.service";
 import { logger } from "../../utils/logger";
+import { failedLoginRateLimiting } from "../../middleware/rate-limit";
 import { withDbRetry } from "../../utils/db-retry";
 import type { ChangePasswordInput, ForgotPasswordInput, PinLoginInput, PinSetupInput, ResetPasswordInput } from "../../validators/core/auth.schema";
 
@@ -57,7 +58,9 @@ export const loginUser = async (
   }
 
   if (!isPasswordValid) {
+    const accountRateLimited = await failedLoginRateLimiting(email);
     await incrementFailedLoginAttempts(user.id);
+    if (accountRateLimited) throw new AppError("Too many login attempts", 429);
     throw new AppError("Invalid email or password", 401);
   }
 
