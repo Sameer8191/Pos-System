@@ -3,6 +3,7 @@ import { RateLimiterRedis, RateLimiterRes } from "rate-limiter-flexible";
 import { isIP } from "node:net";
 import { redis } from "../lib/redis";
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 
 // Set this to the number of trusted proxies that append to X-Forwarded-For.
 // Without it, client-supplied forwarding headers are not treated as an IP.
@@ -22,6 +23,13 @@ const loginIpLimiter = new RateLimiterRedis({
   points: 10,
   duration: 15 * 60,
   blockDuration: 15,
+});
+const loginAccountFailureLimiter = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: "login-account-rate-limit",
+  points: 10,
+  duration: 15 * 60,
+  blockDuration: 15 * 60,
 });
 const pinDeviceLimiter = new RateLimiterRedis({
   storeClient: redis,
@@ -92,9 +100,9 @@ export const routeRateLimiting = (req: NextRequest) =>
 
 export const loginRateLimiting = async (
   req: NextRequest,
-  _email?: string,
+  email?: string,
 ): Promise<NextResponse | null> => {
-  void _email; // Keep the existing call signature; the limiter is IP-based.
+  void email; // Account attempts are counted only after a failed password check.
   const ip = getRequestIp(req);
   if (!ip && process.env.NODE_ENV === "production") {
     return NextResponse.json(
@@ -123,6 +131,17 @@ export const loginRateLimiting = async (
       },
       { status: 503 },
     );
+  }
+};
+
+export const failedLoginRateLimiting = async (email: string): Promise<boolean> => {
+  const accountKey = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
+  try {
+    await loginAccountFailureLimiter.consume(accountKey);
+    return false;
+  } catch (error: unknown) {
+    if (error instanceof RateLimiterRes) return true;
+    throw error;
   }
 };
 
