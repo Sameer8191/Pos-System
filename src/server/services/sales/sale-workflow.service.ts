@@ -213,6 +213,7 @@ export const resumeSale = async (
         paymentMethod,
         amountPaid,
         shiftId: shift.id,
+        createdAt: new Date(),
       });
       if (!updated) {
         throw new AppError("Held sale changed concurrently", 409);
@@ -396,6 +397,15 @@ export const voidSale = async (
             sourceId: saleId,
             clientRef: `sale-void:${saleId}:customer:${entry.id}`,
             note: "Reverse customer ledger entry for voided sale",
+          }, tx);
+        }
+        for (const payment of completedPayments) {
+          if (!payment.clientId.startsWith("customer-payment:")) continue;
+          await createCustomerLedgerEntry({
+            tenantId, storeId, customerId: sale.customerId, actorId,
+            amount: payment.amount, sourceType: "SALE_VOID", sourceId: saleId,
+            clientRef: `sale-void:${saleId}:allocation:${payment.id}`,
+            note: "Reverse customer payment applied to voided sale",
           }, tx);
         }
       }

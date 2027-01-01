@@ -23,8 +23,11 @@ export const GET = async (_request: NextRequest, { params }: Context) => {
     if (!parsedId.ok) return parsedId.response;
 
     const product = await getProduct(parsedId.data, user.organizationId, storeId);
-
-    return NextResponse.json({ success: true, data: product }, { status: 200 });
+    const canViewPurchasePrice = user.tenantRole === "OWNER" || user.tenantRole === "ADMIN";
+    const responseProduct = canViewPurchasePrice
+      ? product
+      : Object.fromEntries(Object.entries(product).filter(([key]) => key !== "purchasePrice"));
+    return NextResponse.json({ success: true, data: responseProduct }, { status: 200 });
   } catch (error) {
     return errorHandler(error);
   }

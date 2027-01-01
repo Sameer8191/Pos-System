@@ -50,7 +50,7 @@ export const runSaleAfterCreate = async (
     }
 
     try {
-      await enqueueLowStockAlerts(tenantId, sale.storeId, sale.items.map((item) => item.productId), sale.id);
+      await enqueueLowStockAlerts(tenantId, sale.storeId, sale.items.map((item) => item.productId));
     } catch (error) {
       logger.error({ err: error, saleId: sale.id }, `Could not enqueue ${source} low-stock alerts`);
     }

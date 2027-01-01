@@ -36,10 +36,14 @@ export const createCustomerRecord = (
 export const findCustomerById = (id: string, tenantId: string) =>
   db.orm.public.Customer.where({ id, tenantId, deletedAt: null }).first();
 
-export const updateCustomerRecord = (id: string, tenantId: string, data: UpdateCustomerInput) =>
-  db.orm.public.Customer.whereUnique({ id, tenantId }).update({
+export const updateCustomerRecord = async (id: string, tenantId: string, data: UpdateCustomerInput) => {
+  const current = await db.orm.public.Customer.whereUnique({ id, tenantId }).first();
+  if (!current) return null;
+  const consentChanged = data.whatsappReceiptOptIn !== undefined && data.whatsappReceiptOptIn !== current.whatsappReceiptOptIn;
+  return db.orm.public.Customer.whereUnique({ id, tenantId }).update({
     ...data,
-    ...(data.whatsappReceiptOptIn !== undefined
+    ...(consentChanged
       ? { whatsappReceiptOptInAt: data.whatsappReceiptOptIn ? new Date() : null }
       : {}),
   });
+};

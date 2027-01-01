@@ -53,7 +53,7 @@ export const getReceipt = async (
     items,
     payments: completedPayments,
     refundedAmount,
-    balanceDue: Math.max(
+    balanceDue: sale.status === "VOID" ? 0 : Math.max(
       0,
       sale.total - sale.amountPaid - (refundedAmount - cashRefunded),
     ),

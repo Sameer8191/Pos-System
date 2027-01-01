@@ -34,6 +34,7 @@ export const POST = async (request: NextRequest) => {
     if (rateLimitResponse) return rateLimitResponse;
     const parsed = await parseJsonBody(request, createSaleSchema);
     if (!parsed.ok) return parsed.response;
+    if (parsed.data.offlineSnapshot) return NextResponse.json({ success: false, message: "Offline sales must use sync" }, { status: 400 });
     const user = await requireStorePermission(parsed.data.storeId, "sales:create");
     if (parsed.data.discount > 0) await requireStorePermission(parsed.data.storeId, "sales:discount");
     const sale = await createSale(parsed.data, user.organizationId, user.userId);

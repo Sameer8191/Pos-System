@@ -25,6 +25,7 @@ const deliverReceiptChannel = async (
     tenantId: string;
     storeId: string;
     saleId: string;
+    invoiceNumber: string;
     customer: { name: string; email: string | null; phone: string | null; whatsappReceiptOptIn: boolean };
     storeName: string;
     total: number;
@@ -59,7 +60,7 @@ const deliverReceiptChannel = async (
       const sent = await sendTransactionalEmail({
         to: context.customer.email,
         subject: `Receipt from ${context.storeName}`,
-        text: [`Sale: ${context.saleId}`, ...context.lines, `Total: ${formatRupees(context.total)}`, `Paid: ${formatRupees(context.paid)}`].join("\n"),
+        text: [`Invoice: ${context.invoiceNumber}`, ...context.lines, `Total: ${formatRupees(context.total)}`, `Paid: ${formatRupees(context.paid)}`].join("\n"),
       });
       providerMessageId = sent.messageId;
     } else if (channel === "SMS") {
@@ -68,7 +69,7 @@ const deliverReceiptChannel = async (
         to: context.customer.phone,
         customerName: context.customer.name,
         storeName: context.storeName,
-        saleId: context.saleId,
+        saleId: context.invoiceNumber,
         totalPaise: context.total,
         paidPaise: context.paid,
       });
@@ -186,12 +187,16 @@ export const handlers: WorkerHandlers = {
       `${item.productName} (${item.quantity}) — ${formatRupees(item.lineTotal)}`,
     );
     const failures: string[] = [];
-    for (const channel of channels) {
+    const availableChannels = channels.filter((channel) =>
+      channel === "EMAIL" ? Boolean(customer.email) : channel === "SMS" ? Boolean(customer.phone) : Boolean(customer.phone && customer.whatsappReceiptOptIn),
+    );
+    for (const channel of availableChannels) {
       try {
         await deliverReceiptChannel(channel, {
           tenantId,
           storeId,
           saleId,
+          invoiceNumber: receipt.sale.invoiceNumber ?? saleId,
           customer,
           storeName: receipt.store.name,
           total: receipt.sale.total,
@@ -304,6 +309,8 @@ export const handlers: WorkerHandlers = {
       : [
           "recordType,creditNoteNumber,issuedAt,rateBps,salesTaxable,outputTax,purchaseTaxable,inputTax",
           ...report.byRate.map((row) => ["RATE", "", "", row.rateBps, row.salesTaxable, row.outputTax, row.purchaseTaxable, row.inputTax].map(escapeCsv).join(",")),
+          "recordType,hsnCode,rateBps,taxableAmount,cgstAmount,sgstAmount,igstAmount",
+          ...report.salesByHsn.map((row) => ["SALES_HSN", row.hsnCode ?? "", row.rateBps, row.taxableAmount, row.cgstAmount, row.sgstAmount, row.igstAmount].map(escapeCsv).join(",")),
           ...report.creditNotes.map((row) => ["CREDIT_NOTE", row.creditNoteNumber ?? "", row.issuedAt.toISOString(), "", -row.taxableAmount, -row.taxAmount, "", ""].map(escapeCsv).join(",")),
         ].join("\n");
     const artifact = await saveArtifact(

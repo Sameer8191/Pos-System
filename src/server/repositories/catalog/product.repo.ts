@@ -27,7 +27,7 @@ export const findProductsByTenantId = async (
     ? base.where((p) => {
       const pattern = `${search.replace(/[\\%_]/g, "\\$&")}%`;
       return or(
-        p.name.like(pattern),
+        p.name.ilike(pattern),
         p.sku.eq(search),
         p.barcodes.some((barcode) => barcode.code.eq(search)),
       );

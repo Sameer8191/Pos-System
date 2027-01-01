@@ -26,6 +26,8 @@ const MAX_PRISMA_INT = 2_147_483_647;
 const hashSaleRequest = (data: CreateSaleInput, held: boolean) => {
   const payload: unknown[] = [
         data.storeId,
+        data.terminalId ?? null,
+        data.placeOfSupplyStateCode ?? null,
         data.customerId ?? null,
         data.discount,
         data.paymentMethod,
@@ -203,6 +205,9 @@ export const createSale = async (
         product: productLines[index].product,
         sellingPrice: productLines[index].sellingPrice,
       }));
+      if (!store.stateCode && lines.some((line) => line.taxRateBps > 0)) {
+        throw new AppError("Set the store's GST state code before selling taxable items", 409);
+      }
       if (
         !Number.isSafeInteger(subtotal) ||
         !Number.isSafeInteger(data.discount) ||

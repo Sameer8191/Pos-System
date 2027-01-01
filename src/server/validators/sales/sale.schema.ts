@@ -40,8 +40,8 @@ export const createSaleSchema = z.strictObject({
   placeOfSupplyStateCode: z.string().regex(/^\d{2}$/, "Place of supply must be a two-digit GST state code").optional(),
   offlineSnapshot: z.strictObject({
     saleAt: z.number().int().nonnegative().refine(
-      (saleAt) => saleAt <= Date.now() + 5 * 60 * 1000,
-      "Offline sale time cannot be more than 5 minutes in the future",
+      (saleAt) => saleAt >= Date.now() - 72 * 60 * 60 * 1000 && saleAt <= Date.now() + 5 * 60 * 1000,
+      "Offline sale time must be within the last 72 hours and no more than 5 minutes in the future",
     ),
     items: z.array(z.strictObject({
       productId: z.cuid2(),

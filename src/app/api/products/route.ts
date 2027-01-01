@@ -71,7 +71,14 @@ export const GET = async (request: NextRequest) => {
       };
     }
 
-    return NextResponse.json({ success: true, data: responseData }, { status: 200 });
+    const canViewPurchasePrice = user.tenantRole === "OWNER" || user.tenantRole === "ADMIN";
+    const outputData = canViewPurchasePrice ? responseData : {
+        ...responseData,
+        items: responseData.items.map((item) => Object.fromEntries(
+          Object.entries(item).filter(([key]) => key !== "purchasePrice"),
+        )),
+      };
+    return NextResponse.json({ success: true, data: outputData }, { status: 200 });
   } catch (error) {
     return errorHandler(error);
   }
@@ -80,7 +87,7 @@ export const GET = async (request: NextRequest) => {
 export const POST = async (request: NextRequest) => {
   try {
     assertSafeOrigin(request);
-    const user = await requireAnyStorePermission("products:manage");
+    const user = await requirePermission("products:manage");
 
     const parsed = await parseJsonBody(request, createProductSchema);
     if (!parsed.ok) return parsed.response;
