@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requirePermission } from "@/src/server/auth/guard";
+import { requireAnyStorePermission, requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { deleteSupplier, getSupplier, updateSupplier } from "@/src/server/services/catalog/supplier.service";
@@ -10,7 +10,7 @@ type Context = { params: Promise<{ supplierId: string }> };
 
 export async function GET(_request: NextRequest, { params }: Context) {
   try {
-    const user = await requirePermission("products:manage");
+    const user = await requireAnyStorePermission("inventory:manage");
     const { supplierId } = await params;
     const valid = parseCuid2Param(supplierId, "supplier ID");
     if (!valid.ok) return valid.response;

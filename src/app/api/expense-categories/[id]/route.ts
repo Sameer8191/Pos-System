@@ -12,7 +12,7 @@ export const PATCH = async (request: NextRequest, context: { params: Promise<{ i
     const { id } = await context.params;
     const parsedId = expenseCategoryIdSchema.safeParse({ categoryId: id });
     if (!parsedId.success) return NextResponse.json({ success: false, message: "Invalid expense category ID" }, { status: 400 });
-    const user = await requirePermission("sales:create");
+    const user = await requirePermission("settings:manage");
     const parsed = await parseJsonBody(request, updateExpenseCategorySchema);
     if (!parsed.ok) return parsed.response;
     const category = await updateExpenseCategory(parsedId.data.categoryId, parsed.data, user.organizationId);

@@ -16,7 +16,7 @@ export const GET = async () => {
 export const POST = async (request: NextRequest) => {
   try {
     assertSafeOrigin(request);
-    const user = await requirePermission("sales:create");
+    const user = await requirePermission("settings:manage");
     const parsed = await parseJsonBody(request, createExpenseCategorySchema);
     if (!parsed.ok) return parsed.response;
     const category = await createExpenseCategory(parsed.data, user.organizationId);

@@ -96,7 +96,7 @@ export const receiveStockSchema = z.strictObject({
   storeId: storeIdSchema,
   items: stockLinesSchema,
   note: noteSchema.optional(),
-  clientRef: clientRefSchema.optional(),
+  clientRef: clientRefSchema,
   occurredAt: occurredAtSchema.optional(),
 });
 
@@ -106,7 +106,7 @@ export const openingStockSchema = z.strictObject({
   storeId: storeIdSchema,
   items: stockLinesSchema,
   note: noteSchema.optional(),
-  clientRef: clientRefSchema.optional(),
+  clientRef: clientRefSchema,
 });
 
 // Manual correction by a signed amount. The note is required because every
@@ -118,7 +118,7 @@ export const adjustStockSchema = z
     quantityDelta: signedQuantitySchema,
     reason: z.enum(ADJUST_REASONS),
     note: noteSchema.min(3, "Please explain the adjustment"),
-    clientRef: clientRefSchema.optional(),
+    clientRef: clientRefSchema,
     occurredAt: occurredAtSchema.optional(),
   })
   .refine(

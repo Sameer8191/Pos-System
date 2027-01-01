@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requirePermission } from "@/src/server/auth/guard";
+import { requireAnyStorePermission, requirePermission } from "@/src/server/auth/guard";
 import { assertSafeOrigin } from "@/src/server/middleware/csrf";
 import { errorHandler } from "@/src/server/middleware/error-handler";
 import { createSupplier, listSuppliers } from "@/src/server/services/catalog/supplier.service";
@@ -8,7 +8,7 @@ import { parseJsonBody } from "@/src/server/utils/request";
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await requirePermission("products:manage");
+    const user = await requireAnyStorePermission("inventory:manage");
     const query = supplierQuerySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!query.success) return NextResponse.json({ success: false, message: "Invalid query", errors: query.error.flatten() }, { status: 400 });
     const data = await listSuppliers(user.organizationId, query.data);

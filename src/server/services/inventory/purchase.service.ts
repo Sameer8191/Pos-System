@@ -107,8 +107,14 @@ const prepareLines = async (items: PurchaseItemInput[], tenantId: string) => {
       throw new AppError("Purchase amount is too large", 400);
     const base = Number(baseBig);
     const taxRateBps = item.taxRateBps ?? taxRate.rateBps;
+    if (taxRateBps !== taxRate.rateBps) {
+      throw new AppError(`Tax rate does not match the configured rate for ${product.name}`, 400);
+    }
     const taxAmount =
       item.taxAmount ?? Math.round((base * taxRateBps) / 10_000);
+    if (Math.abs(taxAmount - Math.round((base * taxRateBps) / 10_000)) > 100) {
+      throw new AppError("Tax amount does not match the tax rate", 400);
+    }
     const discountAmount = item.discountAmount ?? 0;
     const lineTotal = base + taxAmount - discountAmount;
     if (
@@ -273,11 +279,9 @@ export const updatePurchase = async (
       : lineDiscount));
   const discount = lineDiscount + documentDiscount;
   const total = subtotal + taxTotal - discount;
-  const amountPaid = purchase.amountPaid;
   if (
     total < 0 ||
     total > MAX_INT ||
-    amountPaid > total ||
     discount > MAX_INT
   ) {
     throw new AppError(
@@ -302,11 +306,11 @@ export const updatePurchase = async (
               taxTotal,
               discount,
               total,
-              amountPaid,
             },
             tx,
           );
           if (!updated) throw new AppError("Purchase changed or is no longer a draft", 409);
+          if (updated.amountPaid > total) throw new AppError("Total cannot be less than the amount already paid", 409);
           if (prepared) {
             await deletePurchaseLines(id, tenantId, tx);
             const items = await createPurchaseLines(
@@ -401,10 +405,9 @@ export const receivePurchase = async (
               ),
             };
           });
-          const products = await findProductsByIds(
-            [...new Set(selected.map(({ line }) => line.productId))],
-            tenantId,
-          );
+          const receiveProductIds = [...new Set(selected.map(({ line }) => line.productId))];
+          const products = await tx.orm.public.Product.where({ tenantId, deletedAt: null })
+            .where((product) => product.id.in(receiveProductIds)).all();
           const productMap = new Map(
             products.map((product) => [product.id, product]),
           );
@@ -616,16 +619,13 @@ export const returnPurchase = async (
             documentDiscountByLine.set(line.id, share);
             allocatedDiscount += share;
           }
-          const products = await findProductsByIds(
-            [
-              ...new Set(
-                data.items
-                  .map((item) => lineMap.get(item.purchaseLineId)?.productId)
-                  .filter((value): value is string => Boolean(value)),
-              ),
-            ],
-            tenantId,
-          );
+          const returnProductIds = [
+            ...new Set(data.items
+              .map((item) => lineMap.get(item.purchaseLineId)?.productId)
+              .filter((value): value is string => Boolean(value))),
+          ];
+          const products = await tx.orm.public.Product.where({ tenantId, deletedAt: null })
+            .where((product) => product.id.in(returnProductIds)).all();
           const productMap = new Map(
             products.map((product) => [product.id, product]),
           );

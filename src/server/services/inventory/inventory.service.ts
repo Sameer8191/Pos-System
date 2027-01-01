@@ -50,7 +50,6 @@ export const enqueueLowStockAlerts = async (
   tenantId: string,
   storeId: string,
   productIds: string[],
-  sourceId: string,
 ) => {
   const uniqueProductIds = [...new Set(productIds)];
   for (const productId of uniqueProductIds) {
@@ -60,7 +59,11 @@ export const enqueueLowStockAlerts = async (
       await addNotificationJob(
         WORKER_JOB_NAMES.LOW_STOCK_ALERT,
         { tenantId, storeId, productId },
-        { jobId: `low-${sourceId}-${productId}` },
+        {
+          jobId: `low-${storeId}-${productId}-${new Date().toISOString().slice(0, 10)}`,
+          removeOnComplete: true,
+          removeOnFail: true,
+        },
       );
     } catch (error) {
       logger.error({ err: error, tenantId, storeId, productId }, "Could not enqueue low-stock alert");
@@ -308,7 +311,7 @@ const addStock = async (
     ),
   );
 
-  if (!result.duplicate) await enqueueLowStockAlerts(tenantId, data.storeId, data.items.map((item) => item.productId), result.entries[0]?.id ?? "stock-receive");
+  if (!result.duplicate) await enqueueLowStockAlerts(tenantId, data.storeId, data.items.map((item) => item.productId));
 
   return result;
 };
@@ -363,7 +366,7 @@ export const adjustStock = async (
   );
 
   if (!result.duplicate && options.enqueueAlerts !== false) {
-    await enqueueLowStockAlerts(tenantId, data.storeId, [data.productId], result.entries[0]?.id ?? "stock-adjustment");
+    await enqueueLowStockAlerts(tenantId, data.storeId, [data.productId]);
   }
 
   return result;
@@ -438,7 +441,7 @@ export const countStock = async (
     })),
   );
   if (!result.duplicate) {
-    await enqueueLowStockAlerts(tenantId, data.storeId, [data.productId], result.entries[0]?.id ?? "stock-count");
+    await enqueueLowStockAlerts(tenantId, data.storeId, [data.productId]);
   }
   return result;
 };
@@ -471,7 +474,7 @@ export const updateReorderLevel = async (
       ),
     ),
   );
-  await enqueueLowStockAlerts(tenantId, data.storeId, [data.productId], `reorder-${data.productId}-${Date.now()}`);
+  await enqueueLowStockAlerts(tenantId, data.storeId, [data.productId]);
   return result;
 };
 
