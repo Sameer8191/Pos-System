@@ -25,7 +25,7 @@ const operationSchema = z.strictObject({
   entityType: z.enum(["SALE", "INVENTORY", "PAYMENT"]),
   entityId: z.string().trim().min(1).max(100),
   payload: z.unknown(),
-  createdAt: z.number().int().nonnegative().refine((createdAt) => createdAt <= Date.now() + 5 * 60 * 1000, "Operation timestamp is too far in the future"),
+  createdAt: z.number().int().nonnegative(),
 });
 
 const pushSchema = z.strictObject({
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     };
     const saleMappings: { operationId: string; localSaleId: string; saleId: string; invoiceNumber: string | null }[] = [];
     const syncedSales: { sale: Awaited<ReturnType<typeof createSale>>; channels: ReceiptChannel[] }[] = [];
-    const syncedInventory: { storeId: string; productId: string; sourceId: string }[] = [];
+    const syncedInventory: { storeId: string; productId: string }[] = [];
     const canonicalSaleIds = new Map<string, string>();
 
     for (const operation of orderedOperations) {
@@ -79,6 +79,10 @@ export async function POST(request: NextRequest) {
 
       if (operation.tenantId !== session.organizationId || operation.storeId !== storeId) {
         rejectOperation(operation.id, "Operation scope does not match the authenticated request", "SCOPE_MISMATCH");
+        continue;
+      }
+      if (operation.createdAt > Date.now() + 5 * 60 * 1000) {
+        rejectOperation(operation.id, "Operation timestamp is too far in the future", "INVALID_TIMESTAMP");
         continue;
       }
 
@@ -100,7 +104,7 @@ export async function POST(request: NextRequest) {
           }
           const inventoryResult = await adjustStock(inventoryInput.data, session.organizationId, session.userId, { enqueueAlerts: false });
           if (!inventoryResult.duplicate) {
-            syncedInventory.push({ storeId, productId: inventoryInput.data.productId, sourceId: inventoryResult.entries[0]?.id ?? operation.id });
+            syncedInventory.push({ storeId, productId: inventoryInput.data.productId });
           }
           results.push({ operationId: operation.id, status: "SYNCED" });
         } catch (error) {
@@ -188,7 +192,7 @@ export async function POST(request: NextRequest) {
           await runSaleAfterCreate(session.organizationId, sale, channels, "offline sale", index === 0);
         }
         for (const inventory of syncedInventory) {
-          await enqueueLowStockAlerts(session.organizationId, inventory.storeId, [inventory.productId], inventory.sourceId);
+          await enqueueLowStockAlerts(session.organizationId, inventory.storeId, [inventory.productId]);
         }
       });
     }
